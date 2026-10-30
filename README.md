@@ -8,14 +8,15 @@ Fish×Tech 2026（石川の海の幸×ハッカソン）のチームリポジト
 - 1 行 = 年 × 地区 × 漁法 × 魚種。月ごとの数量（kg）と金額（円）が横に並ぶ。魚種名は半角カナ
 
 ## はじめかた
-Python 3.12 以上を使う。
+Python 3.12 以上を使う。環境は [uv](https://docs.astral.sh/uv/) で管理する。`pip` は使わない。
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python scripts/fetch_data.py   # 最新の Excel を data/raw/ に取る
-.venv/bin/python scripts/load.py         # 読み込んで年ごとの合計を出す
+uv sync                                  # uv.lock のとおりに .venv を作る
+uv run python scripts/fetch_data.py      # 最新の Excel を data/raw/ に取る
+uv run python scripts/load.py            # 読み込んで年ごとの合計を出す
 ```
+
+ライブラリを足すときは `uv add <名前>`、開発のときだけ使うものは `uv add --dev <名前>`。`pyproject.toml` と `uv.lock` を一緒にコミットする。
 
 スプレッドシートで見たいときは、`data/raw/` の Excel をそのまま開けばよい。
 
@@ -25,3 +26,4 @@ python3 -m venv .venv
 | `scripts/fetch_data.py` | 県のオープンデータ（CKAN）から最新の Excel を取る |
 | `scripts/load.py` | Excel を読み、縦長の表（年・月・地区・漁法・魚種・数量・金額）に直す |
 | `data/raw/` | 元データ（Git 管理外） |
+| `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
