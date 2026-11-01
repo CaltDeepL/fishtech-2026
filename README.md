@@ -25,5 +25,6 @@ uv run python scripts/load.py            # 読み込んで年ごとの合計を�
 | --- | --- |
 | `scripts/fetch_data.py` | 県のオープンデータ（CKAN）から最新の Excel を取る |
 | `scripts/load.py` | Excel を読み、縦長の表（年・月・地区・漁法・魚種・数量・金額）に直す |
+| `scripts/price_volume.py` | 水揚げ量と単価の関係を、全体の月別と魚種ごとの順位相関で見る（2022〜2025 年） |
 | `data/raw/` | 元データ（Git 管理外） |
 | `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
