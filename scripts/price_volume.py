@@ -21,10 +21,12 @@ MIN_MONTHS = 24  # 48 か月のうち、水揚げがあった月がこれ未満�
 def monthly_overall(long: pd.DataFrame) -> pd.DataFrame:
     """月ごとの全体の数量（年平均 t）と単価（4 年分の金額合計 ÷ 数量合計、円/kg）。"""
     m = long.groupby("月")[["数量", "金額"]].sum()
-    return pd.DataFrame({
-        "数量(t/年)": (m["数量"] / len(YEARS) / 1e3).round(0),
-        "単価(円/kg)": (m["金額"] / m["数量"]).round(0),
-    })
+    return pd.DataFrame(
+        {
+            "数量(t/年)": (m["数量"] / len(YEARS) / 1e3).round(0),
+            "単価(円/kg)": (m["金額"] / m["数量"]).round(0),
+        }
+    )
 
 
 def month_mix(long: pd.DataFrame, month: int, top: int = 5) -> pd.DataFrame:
@@ -32,7 +34,9 @@ def month_mix(long: pd.DataFrame, month: int, top: int = 5) -> pd.DataFrame:
     m = long[long["月"] == month].groupby("銘柄名")[["数量", "金額"]].sum()
     m["数量の割合(%)"] = (m["数量"] / m["数量"].sum() * 100).round(1)
     m["単価(円/kg)"] = (m["金額"] / m["数量"]).round(0)
-    return m.sort_values("数量", ascending=False).head(top)[["数量の割合(%)", "単価(円/kg)"]]
+    return m.sort_values("数量", ascending=False).head(top)[
+        ["数量の割合(%)", "単価(円/kg)"]
+    ]
 
 
 def within_species(long: pd.DataFrame) -> pd.DataFrame:
@@ -49,19 +53,29 @@ def within_species(long: pd.DataFrame) -> pd.DataFrame:
         tons_per_year = g["数量"].sum() / len(YEARS) / 1e3
         if tons_per_year < MIN_TONS_PER_YEAR or len(g) < MIN_MONTHS:
             continue
-        rows.append({
-            "銘柄名": name,
-            "月数": len(g),
-            "数量(t/年)": round(tons_per_year),
-            "金額(億円/年)": round(g["金額"].sum() / len(YEARS) / 1e8, 2),
-            # 順位に直してからピアソン相関をとる（= Spearman）。scipy を足さずに済む
-            "順位相関": round(g["数量"].rank().corr(g["単価"].rank()), 2),
-        })
-    return pd.DataFrame(rows).sort_values("金額(億円/年)", ascending=False).reset_index(drop=True)
+        rows.append(
+            {
+                "銘柄名": name,
+                "月数": len(g),
+                "数量(t/年)": round(tons_per_year),
+                "金額(億円/年)": round(g["金額"].sum() / len(YEARS) / 1e8, 2),
+                # 順位に直してからピアソン相関をとる（= Spearman）。scipy を足さずに済む
+                "順位相関": round(g["数量"].rank().corr(g["単価"].rank()), 2),
+            }
+        )
+    return (
+        pd.DataFrame(rows)
+        .sort_values("金額(億円/年)", ascending=False)
+        .reset_index(drop=True)
+    )
 
 
 def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else max(RAW_DIR.glob("*.xlsx"), key=lambda p: p.stat().st_mtime)
+    path = (
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else max(RAW_DIR.glob("*.xlsx"), key=lambda p: p.stat().st_mtime)
+    )
     long = load(path)
     long = long[long["年"].isin(YEARS)]
     print(f"{path.name}: {min(YEARS)}〜{max(YEARS)} 年\n")
@@ -76,9 +90,15 @@ def main() -> None:
     ws = within_species(long)
     weight = ws["金額(億円/年)"]
     neg, pos = ws["順位相関"] < -0.2, ws["順位相関"] > 0.2
-    print(f"■ 魚種ごとの数量と単価の順位相関（年平均 {MIN_TONS_PER_YEAR}t 以上、{MIN_MONTHS} か月以上水揚げ: {len(ws)} 種）")
-    print(f"  負（-0.2 未満、量が多い月ほど安い）: {neg.sum()} 種、金額の {weight[neg].sum() / weight.sum():.0%}")
-    print(f"  正（0.2 超、量が多い月ほど高い）　: {pos.sum()} 種、金額の {weight[pos].sum() / weight.sum():.0%}")
+    print(
+        f"■ 魚種ごとの数量と単価の順位相関（年平均 {MIN_TONS_PER_YEAR}t 以上、{MIN_MONTHS} か月以上水揚げ: {len(ws)} 種）"
+    )
+    print(
+        f"  負（-0.2 未満、量が多い月ほど安い）: {neg.sum()} 種、金額の {weight[neg].sum() / weight.sum():.0%}"
+    )
+    print(
+        f"  正（0.2 超、量が多い月ほど高い）　: {pos.sum()} 種、金額の {weight[pos].sum() / weight.sum():.0%}"
+    )
     print(f"  中央値: {ws['順位相関'].median():.2f}\n")
     print(ws.to_string())
 
