@@ -1,0 +1,110 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { LotForm } from "./LotForm";
+
+afterEach(cleanup);
+
+const NOW = new Date(2026, 10, 15, 12, 0, 0);
+
+function setup(onSubmit = vi.fn().mockResolvedValue({})) {
+  render(<LotForm onSubmit={onSubmit} now={() => NOW} />);
+  return onSubmit;
+}
+
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillValid() {
+  type("魚種", "ノドグロ");
+  type("量（kg）", "2.5");
+  type("締め方", "神経締め");
+  type("開始価格（円）", "5000");
+  type("下限価格（円）", "3000");
+  type("長さ", "15");
+}
+
+test("全項目を入れて出品すると、期待どおりの行で 1 回だけ保存される", async () => {
+  const onSubmit = setup();
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit).toHaveBeenCalledWith({
+    species: "ノドグロ",
+    amount_kg: 2.5,
+    method: "神経締め",
+    origin: "石川県",
+    landed_at: new Date(2026, 10, 15, 12, 0).toISOString(),
+    start_price: 5000,
+    floor_price: 3000,
+    starts_at: NOW.toISOString(),
+    duration_sec: 900,
+  });
+  expect(await screen.findByRole("status")).toHaveProperty(
+    "textContent",
+    "出品しました",
+  );
+});
+
+test("入力が不正なら保存せず、項目の下にエラーを出す", () => {
+  const onSubmit = setup();
+  fillValid();
+  type("下限価格（円）", "9000"); // 開始価格より高い
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText("下限価格は開始価格以下にしてください")).toBeTruthy();
+});
+
+test("未入力で送信すると必須のエラーが出る", () => {
+  const onSubmit = setup();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText("魚種を入れてください")).toBeTruthy();
+});
+
+test("保存に失敗したらメッセージを出し、入力は消えない", async () => {
+  const onSubmit = vi
+    .fn()
+    .mockResolvedValue({ error: "出品できませんでした（テスト）" });
+  setup(onSubmit);
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(
+    await screen.findByText("出品できませんでした（テスト）"),
+  ).toBeTruthy();
+  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe(
+    "ノドグロ",
+  );
+});
+
+test("送信中はボタンが無効で、二重送信されない", async () => {
+  let finish: (r: { error?: string }) => void = () => {};
+  const onSubmit = vi.fn().mockReturnValue(new Promise((r) => (finish = r)));
+  setup(onSubmit);
+  fillValid();
+  const button = screen.getByRole("button", { name: "出品する" });
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(
+      true,
+    ),
+  );
+  fireEvent.submit(button.closest("form")!);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  finish({});
+  expect(await screen.findByRole("status")).toBeTruthy();
+});
+
+test("「続けて出品」で空のフォームに戻る", async () => {
+  setup();
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
+  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe("");
+});
