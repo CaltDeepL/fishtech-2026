@@ -42,6 +42,7 @@ Python 3.12 以上を使う。環境は [uv](https://docs.astral.sh/uv/) で管�
 uv sync                                  # uv.lock のとおりに .venv を作る
 uv run python scripts/fetch_data.py      # 最新の Excel を data/raw/ に取る
 uv run python scripts/load.py            # 読み込んで年ごとの合計を出す
+uv run python scripts/build_prices.py    # 魚種 × 月の単価を data/prices.json に書く
 uv run python scripts/price_volume.py    # 水揚げ量と単価の関係を見る
 ```
 
@@ -61,6 +62,40 @@ VS Code で開くと、推奨の拡張（`.vscode/extensions.json`）を入れ�
 | `.vscode/` | 推奨の拡張と、保存時の整形の設定 |
 | `data/raw/` | 元データ（Git 管理外） |
 | `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
+| `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
+| `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別） |
+
+## 単価 JSON の形（`data/prices.json`）
+魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。
+
+```json
+{
+  "meta": {
+    "period": [2022, 2025],
+    "unit": "円/kg",
+    "method": "金額合計 ÷ 数量合計（数量加重平均）",
+    "min_total_kg": 100,
+    "min_years": 2,
+    "source": "石川県水揚げ（fish）",
+    "source_file": "fish_latest.xlsx"
+  },
+  "prices": {
+    "マイワシ": {
+      "3": { "yen_per_kg": 47, "total_kg": 21854817.2, "years": 4 }
+    }
+  }
+}
+```
+
+| 項目 | 意味 |
+| --- | --- |
+| `yen_per_kg` | 期間内の金額合計 ÷ 数量合計（円/kg、四捨五入） |
+| `total_kg` | 期間内の数量の合計（kg）。当てになる度合いの目安 |
+| `years` | その月に水揚げがあった年の数（2〜4。`min_years` 未満の組み合わせは入れない） |
+
+- 魚種名は NFKC で正規化したもの（半角カナは全角、括弧・英数字は半角。例：`ギョルイ(魚類)`）。月は `"1"`〜`"12"` の文字列
+- 数量が 0 以下、金額が 0 以下の行は使わない
+- 期間内の合計が `min_total_kg` 未満、または水揚げが `min_years` 年未満の組み合わせは入れない
 
 ## 進め方
 1. Issue に「目的」「完了条件」を書く
