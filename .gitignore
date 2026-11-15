@@ -3,3 +3,8 @@ __pycache__/
 .env
 .DS_Store
 data/raw/
+node_modules/
+dist/
+.vercel/
+.env.*
+!.env.example
