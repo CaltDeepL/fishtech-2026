@@ -9,17 +9,17 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 - **消費者版**：魚の情報（産地・締め方・水揚げ時刻など）を見て「食べたい」を押す。押された数が業者版にリアルタイムで出る。購入・決済・配送はしない
 - **データの使い方**：石川県の水揚げデータから、魚種 × 月の単価を出し、開始価格と下限価格の目安にする
 
-## 今の状態（2026-11-13）
+## 今の状態（2026-11-15）
 | 分野 | 状態 |
 | --- | --- |
 | 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
-| データ | 取得・読み込み・量と単価の分析まで済み |
-| アプリ | まだない。作業は Issue #4〜#15 に分けてある |
+| データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
+| アプリ | 画面の雛形（`web/`）ができた。中身は #7 以降。公開 URL は Vercel の初回デプロイ後にここへ書く（まだ未公開）。作業は Issue #6〜#15 に分けてある |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
 12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
 
-## 技術構成（予定）
+## 技術構成
 | 用途 | 使うもの |
 | --- | --- |
 | データの前処理 | Python ＋ pandas（uv で管理） |
@@ -52,6 +52,36 @@ uv run python scripts/price_volume.py    # 水揚げ量と単価の関係を見�
 
 VS Code で開くと、推奨の拡張（`.vscode/extensions.json`）を入れるか聞かれる。保存すると、Python は Ruff、JS/TS は Prettier で整形される。
 
+### 画面（`web/`）
+Node 22.12 以上（22 系か 24 系）と npm を使う。画面の依存は `web/` の中で完結していて、Python 側（uv）とは別。
+
+```bash
+cd web
+npm ci                        # package-lock.json のとおりに入れる
+npm run dev                   # 開発サーバー（http://localhost:5173）
+npm run dev -- --host         # 同じ Wi-Fi のスマホから開くとき。表示された Network の URL を使う
+npm run lint                  # oxlint
+npm test                      # Vitest（1 回だけ実行）
+npm run build                 # 型チェック（tsc）＋ビルド。出力は web/dist/
+```
+
+環境変数は `web/.env.example` を `web/.env.local` に写して埋める（Git に上げない）。Vite は `VITE_` で始まる名前だけをブラウザに渡す。**`VITE_` 付きの値はビルドした JS に埋め込まれ、誰でも見える**。入れてよいのは Supabase の URL と anon key まで。`service_role` キーは入れない。値を変えたら、ビルドし直す（Vercel なら再デプロイ）。
+
+### Vercel で公開する
+GitHub のリポジトリを Vercel に取り込む（Add New → Project）。**設定を次のとおりに直す**。既定のままだと、ルートの `pyproject.toml` を見て Python と誤判定され、失敗する。
+
+| 項目 | 値 |
+| --- | --- |
+| Root Directory | `web` |
+| Framework Preset | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Install Command | 既定（空のまま） |
+| Node.js Version | 22.x か 24.x（初回デプロイのログで実際のバージョンを確かめる） |
+| Environment Variables | 今は入れない（Supabase につなぐ #7 で `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY` を Production と Preview に入れる） |
+
+`main` にマージすると本番が、PR のブランチを push すると確認用（Preview）の URL が更新される。Preview は Vercel へのログインを求められることがあるので、スマホでの確認は本番の URL（`https://<プロジェクト名>.vercel.app`）で行う。
+
 ## フォルダ
 | 場所 | 中身 |
 | --- | --- |
@@ -64,6 +94,8 @@ VS Code で開くと、推奨の拡張（`.vscode/extensions.json`）を入れ�
 | `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別） |
+| `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
+| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。
