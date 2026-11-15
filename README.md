@@ -14,7 +14,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | --- | --- |
 | 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
 | データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
-| アプリ | 画面の雛形（`web/`）ができた。中身は #7 以降。公開 URL は Vercel の初回デプロイ後にここへ書く（まだ未公開）。作業は Issue #6〜#15 に分けてある |
+| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。中身は #7 以降。作業は Issue #6〜#15 に分けてある |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
 12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
@@ -80,7 +80,9 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | Node.js Version | 22.x か 24.x（初回デプロイのログで実際のバージョンを確かめる） |
 | Environment Variables | 今は入れない（Supabase につなぐ #7 で `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY` を Production と Preview に入れる） |
 
-`main` にマージすると本番が、PR のブランチを push すると確認用（Preview）の URL が更新される。Preview は Vercel へのログインを求められることがあるので、スマホでの確認は本番の URL（`https://<プロジェクト名>.vercel.app`）で行う。
+`main` にマージすると本番が、PR のブランチを push すると確認用（Preview）の URL が更新される。Preview は Vercel へのログインを求められることがあるので、スマホでの確認は本番の URL で行う。
+
+本番の URL：<https://fishtech-2026-iota.vercel.app/>（`.vercel.app` の名前は Vercel が付けたもの）
 
 ## フォルダ
 | 場所 | 中身 |
