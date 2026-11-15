@@ -1,0 +1,120 @@
+import { expect, test } from "vitest";
+import {
+  initialValues,
+  toDatetimeLocal,
+  toLotInsert,
+  validateLotForm,
+  type LotFormValues,
+} from "./lot";
+
+const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
+
+const valid: LotFormValues = {
+  species: " ノドグロ ",
+  amountKg: "2.5",
+  method: "神経締め",
+  origin: "石川県",
+  landedAt: "2026-11-15T05:30",
+  startPrice: "5000",
+  floorPrice: "3000",
+  durationMin: "15",
+};
+
+test("初期値は産地が石川県、水揚げ時刻が現在、長さが 10 分", () => {
+  const v = initialValues(NOW);
+  expect(v.origin).toBe("石川県");
+  expect(v.landedAt).toBe("2026-11-15T12:00");
+  expect(v.durationMin).toBe("10");
+  expect(toDatetimeLocal(NOW)).toBe("2026-11-15T12:00");
+});
+
+test("正しい入力はエラーなし", () => {
+  expect(validateLotForm(valid, NOW)).toEqual({});
+});
+
+test("初期値のまま魚種・量・価格だけ入れれば通る（スマホで手早く入れる前提）", () => {
+  const v = {
+    ...initialValues(NOW),
+    species: "アジ",
+    amountKg: "1",
+    startPrice: "800",
+    floorPrice: "500",
+  };
+  expect(validateLotForm(v, NOW)).toEqual({});
+});
+
+test("必須の空を弾く", () => {
+  const errors = validateLotForm(
+    { ...valid, species: " ", origin: "", landedAt: "" },
+    NOW,
+  );
+  expect(Object.keys(errors).sort()).toEqual(["landedAt", "origin", "species"]);
+});
+
+test.each(["", "0", "0.0", "-1", "abc", "0x10", "1e3", "1.", ".5", "Infinity"])(
+  "量が %j は弾く",
+  (amountKg) => {
+    expect(validateLotForm({ ...valid, amountKg }, NOW).amountKg).toBeTruthy();
+  },
+);
+
+test.each(["1", "2.5", "0.1", " 3 "])("量が %j は通る", (amountKg) => {
+  expect(validateLotForm({ ...valid, amountKg }, NOW).amountKg).toBeUndefined();
+});
+
+test.each(["", "0", "-5", "12.5", "1e3", "abc"])(
+  "価格が %j は弾く",
+  (price) => {
+    const errors = validateLotForm(
+      { ...valid, startPrice: price, floorPrice: price },
+      NOW,
+    );
+    expect(errors.startPrice).toBeTruthy();
+    expect(errors.floorPrice).toBeTruthy();
+  },
+);
+
+test("下限価格が開始価格より高いと弾く（DB の lots_floor_le_start と同じ）", () => {
+  const errors = validateLotForm(
+    { ...valid, startPrice: "3000", floorPrice: "5000" },
+    NOW,
+  );
+  expect(errors.floorPrice).toBe("下限価格は開始価格以下にしてください");
+});
+
+test("下限価格と開始価格が同じなら通る", () => {
+  expect(
+    validateLotForm({ ...valid, startPrice: "3000", floorPrice: "3000" }, NOW),
+  ).toEqual({});
+});
+
+test("水揚げ時刻が未来なら弾く", () => {
+  expect(
+    validateLotForm({ ...valid, landedAt: "2026-11-15T12:01" }, NOW).landedAt,
+  ).toBeTruthy();
+});
+
+test("選択肢にない締め方・長さを弾く", () => {
+  const errors = validateLotForm(
+    { ...valid, method: "なんか", durationMin: "7" },
+    NOW,
+  );
+  expect(errors.method).toBeTruthy();
+  expect(errors.durationMin).toBeTruthy();
+});
+
+test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・数値に直す", () => {
+  const row = toLotInsert(valid, NOW);
+  expect(row).toEqual({
+    species: "ノドグロ",
+    amount_kg: 2.5,
+    method: "神経締め",
+    origin: "石川県",
+    landed_at: new Date(2026, 10, 15, 5, 30).toISOString(),
+    start_price: 5000,
+    floor_price: 3000,
+    starts_at: NOW.toISOString(),
+    duration_sec: 900,
+  });
+  expect(Object.keys(row)).not.toContain("buyer");
+});
