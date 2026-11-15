@@ -17,24 +17,36 @@ def load(path: Path) -> pd.DataFrame:
     """1 行 = 年・月・地区・漁法・魚種 の縦長の表を返す。数量は kg、金額は円。"""
     df = pd.read_excel(path)
     df.columns = [str(c).strip() for c in df.columns]
-    df["銘柄名"] = df["銘柄名"].astype(str).map(lambda s: unicodedata.normalize("NFKC", s).strip())
+    df["銘柄名"] = (
+        df["銘柄名"].astype(str).map(lambda s: unicodedata.normalize("NFKC", s).strip())
+    )
 
     parts = []
     for month in range(1, 13):
         part = df[KEYS].copy()
         part["月"] = month
-        part["数量"] = pd.to_numeric(df[f"数量{month:02d}月"], errors="coerce").fillna(0)
-        part["金額"] = pd.to_numeric(df[f"金額{month:02d}月"], errors="coerce").fillna(0)
+        part["数量"] = pd.to_numeric(df[f"数量{month:02d}月"], errors="coerce").fillna(
+            0
+        )
+        part["金額"] = pd.to_numeric(df[f"金額{month:02d}月"], errors="coerce").fillna(
+            0
+        )
         parts.append(part)
     long = pd.concat(parts, ignore_index=True)
     return long[(long["数量"] != 0) | (long["金額"] != 0)]
 
 
 def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else max(RAW_DIR.glob("*.xlsx"), key=lambda p: p.stat().st_mtime)
+    path = (
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else max(RAW_DIR.glob("*.xlsx"), key=lambda p: p.stat().st_mtime)
+    )
     long = load(path)
     last = long.loc[long["年"] == long["年"].max(), "月"].max()
-    print(f"{path.name}: {len(long):,} 行、{long['年'].min()}年〜{long['年'].max()}年{last}月")
+    print(
+        f"{path.name}: {len(long):,} 行、{long['年'].min()}年〜{long['年'].max()}年{last}月"
+    )
 
     yearly = long.groupby("年")[["数量", "金額"]].sum()
     yearly["数量(t)"] = (yearly["数量"] / 1e3).round()
