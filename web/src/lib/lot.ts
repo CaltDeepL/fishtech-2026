@@ -6,6 +6,8 @@ export const METHODS = [
   "その他",
 ] as const;
 export const DURATIONS_MIN = [5, 10, 15, 30] as const;
+export const DECLINES_MIN = [3, 5, 10, 15, 30] as const; // 下限価格まで下がり切るまで
+export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
 
 export type LotFormValues = {
   species: string;
@@ -16,6 +18,8 @@ export type LotFormValues = {
   startPrice: string;
   floorPrice: string;
   durationMin: string;
+  declineMin: string;
+  startInMin: string;
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
@@ -31,6 +35,7 @@ export type LotInsert = {
   floor_price: number;
   starts_at: string;
   duration_sec: number;
+  decline_sec: number;
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -51,6 +56,8 @@ export function initialValues(now: Date): LotFormValues {
     startPrice: "",
     floorPrice: "",
     durationMin: "10",
+    declineMin: "5",
+    startInMin: "0",
   };
 }
 
@@ -97,10 +104,22 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.durationMin = "長さを選んでください";
   }
 
+  const decline = Number(v.declineMin);
+  if (!(DECLINES_MIN as readonly number[]).includes(decline)) {
+    errors.declineMin = "下がり切るまでの時間を選んでください";
+  } else if (decline > Number(v.durationMin)) {
+    // DB の lots_decline_within_duration と同じ
+    errors.declineMin = "下がり切るまでの時間は長さ以内にしてください";
+  }
+
+  if (!(START_IN_MIN as readonly number[]).includes(Number(v.startInMin))) {
+    errors.startInMin = "開始を選んでください";
+  }
+
   return errors;
 }
 
-// validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）
+// validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）から startInMin 分後
 export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
   return {
     species: v.species.trim(),
@@ -110,7 +129,10 @@ export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
     landed_at: new Date(v.landedAt).toISOString(),
     start_price: Number(v.startPrice),
     floor_price: Number(v.floorPrice),
-    starts_at: now.toISOString(),
+    starts_at: new Date(
+      now.getTime() + Number(v.startInMin) * 60_000,
+    ).toISOString(),
     duration_sec: Number(v.durationMin) * 60,
+    decline_sec: Number(v.declineMin) * 60,
   };
 }

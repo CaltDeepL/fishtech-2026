@@ -28,6 +28,8 @@ function fillValid() {
   type("開始価格（円）", "5000");
   type("下限価格（円）", "3000");
   type("長さ", "15");
+  type("下がり切るまで", "10");
+  type("開始", "5");
 }
 
 test("全項目を入れて出品すると、期待どおりの行で 1 回だけ保存される", async () => {
@@ -43,8 +45,9 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     landed_at: new Date(2026, 10, 15, 12, 0).toISOString(),
     start_price: 5000,
     floor_price: 3000,
-    starts_at: NOW.toISOString(),
+    starts_at: new Date(NOW.getTime() + 5 * 60_000).toISOString(),
     duration_sec: 900,
+    decline_sec: 600,
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",
@@ -59,6 +62,18 @@ test("入力が不正なら保存せず、項目の下にエラーを出す", ()
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   expect(onSubmit).not.toHaveBeenCalled();
   expect(screen.getByText("下限価格は開始価格以下にしてください")).toBeTruthy();
+});
+
+test("下がり切るまでが長さより長いと保存せず、エラーを出す", () => {
+  const onSubmit = setup();
+  fillValid();
+  type("長さ", "5");
+  type("下がり切るまで", "10");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(
+    screen.getByText("下がり切るまでの時間は長さ以内にしてください"),
+  ).toBeTruthy();
 });
 
 test("未入力で送信すると必須のエラーが出る", () => {

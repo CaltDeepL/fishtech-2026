@@ -1,0 +1,153 @@
+import { expect, test } from "vitest";
+import {
+  currentPrice,
+  formatCountdown,
+  groupLots,
+  lotStatus,
+  reachedFloor,
+  secondsUntilEnd,
+  secondsUntilStart,
+  type Lot,
+} from "./auction";
+
+const T0 = new Date("2026-11-15T03:00:00.000Z").getTime();
+const at = (sec: number) => new Date(T0 + sec * 1000);
+
+// 開始 5000 円 → 10 分（600 秒）で下限 3000 円 → 15 分（900 秒）で終了
+function lot(overrides: Partial<Lot> = {}): Lot {
+  return {
+    id: "a",
+    species: "ノドグロ",
+    amount_kg: 2.5,
+    method: "神経締め",
+    origin: "石川県",
+    landed_at: "2026-11-15T01:00:00.000Z",
+    start_price: 5000,
+    floor_price: 3000,
+    starts_at: at(0).toISOString(),
+    duration_sec: 900,
+    decline_sec: 600,
+    buyer: null,
+    sold_price: null,
+    sold_at: null,
+    created_at: at(-60).toISOString(),
+    ...overrides,
+  };
+}
+
+test("開始前と開始の瞬間は開始価格", () => {
+  expect(currentPrice(lot(), at(-10))).toBe(5000);
+  expect(currentPrice(lot(), at(0))).toBe(5000);
+});
+
+test("途中は直線で下がる（300 秒で中間の 4000 円）", () => {
+  expect(currentPrice(lot(), at(300))).toBe(4000);
+});
+
+test("整数円に四捨五入する", () => {
+  const l = lot({
+    start_price: 1000,
+    floor_price: 500,
+    decline_sec: 3,
+    duration_sec: 3,
+  });
+  expect(currentPrice(l, at(1))).toBe(833); // 833.33…
+});
+
+test("decline_sec で下限に着き、以降は下限のまま止まる", () => {
+  expect(currentPrice(lot(), at(600))).toBe(3000);
+  expect(currentPrice(lot(), at(601))).toBe(3000);
+  expect(currentPrice(lot(), at(899))).toBe(3000);
+});
+
+test("decline_sec が duration_sec と同じなら、終了の直前まで下限より高い", () => {
+  const l = lot({ decline_sec: 900 });
+  expect(currentPrice(l, at(899))).toBeGreaterThan(3000);
+  expect(currentPrice(l, at(900))).toBe(3000);
+});
+
+test("開始価格と下限価格が同じなら、ずっとその値段", () => {
+  const l = lot({ start_price: 3000, floor_price: 3000 });
+  for (const s of [-5, 0, 100, 600, 899])
+    expect(currentPrice(l, at(s))).toBe(3000);
+});
+
+test("どの時刻でも下限〜開始の範囲内で、時間とともに上がらない", () => {
+  let prev = Infinity;
+  for (let s = -5; s <= 1000; s += 7) {
+    const p = currentPrice(lot(), at(s));
+    expect(p).toBeGreaterThanOrEqual(3000);
+    expect(p).toBeLessThanOrEqual(5000);
+    expect(Number.isInteger(p)).toBe(true);
+    expect(p).toBeLessThanOrEqual(prev);
+    prev = p;
+  }
+});
+
+test("下限に着いたかは decline_sec で決まる", () => {
+  expect(reachedFloor(lot(), at(599))).toBe(false);
+  expect(reachedFloor(lot(), at(600))).toBe(true);
+  expect(reachedFloor(lot(), at(-1))).toBe(false);
+});
+
+test("状態：開始前は待機中、開始〜長さの手前は競り中、長さが過ぎたら終了", () => {
+  expect(lotStatus(lot(), at(-1))).toBe("waiting");
+  expect(lotStatus(lot(), at(0))).toBe("active");
+  expect(lotStatus(lot(), at(899))).toBe("active");
+  expect(lotStatus(lot(), at(900))).toBe("ended");
+});
+
+test("売れていれば、時刻に関係なく売約済み", () => {
+  const sold = lot({
+    buyer: "x",
+    sold_price: 4500,
+    sold_at: at(100).toISOString(),
+  });
+  expect(lotStatus(sold, at(50))).toBe("sold");
+  expect(lotStatus(sold, at(2000))).toBe("sold");
+});
+
+test("残り秒数は切り上げ、0 を下回らない", () => {
+  expect(secondsUntilStart(lot(), at(-61))).toBe(61);
+  expect(secondsUntilStart(lot(), at(10))).toBe(0);
+  expect(secondsUntilEnd(lot(), new Date(T0 + 899_500))).toBe(1);
+  expect(secondsUntilEnd(lot(), at(1000))).toBe(0);
+});
+
+test.each([
+  [0, "00:00"],
+  [5, "00:05"],
+  [125, "02:05"],
+  [3599, "59:59"],
+  [3725, "1:02:05"],
+  [-3, "00:00"],
+])("formatCountdown(%d) は %s", (sec, text) => {
+  expect(formatCountdown(sec)).toBe(text);
+});
+
+test("groupLots はタブに分け、並べる。売約済みは終了に入る", () => {
+  const lots = [
+    lot({ id: "a", starts_at: at(-300).toISOString() }), // 競り中（終了は +600）
+    lot({ id: "f", starts_at: at(-700).toISOString() }), // 競り中（終了は +200）
+    lot({ id: "w2", starts_at: at(300).toISOString() }), // 待機中
+    lot({ id: "w1", starts_at: at(60).toISOString() }), // 待機中
+    lot({ id: "e", starts_at: at(-1000).toISOString() }), // 終了（終了は -100）
+    lot({
+      id: "s",
+      starts_at: at(-100).toISOString(),
+      buyer: "x",
+      sold_price: 4800,
+      sold_at: at(-50).toISOString(),
+    }), // 売約済み（終了時刻は +800）
+  ];
+  const g = groupLots(lots, at(0));
+  expect(g.active.map((l) => l.id)).toEqual(["f", "a"]);
+  expect(g.waiting.map((l) => l.id)).toEqual(["w1", "w2"]);
+  expect(g.ended.map((l) => l.id)).toEqual(["s", "e"]);
+});
+
+test("時間が進むと、競り中のロットが終了へ移る", () => {
+  const lots = [lot({ id: "a" })];
+  expect(groupLots(lots, at(899)).active).toHaveLength(1);
+  expect(groupLots(lots, at(900)).ended).toHaveLength(1);
+});
