@@ -1,0 +1,93 @@
+// lots の 1 行（select("*") の結果）
+export type Lot = {
+  id: string;
+  species: string;
+  amount_kg: number;
+  method: string;
+  origin: string;
+  landed_at: string;
+  start_price: number;
+  floor_price: number;
+  starts_at: string;
+  duration_sec: number;
+  decline_sec: number;
+  buyer: string | null;
+  sold_price: number | null;
+  sold_at: string | null;
+  created_at: string;
+};
+
+export type LotStatus = "waiting" | "active" | "ended" | "sold";
+export type Tab = "active" | "waiting" | "ended";
+
+type PriceFields = Pick<
+  Lot,
+  "start_price" | "floor_price" | "starts_at" | "decline_sec"
+>;
+
+const startMs = (lot: Pick<Lot, "starts_at">) =>
+  new Date(lot.starts_at).getTime();
+const endMs = (lot: Pick<Lot, "starts_at" | "duration_sec">) =>
+  startMs(lot) + lot.duration_sec * 1000;
+
+// 開始〜decline_sec で開始価格→下限価格へ直線で下がり、以降は下限で止まる。
+// 結果は常に floor_price 以上 start_price 以下の整数（#9 の購入価格にもそのまま使う）。
+// 開始前でも終了後でも値を返す。購入できるかは lotStatus(lot, now) === "active" で判定すること（DB は検査しない）
+export function currentPrice(lot: PriceFields, now: Date): number {
+  const elapsedSec = (now.getTime() - startMs(lot)) / 1000;
+  if (elapsedSec <= 0) return lot.start_price;
+  if (elapsedSec >= lot.decline_sec) return lot.floor_price;
+  const price =
+    lot.start_price -
+    ((lot.start_price - lot.floor_price) * elapsedSec) / lot.decline_sec;
+  return Math.min(
+    lot.start_price,
+    Math.max(lot.floor_price, Math.round(price)),
+  );
+}
+
+// 下限価格に着いたか（開始前は false）
+export function reachedFloor(lot: PriceFields, now: Date): boolean {
+  return (now.getTime() - startMs(lot)) / 1000 >= lot.decline_sec;
+}
+
+export function lotStatus(lot: Lot, now: Date): LotStatus {
+  if (lot.sold_at !== null) return "sold";
+  const t = now.getTime();
+  if (t < startMs(lot)) return "waiting";
+  if (t >= endMs(lot)) return "ended";
+  return "active";
+}
+
+export function secondsUntilStart(lot: Lot, now: Date): number {
+  return Math.max(0, Math.ceil((startMs(lot) - now.getTime()) / 1000));
+}
+
+export function secondsUntilEnd(lot: Lot, now: Date): number {
+  return Math.max(0, Math.ceil((endMs(lot) - now.getTime()) / 1000));
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// 125 → "02:05"、3725 → "1:02:05"
+export function formatCountdown(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
+// タブごとに分け、並べる。競り中は終了が近い順、待機中は開始が近い順、終了は新しい順
+export function groupLots(lots: Lot[], now: Date): Record<Tab, Lot[]> {
+  const groups: Record<Tab, Lot[]> = { active: [], waiting: [], ended: [] };
+  for (const lot of lots) {
+    const status = lotStatus(lot, now);
+    groups[status === "sold" || status === "ended" ? "ended" : status].push(
+      lot,
+    );
+  }
+  groups.active.sort((a, b) => endMs(a) - endMs(b));
+  groups.waiting.sort((a, b) => startMs(a) - startMs(b));
+  groups.ended.sort((a, b) => endMs(b) - endMs(a));
+  return groups;
+}

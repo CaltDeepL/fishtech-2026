@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  DECLINES_MIN,
   DURATIONS_MIN,
   METHODS,
+  START_IN_MIN,
   initialValues,
   toLotInsert,
   validateLotForm,
@@ -30,6 +32,9 @@ const selectClass = cn(
   "w-full rounded-lg border border-input bg-transparent px-2.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive",
   controlClass,
 );
+
+const startLabel = (min: number) =>
+  min === 0 ? "今すぐ" : min === 60 ? "1 時間後" : `${min} 分後`;
 
 function Field({
   id,
@@ -162,9 +167,27 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
           inputMode="numeric"
         />
       </Field>
+      <Field id="startInMin" label="開始" error={errors.startInMin}>
+        <select {...bind("startInMin")} className={selectClass}>
+          {START_IN_MIN.map((m) => (
+            <option key={m} value={String(m)}>
+              {startLabel(m)}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field id="durationMin" label="長さ" error={errors.durationMin}>
         <select {...bind("durationMin")} className={selectClass}>
           {DURATIONS_MIN.map((m) => (
+            <option key={m} value={String(m)}>
+              {m} 分
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id="declineMin" label="下がり切るまで" error={errors.declineMin}>
+        <select {...bind("declineMin")} className={selectClass}>
+          {DECLINES_MIN.map((m) => (
             <option key={m} value={String(m)}>
               {m} 分
             </option>

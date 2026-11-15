@@ -18,14 +18,43 @@ const valid: LotFormValues = {
   startPrice: "5000",
   floorPrice: "3000",
   durationMin: "15",
+  declineMin: "10",
+  startInMin: "0",
 };
 
-test("初期値は産地が石川県、水揚げ時刻が現在、長さが 10 分", () => {
+test("初期値は産地が石川県、水揚げ時刻が現在、長さが 10 分、下がり切るまでが 5 分、開始が今すぐ", () => {
   const v = initialValues(NOW);
   expect(v.origin).toBe("石川県");
   expect(v.landedAt).toBe("2026-11-15T12:00");
   expect(v.durationMin).toBe("10");
+  expect(v.declineMin).toBe("5");
+  expect(v.startInMin).toBe("0");
   expect(toDatetimeLocal(NOW)).toBe("2026-11-15T12:00");
+});
+
+test("下がり切るまでが長さより長いと弾く（DB の lots_decline_within_duration と同じ）", () => {
+  const errors = validateLotForm(
+    { ...valid, durationMin: "5", declineMin: "10" },
+    NOW,
+  );
+  expect(errors.declineMin).toBe(
+    "下がり切るまでの時間は長さ以内にしてください",
+  );
+});
+
+test("下がり切るまでが長さと同じなら通る", () => {
+  expect(
+    validateLotForm({ ...valid, durationMin: "10", declineMin: "10" }, NOW),
+  ).toEqual({});
+});
+
+test("選択肢にない開始・下がり切るまでを弾く", () => {
+  const errors = validateLotForm(
+    { ...valid, declineMin: "7", startInMin: "3" },
+    NOW,
+  );
+  expect(errors.declineMin).toBeTruthy();
+  expect(errors.startInMin).toBeTruthy();
 });
 
 test("正しい入力はエラーなし", () => {
@@ -115,6 +144,15 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     floor_price: 3000,
     starts_at: NOW.toISOString(),
     duration_sec: 900,
+    decline_sec: 600,
   });
   expect(Object.keys(row)).not.toContain("buyer");
+});
+
+test("開始を選ぶと starts_at がその分だけ後になる", () => {
+  const row = toLotInsert({ ...valid, startInMin: "30" }, NOW);
+  expect(row.starts_at).toBe(
+    new Date(NOW.getTime() + 30 * 60_000).toISOString(),
+  );
+  expect(row.decline_sec).toBe(600);
 });
