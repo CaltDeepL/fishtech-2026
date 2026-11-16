@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, expect, test, vi } from "vitest";
 import type { LotInsert } from "./lot";
-import { fetchLots, insertLot, LOTS_LIMIT } from "./lots";
+import { buyLot, fetchLots, insertLot, LOTS_LIMIT } from "./lots";
 
 const row: LotInsert = {
   species: "ノドグロ",
@@ -112,4 +112,124 @@ test("fetchLots：通信が失敗（reject）したときも { lots: [], error }
   const result = await fetchLots({ from } as unknown as SupabaseClient);
   expect(result.lots).toEqual([]);
   expect(result.error).toContain("通信に失敗しました");
+});
+
+// 開始 12:00、5000 円 → 600 秒で下限 3000 円（stored と同じ）。12:05 は半分の 4000 円
+const NOW = new Date("2026-11-15T12:05:00.000Z");
+
+// 1 回目 from("lots").update(...).eq(...).is(...).select(...)、
+// 2 回目（0 行のときだけ）from("lots").select("sold_at").eq(...).maybeSingle()
+function stubBuy(updateResult: unknown, readResult?: unknown) {
+  const select = vi.fn().mockResolvedValue(updateResult);
+  const is = vi.fn().mockReturnValue({ select });
+  const eq = vi.fn().mockReturnValue({ is });
+  const update = vi.fn().mockReturnValue({ eq });
+  const maybeSingle = vi.fn().mockResolvedValue(readResult);
+  const readEq = vi.fn().mockReturnValue({ maybeSingle });
+  const readSelect = vi.fn().mockReturnValue({ eq: readEq });
+  const from = vi
+    .fn()
+    .mockReturnValueOnce({ update })
+    .mockReturnValueOnce({ select: readSelect });
+  return {
+    client: { from } as unknown as SupabaseClient,
+    from,
+    update,
+    eq,
+    is,
+    select,
+    readSelect,
+  };
+}
+
+test("buyLot：売れていない行だけを 1 回の更新で買い、押した瞬間の値段を記録する", async () => {
+  const { client, from, update, eq, is, select } = stubBuy({
+    data: [{ id: stored.id }],
+    error: null,
+  });
+  expect(await buyLot(client, stored, "山田鮮魚", NOW)).toEqual({
+    status: "bought",
+    price: 4000,
+  });
+  expect(from).toHaveBeenCalledTimes(1); // 成功したら読み直さない
+  expect(from).toHaveBeenCalledWith("lots");
+  expect(update).toHaveBeenCalledWith({
+    buyer: "山田鮮魚",
+    sold_price: 4000,
+    sold_at: NOW.toISOString(),
+  });
+  expect(eq).toHaveBeenCalledWith("id", stored.id);
+  expect(is).toHaveBeenCalledWith("sold_at", null);
+  expect(select).toHaveBeenCalledWith("id");
+});
+
+test("buyLot：下がり切ったあとは下限価格を記録する", async () => {
+  const { client, update } = stubBuy({
+    data: [{ id: stored.id }],
+    error: null,
+  });
+  const late = new Date("2026-11-15T12:12:00.000Z"); // 720 秒後
+  expect(await buyLot(client, stored, "山田鮮魚", late)).toEqual({
+    status: "bought",
+    price: 3000,
+  });
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({ sold_price: 3000 }),
+  );
+});
+
+test("buyLot：更新が 0 行で、読み直すと売れていれば「売り切れ」", async () => {
+  const { client, readSelect } = stubBuy(
+    { data: [], error: null },
+    { data: { sold_at: "2026-11-15T12:04:59.000Z" }, error: null },
+  );
+  expect(await buyLot(client, stored, "山田鮮魚", NOW)).toEqual({
+    status: "sold_out",
+  });
+  expect(readSelect).toHaveBeenCalledWith("sold_at");
+});
+
+test("buyLot：更新が 0 行で、売れていなければ「受付時間外」", async () => {
+  const { client } = stubBuy(
+    { data: [], error: null },
+    { data: { sold_at: null }, error: null },
+  );
+  expect(await buyLot(client, stored, "山田鮮魚", NOW)).toEqual({
+    status: "closed",
+  });
+});
+
+test("buyLot：サーバーのエラーは固定文にし、内部の名前を画面に出さない。詳細は console.error", async () => {
+  const detail = { message: 'permission denied for table "lots"' };
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client } = stubBuy({ data: null, error: detail });
+  const result = await buyLot(client, stored, "山田鮮魚", NOW);
+  expect(result.status).toBe("error");
+  expect(JSON.stringify(result)).not.toContain(detail.message);
+  expect(consoleError).toHaveBeenCalled();
+});
+
+test("buyLot：読み直しに失敗したときは error（売り切れとは言わない）", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client } = stubBuy(
+    { data: [], error: null },
+    { data: null, error: { message: "boom" } },
+  );
+  expect((await buyLot(client, stored, "山田鮮魚", NOW)).status).toBe("error");
+});
+
+test("buyLot：通信が失敗（reject）したときも { status: error } を返す", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const select = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+  const from = vi.fn().mockReturnValue({
+    update: () => ({ eq: () => ({ is: () => ({ select }) }) }),
+  });
+  const result = await buyLot(
+    { from } as unknown as SupabaseClient,
+    stored,
+    "山田鮮魚",
+    NOW,
+  );
+  expect(result).toMatchObject({ status: "error" });
+  expect(JSON.stringify(result)).toContain("通信に失敗しました");
 });

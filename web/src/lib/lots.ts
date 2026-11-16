@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Lot } from "./auction";
+import { currentPrice, type Lot } from "./auction";
 import type { LotInsert } from "./lot";
 
 export type SaveResult = { error?: string };
@@ -17,7 +17,9 @@ export async function insertLot(
     if (error) {
       // 制約名などの内部情報は画面に出さず、詳細は console に残す
       console.error("lots の insert に失敗", error);
-      return { error: "出品できませんでした。入力を確かめてもう一度試してください" };
+      return {
+        error: "出品できませんでした。入力を確かめてもう一度試してください",
+      };
     }
     return {};
   } catch (e) {
@@ -49,6 +51,67 @@ export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
     return {
       lots: [],
       error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+export type BuyResult =
+  | { status: "bought"; price: number }
+  | { status: "sold_out" } // 先に誰かが買った
+  | { status: "closed" } // 売れていないのに更新できなかった（受付時間外。画面と DB の時計のずれなど）
+  | { status: "error"; error: string };
+
+type BuyTarget = Pick<
+  Lot,
+  "id" | "start_price" | "floor_price" | "starts_at" | "decline_sec"
+>;
+
+// 「売れていない行だけを更新する」1 回の更新で買う（先着 1 人は DB が守る：RLS の lots_buy）。
+// 値段は押した瞬間（now）の currentPrice を記録する。
+// 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける
+export async function buyLot(
+  client: SupabaseClient,
+  lot: BuyTarget,
+  buyer: string,
+  now: Date,
+): Promise<BuyResult> {
+  const price = currentPrice(lot, now);
+  try {
+    const { data, error } = await client
+      .from("lots")
+      .update({ buyer, sold_price: price, sold_at: now.toISOString() })
+      .eq("id", lot.id)
+      .is("sold_at", null)
+      .select("id");
+    if (error) {
+      console.error("lots の購入（update）に失敗", error);
+      return {
+        status: "error",
+        error: "購入できませんでした。もう一度試してください",
+      };
+    }
+    if (data && data.length > 0) return { status: "bought", price };
+
+    const { data: row, error: readError } = await client
+      .from("lots")
+      .select("sold_at")
+      .eq("id", lot.id)
+      .maybeSingle();
+    if (readError) {
+      console.error("lots の購入後の読み直しに失敗", readError);
+      return {
+        status: "error",
+        error: "購入できませんでした。一覧を更新して確かめてください",
+      };
+    }
+    return row?.sold_at ? { status: "sold_out" } : { status: "closed" };
+  } catch (e) {
+    console.error("lots の購入で通信に失敗", e);
+    // 更新が通ったのに応答だけ失われた場合がある。再度押す前に一覧で確かめてもらう
+    return {
+      status: "error",
+      error:
+        "通信に失敗しました。購入できたかどうか、一覧を更新して確かめてください",
     };
   }
 }
