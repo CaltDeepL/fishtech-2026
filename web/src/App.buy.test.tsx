@@ -87,6 +87,23 @@ test("売り切れのときは「売り切れです」と出し、一覧を取�
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
 });
 
+test.each([
+  ["受付時間外", { status: "closed" as const }],
+  [
+    "通信失敗",
+    { status: "error" as const, error: "通信に失敗しました。確かめてください" },
+  ],
+])("買えなかったとき（%s）も、一覧を取り直す", async (_name, result) => {
+  vi.mocked(buyLot).mockResolvedValue(result);
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
+    target: { value: "山田鮮魚" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
+});
+
 test("覚えている屋号が、入力欄の初期値に入る", async () => {
   localStorage.setItem("fishtech:buyer", "山田鮮魚");
   render(<App />);

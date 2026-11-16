@@ -160,7 +160,10 @@ export function LotList({
             id={`lots-tab-${key}`}
             aria-selected={tab === key}
             aria-controls="lots-panel"
-            onClick={() => setTab(key)}
+            onClick={() => {
+              setTab(key);
+              setNotice(null); // 古い結果を残さない
+            }}
             className={cn(
               "h-11 rounded-md text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               tab === key ? "bg-background shadow-sm" : "text-muted-foreground",

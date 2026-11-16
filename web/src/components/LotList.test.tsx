@@ -189,3 +189,12 @@ test("onBuy が例外を投げても、固定文を出して再び押せる", as
       .disabled,
   ).toBe(false);
 });
+
+test("タブを切り替えると、前の購入結果は消える", async () => {
+  const onBuy = vi.fn().mockResolvedValue({ status: "sold_out" });
+  render(<LotList lots={lots} now={NOW} onBuy={onBuy} />);
+  fireEvent.click(screen.getAllByRole("button", { name: /を買う$/ })[0]);
+  expect(await screen.findByText("ブリは売り切れです")).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: /待機中/ }));
+  expect(screen.queryByText("ブリは売り切れです")).toBeNull();
+});
