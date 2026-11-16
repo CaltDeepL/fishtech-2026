@@ -14,7 +14,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | --- | --- |
 | 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
 | データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
-| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）と、出品中の一覧・競り下げの表示（#8）まで作った。残りは #9 以降。作業は Issue #6〜#15 に分けてある |
+| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）まで作った。残りは #10 以降。作業は Issue #6〜#15 に分けてある |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
 12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
@@ -97,7 +97,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
-| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` のあとに `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）を流す |
+| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。
