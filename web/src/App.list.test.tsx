@@ -9,7 +9,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} })); // 接続先がある状態
-vi.mock("@/lib/lots", () => ({ fetchLots: vi.fn(), insertLot: vi.fn() }));
+vi.mock("@/lib/lots", () => ({
+  fetchLots: vi.fn(),
+  insertLot: vi.fn(),
+  buyLot: vi.fn(),
+}));
 
 import App from "./App";
 import { fetchLots, insertLot } from "@/lib/lots";

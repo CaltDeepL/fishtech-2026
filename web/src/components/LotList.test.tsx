@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
+import type { BuyResult } from "@/lib/lots";
 import { LotList } from "./LotList";
 
 afterEach(cleanup);
@@ -120,4 +121,71 @@ test("エラーは role=alert で出る", () => {
   expect(screen.getByRole("alert").textContent).toContain(
     "一覧を読み込めませんでした",
   );
+});
+
+test("onBuy があるとき、競り中のカードにだけ「買う」が出る", () => {
+  render(<LotList lots={lots} now={NOW} onBuy={vi.fn()} />);
+  expect(screen.getAllByRole("button", { name: /を買う$/ })).toHaveLength(2);
+  fireEvent.click(screen.getByRole("tab", { name: /待機中/ }));
+  expect(screen.queryByRole("button", { name: /を買う$/ })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: /終了/ }));
+  expect(screen.queryByRole("button", { name: /を買う$/ })).toBeNull();
+});
+
+test("onBuy が無ければ「買う」は出ない", () => {
+  render(<LotList lots={lots} now={NOW} />);
+  expect(screen.queryByRole("button", { name: /を買う$/ })).toBeNull();
+});
+
+test("買うと、そのロットを onBuy に渡し、購入した値段を出す", async () => {
+  const onBuy = vi.fn().mockResolvedValue({ status: "bought", price: 3000 });
+  render(<LotList lots={lots} now={NOW} onBuy={onBuy} />);
+  fireEvent.click(screen.getAllByRole("button", { name: /を買う$/ })[0]);
+  expect(await screen.findByText("ブリを ¥3,000 で購入しました")).toBeTruthy();
+  expect(onBuy).toHaveBeenCalledWith(expect.objectContaining({ id: "f" }));
+});
+
+test.each<[string, BuyResult, string]>([
+  ["売り切れ", { status: "sold_out" }, "ブリは売り切れです"],
+  ["受付時間外", { status: "closed" }, "ブリは受付時間外です"],
+  [
+    "エラー",
+    { status: "error", error: "通信に失敗しました" },
+    "通信に失敗しました",
+  ],
+])("買えなかったとき（%s）は結果の領域に出す", async (_name, result, text) => {
+  render(
+    <LotList lots={lots} now={NOW} onBuy={vi.fn().mockResolvedValue(result)} />,
+  );
+  fireEvent.click(screen.getAllByRole("button", { name: /を買う$/ })[0]);
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
+test("購入中は「買う」を押せない（二重送信の防止）", () => {
+  const onBuy = vi.fn().mockReturnValue(new Promise(() => {})); // 解決しない
+  render(<LotList lots={lots} now={NOW} onBuy={onBuy} />);
+  const first = screen.getAllByRole("button", { name: /を買う$/ })[0];
+  fireEvent.click(first);
+  fireEvent.click(first); // 反映前の 2 回目
+  for (const b of screen.getAllByRole("button", { name: /を買う$/ })) {
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+  }
+  expect(onBuy).toHaveBeenCalledTimes(1);
+});
+
+test("結果の領域は、買う前から描画されている（読み上げのため）", () => {
+  render(<LotList lots={lots} now={NOW} onBuy={vi.fn()} />);
+  expect(screen.getByRole("status").textContent).toBe("");
+});
+
+test("onBuy が例外を投げても、固定文を出して再び押せる", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const onBuy = vi.fn().mockRejectedValue(new Error("boom"));
+  render(<LotList lots={lots} now={NOW} onBuy={onBuy} />);
+  fireEvent.click(screen.getAllByRole("button", { name: /を買う$/ })[0]);
+  expect(await screen.findByText(/購入できませんでした/)).toBeTruthy();
+  expect(
+    (screen.getAllByRole("button", { name: /を買う$/ })[0] as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
 });

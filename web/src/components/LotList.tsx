@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 import {
   currentPrice,
   formatCountdown,
@@ -11,13 +12,17 @@ import {
   type Lot,
   type Tab,
 } from "@/lib/auction";
+import type { BuyResult } from "@/lib/lots";
 
 type Props = {
   lots: Lot[];
   now: Date; // 画面全体で 1 つの時計（useNow）を渡す。テストでは固定する
   loading?: boolean;
   error?: string | null;
+  onBuy?: (lot: Lot) => Promise<BuyResult>; // 渡されたときだけ、競り中のカードに「買う」を出す
 };
+
+type Notice = { tone: "ok" | "ng"; text: string };
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "active", label: "競り中" },
@@ -33,7 +38,33 @@ const formatDateTime = (iso: string) => {
   return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-function LotCard({ lot, now }: { lot: Lot; now: Date }) {
+function noticeOf(lot: Lot, result: BuyResult): Notice {
+  switch (result.status) {
+    case "bought":
+      return {
+        tone: "ok",
+        text: `${lot.species}を ${yen(result.price)} で購入しました`,
+      };
+    case "sold_out":
+      return { tone: "ng", text: `${lot.species}は売り切れです` };
+    case "closed":
+      return { tone: "ng", text: `${lot.species}は受付時間外です` };
+    case "error":
+      return { tone: "ng", text: result.error };
+  }
+}
+
+function LotCard({
+  lot,
+  now,
+  onBuy,
+  buying,
+}: {
+  lot: Lot;
+  now: Date;
+  onBuy?: () => void;
+  buying: boolean;
+}) {
   const status = lotStatus(lot, now);
   const price =
     status === "sold" && lot.sold_price !== null
@@ -65,14 +96,54 @@ function LotCard({ lot, now }: { lot: Lot; now: Date }) {
         {status === "ended" && "終了"}
         {status === "sold" && "売約済み"}
       </p>
+      {status === "active" && onBuy && (
+        <Button
+          size="lg"
+          className="h-11 w-full text-base"
+          aria-label={`${lot.species}を買う`}
+          disabled={buying}
+          onClick={onBuy}
+        >
+          買う
+        </Button>
+      )}
     </li>
   );
 }
 
-export function LotList({ lots, now, loading = false, error = null }: Props) {
+export function LotList({
+  lots,
+  now,
+  loading = false,
+  error = null,
+  onBuy,
+}: Props) {
   const [tab, setTab] = useState<Tab>("active");
+  const [buying, setBuying] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const busy = useRef(false); // state の反映を待たずに二重送信を止める
   const groups = groupLots(lots, now);
   const shown = groups[tab];
+
+  // 購入後は、買ったカードが「終了」タブへ移る。結果はタブの外（上）に出す
+  async function handleBuy(lot: Lot) {
+    if (!onBuy || busy.current) return;
+    busy.current = true;
+    setBuying(true);
+    setNotice(null);
+    try {
+      setNotice(noticeOf(lot, await onBuy(lot)));
+    } catch (e) {
+      console.error("購入の呼び出しで例外", e);
+      setNotice({
+        tone: "ng",
+        text: "購入できませんでした。一覧を更新して確かめてください",
+      });
+    } finally {
+      busy.current = false;
+      setBuying(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,9 +163,7 @@ export function LotList({ lots, now, loading = false, error = null }: Props) {
             onClick={() => setTab(key)}
             className={cn(
               "h-11 rounded-md text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              tab === key
-                ? "bg-background shadow-sm"
-                : "text-muted-foreground",
+              tab === key ? "bg-background shadow-sm" : "text-muted-foreground",
             )}
           >
             {label}（{groups[key].length}）
@@ -106,11 +175,20 @@ export function LotList({ lots, now, loading = false, error = null }: Props) {
           {error}
         </p>
       )}
-      <div
-        role="tabpanel"
-        id="lots-panel"
-        aria-labelledby={`lots-tab-${tab}`}
-      >
+      {/* 読み上げが効くよう、結果の領域は常に描画し、中身だけ差し替える */}
+      <div role="status" aria-live="polite">
+        {notice && (
+          <p
+            className={cn(
+              "text-base font-medium",
+              notice.tone === "ng" && "text-destructive",
+            )}
+          >
+            {notice.text}
+          </p>
+        )}
+      </div>
+      <div role="tabpanel" id="lots-panel" aria-labelledby={`lots-tab-${tab}`}>
         {shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             {loading ? "読み込み中…" : "いまはありません"}
@@ -118,7 +196,13 @@ export function LotList({ lots, now, loading = false, error = null }: Props) {
         ) : (
           <ul className="flex flex-col gap-3">
             {shown.map((lot) => (
-              <LotCard key={lot.id} lot={lot} now={now} />
+              <LotCard
+                key={lot.id}
+                lot={lot}
+                now={now}
+                buying={buying}
+                onBuy={onBuy ? () => void handleBuy(lot) : undefined}
+              />
             ))}
           </ul>
         )}

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { Lot } from "@/lib/auction";
-import { fetchLots, insertLot } from "@/lib/lots";
+import { loadBuyer, saveBuyer, validateBuyer } from "@/lib/buyer";
+import { buyLot, fetchLots, insertLot, type BuyResult } from "@/lib/lots";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
 
@@ -14,6 +17,8 @@ function App() {
   const [lots, setLots] = useState<Lot[]>([]);
   const [loading, setLoading] = useState(client !== null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [buyer, setBuyer] = useState(loadBuyer);
+  const buyerInput = useRef<HTMLInputElement>(null);
 
   // 失敗しても、すでに出ている一覧は消さない
   const latest = useRef(0);
@@ -35,6 +40,22 @@ function App() {
     void reload();
   }, [reload]);
 
+  async function handleBuy(lot: Lot): Promise<BuyResult> {
+    if (!client) {
+      return { status: "error", error: "接続先が未設定です" };
+    }
+    const checked = validateBuyer(buyer);
+    if (!checked.ok) {
+      buyerInput.current?.focus();
+      return { status: "error", error: checked.error };
+    }
+    saveBuyer(checked.buyer);
+    // 値段は、押した瞬間の時刻で決める（表示の now は最大 1 秒古い）
+    const result = await buyLot(client, lot, checked.buyer, new Date());
+    void reload(); // 買えた・売り切れ・時間外・通信失敗のどれでも、一覧を取り直す
+    return result;
+  }
+
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col gap-6 p-4">
       <h1 className="text-2xl font-bold">FishTech 競り下げ</h1>
@@ -50,7 +71,24 @@ function App() {
               更新
             </Button>
           </div>
-          <LotList lots={lots} now={now} loading={loading} error={loadError} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="buyer">屋号・店名（購入者として記録します）</Label>
+            <Input
+              id="buyer"
+              ref={buyerInput}
+              value={buyer}
+              onChange={(e) => setBuyer(e.target.value)}
+              className="h-11 text-base"
+              autoComplete="organization"
+            />
+          </div>
+          <LotList
+            lots={lots}
+            now={now}
+            loading={loading}
+            error={loadError}
+            onBuy={handleBuy}
+          />
         </section>
       )}
       <section className="flex flex-col gap-4">
