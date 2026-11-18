@@ -13,7 +13,9 @@ export function subscribeLotChanges(
   onChange: () => void,
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false; // 解除のあとに届いた SUBSCRIBED などで、取り直さない
   const notify = () => {
+    if (closed) return;
     clearTimeout(timer);
     timer = setTimeout(onChange, CHANGE_DEBOUNCE_MS);
   };
@@ -40,6 +42,7 @@ export function subscribeLotChanges(
     });
 
   return () => {
+    closed = true;
     clearTimeout(timer);
     void client.removeChannel(channel);
   };

@@ -114,3 +114,13 @@ test("解除するとチャネルを外し、待っている合図も捨てる",
   expect(onChange).not.toHaveBeenCalled();
   expect(removeChannel).toHaveBeenCalledWith(channel);
 });
+
+test("解除のあとに届いた SUBSCRIBED や合図では、onChange を呼ばない", () => {
+  const { client, emit, setStatus } = stubRealtime();
+  const onChange = vi.fn();
+  subscribeLotChanges(client, onChange)();
+  setStatus("SUBSCRIBED"); // StrictMode の張り直しで、join の応答が解除より遅れて届く
+  emit("lots");
+  vi.advanceTimersByTime(CHANGE_DEBOUNCE_MS);
+  expect(onChange).not.toHaveBeenCalled();
+});
