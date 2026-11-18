@@ -5,6 +5,7 @@ import {
   addWant,
   buyLot,
   fetchLot,
+  FISH_COLUMNS,
   fetchLots,
   insertLot,
   LOTS_LIMIT,
@@ -248,14 +249,34 @@ function stubSelectOne(result: unknown) {
   const eq = vi.fn().mockReturnValue({ maybeSingle });
   const select = vi.fn().mockReturnValue({ eq });
   const from = vi.fn().mockReturnValue({ select });
-  return { client: { from } as unknown as SupabaseClient, from, eq };
+  return {
+    client: { from } as unknown as SupabaseClient,
+    from,
+    select,
+    eq,
+  };
 }
 
-test("fetchLot：id で 1 行取る", async () => {
-  const { client, from, eq } = stubSelectOne({ data: stored, error: null });
+test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購入者・値段は取らない）", async () => {
+  const { client, from, select, eq } = stubSelectOne({
+    data: stored,
+    error: null,
+  });
   expect(await fetchLot(client, stored.id)).toEqual({ lot: stored });
   expect(from).toHaveBeenCalledWith("lots");
   expect(eq).toHaveBeenCalledWith("id", stored.id);
+  expect(select).toHaveBeenCalledWith(FISH_COLUMNS);
+  const columns = FISH_COLUMNS.split(",").map((c) => c.trim());
+  expect(columns).toEqual([
+    "id",
+    "seller",
+    "species",
+    "method",
+    "origin",
+    "landed_at",
+  ]);
+  expect(select.mock.calls[0][0]).not.toContain("*");
+  expect(select.mock.calls[0][0]).not.toMatch(/buyer|price|sold/);
 });
 
 test("fetchLot：行が無ければ lot は null（エラーではない）", async () => {
@@ -310,11 +331,9 @@ test("addWant：一意制約違反（23505）は、すでに記録済みとし�
 
 test("addWant：ほかのエラーと通信失敗は error。内部情報は出さない", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const insert = vi
-    .fn()
-    .mockResolvedValue({
-      error: { code: "23503", message: "wants_lot_id_fkey" },
-    });
+  const insert = vi.fn().mockResolvedValue({
+    error: { code: "23503", message: "wants_lot_id_fkey" },
+  });
   const r1 = await addWant(stubWants(insert).client, stored.id, DEVICE);
   expect(r1.status).toBe("error");
   if (r1.status === "error") expect(r1.error).not.toContain("fkey");

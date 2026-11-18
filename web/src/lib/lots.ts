@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { currentPrice, type Lot } from "./auction";
+import { currentPrice, type FishInfo, type Lot } from "./auction";
 import type { LotInsert } from "./lot";
 
 export type SaveResult = { error?: string };
@@ -116,7 +116,10 @@ export async function buyLot(
   }
 }
 
-export type FetchLotResult = { lot: Lot | null; error?: string };
+export type FetchLotResult = { lot: FishInfo | null; error?: string };
+
+// 消費者ページに要る列だけ読む（buyer・sold_price などは取らない）
+export const FISH_COLUMNS = "id, seller, species, method, origin, landed_at";
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(
@@ -126,7 +129,7 @@ export async function fetchLot(
   try {
     const { data, error } = await client
       .from("lots")
-      .select("*")
+      .select(FISH_COLUMNS)
       .eq("id", id)
       .maybeSingle();
     if (error) {
@@ -136,7 +139,7 @@ export async function fetchLot(
         error: "読み込めませんでした。もう一度試してください",
       };
     }
-    return { lot: (data as Lot | null) ?? null };
+    return { lot: (data as FishInfo | null) ?? null };
   } catch (e) {
     console.error("lots の 1 件取得で通信に失敗", e);
     return {

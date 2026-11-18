@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { Lot } from "@/lib/auction";
+import type { FishInfo } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
 import { addWant, fetchLot } from "@/lib/lots";
@@ -14,7 +14,7 @@ type Load =
   | { state: "loading" }
   | { state: "error"; error: string }
   | { state: "notFound" }
-  | { state: "ready"; lot: Lot };
+  | { state: "ready"; lot: FishInfo };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
