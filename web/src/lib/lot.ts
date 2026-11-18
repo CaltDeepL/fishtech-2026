@@ -8,6 +8,7 @@ export const METHODS = [
 export const DURATIONS_MIN = [5, 10, 15, 30] as const;
 export const DECLINES_MIN = [3, 5, 10, 15, 30] as const; // 下限価格まで下がり切るまで
 export const SELLER_MAX_LENGTH = 30; // DB の lots_seller_len と同じ
+export const DESCRIPTION_MAX_LENGTH = 300; // DB の lots_description_len と同じ
 export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
 
 export type LotFormValues = {
@@ -22,6 +23,7 @@ export type LotFormValues = {
   durationMin: string;
   declineMin: string;
   startInMin: string;
+  description: string; // 任意。下書きを直した本文（空なら出さない）
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
@@ -39,6 +41,7 @@ export type LotInsert = {
   starts_at: string;
   duration_sec: number;
   decline_sec: number;
+  description: string | null;
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -62,6 +65,7 @@ export function initialValues(now: Date, seller = ""): LotFormValues {
     durationMin: "10",
     declineMin: "5",
     startInMin: "0",
+    description: "",
   };
 }
 
@@ -127,6 +131,10 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.startInMin = "開始を選んでください";
   }
 
+  if (v.description.trim().length > DESCRIPTION_MAX_LENGTH) {
+    errors.description = `説明文は ${DESCRIPTION_MAX_LENGTH} 文字以内にしてください`;
+  }
+
   return errors;
 }
 
@@ -146,5 +154,6 @@ export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
     ).toISOString(),
     duration_sec: Number(v.durationMin) * 60,
     decline_sec: Number(v.declineMin) * 60,
+    description: v.description.trim() === "" ? null : v.description.trim(),
   };
 }

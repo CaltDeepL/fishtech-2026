@@ -23,6 +23,7 @@ const row: LotInsert = {
   starts_at: "2026-11-15T12:00:00.000Z",
   duration_sec: 900,
   decline_sec: 600,
+  description: "脂がのったノドグロです。",
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）
@@ -288,6 +289,7 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
     "method",
     "origin",
     "landed_at",
+    "description",
   ]);
   expect(select.mock.calls[0][0]).not.toContain("*");
   expect(select.mock.calls[0][0]).not.toMatch(/buyer|price|sold/);
