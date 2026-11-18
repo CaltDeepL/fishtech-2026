@@ -14,7 +14,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | --- | --- |
 | 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
 | データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
-| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）、消費者版の魚の情報ページ（#10。QR の URL は `/?lot=<lots の id>`。「食べたい」を押すと記録。購入の機能は入れていない）、リアルタイム表示（#11。業者版に「食べたい」の件数が出る。ほかの端末の出品・購入・「食べたい」は、1 秒以内に一覧へ反映。本番で 10 台同時の「食べたい」と 2 台同時の購入を確かめた）まで作った。残りは #12 以降。作業は Issue #6〜#15 に分けてある |
+| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）、消費者版の魚の情報ページ（#10。QR の URL は `/?lot=<lots の id>`。「食べたい」を押すと記録。購入の機能は入れていない）、リアルタイム表示（#11。業者版に「食べたい」の件数が出る。ほかの端末の出品・購入・「食べたい」は、1 秒以内に一覧へ反映。本番で 10 台同時の「食べたい」と 2 台同時の購入を確かめた）まで作った。出品画面の説明文の下書き（#12。Gemini か Groq の下書きを直して出品。よく出る組み合わせは同梱の下書き）を作った。残りは #13 以降。作業は Issue #6〜#15 に分けてある |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
 12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
@@ -26,7 +26,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | 画面 | Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui |
 | 共有データ・リアルタイム配信 | Supabase（Postgres ＋ Realtime） |
 | 公開 | Vercel |
-| 生成 AI | Claude API を Vercel Functions から呼ぶ |
+| 生成 AI | Gemini（主）と Groq（予備）を Vercel Functions から呼ぶ。選んだ理由は [ADR 0002](docs/adr/0002-llm-provider.md) |
 
 選んだ理由と、見直す条件は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) に書いてある。
 
@@ -67,6 +67,14 @@ npm run build                 # 型チェック（tsc）＋ビルド。出力は
 
 環境変数は `web/.env.example` を `web/.env.local` に写して埋める（Git に上げない）。Vite は `VITE_` で始まる名前だけをブラウザに渡す。**`VITE_` 付きの値はビルドした JS に埋め込まれ、誰でも見える**。入れてよいのは Supabase の URL と anon key まで。`service_role` キーは入れない。値を変えたら、ビルドし直す（Vercel なら再デプロイ）。
 
+### 説明文の下書き（#12）
+出品画面の「下書きを作る」は、まず同梱の下書き（`web/src/data/description-drafts.json`）を引き、外れたら `/api/draft`（Vercel Functions）が Gemini → Groq → 定型文の順に作る。下書きは説明文の欄に入るだけで、出品は出品者が直して押したときだけ。
+
+- キー：`GEMINI_API_KEY`・`GROQ_API_KEY` を、Vercel の Environment Variables（Production と Preview）に入れる。**`VITE_` を付けない**（付けるとブラウザに出る）。`LLM_PROVIDER`・`GEMINI_MODEL`・`GROQ_MODEL` は任意。値を変えたら再デプロイする
+- 既定のモデルは `gemini-3.6-flash`（思考を最小にして送る）と `openai/gpt-oss-20b`。`GEMINI_MODEL` を替えるときは、思考レベル `minimal` に対応するモデルにする（例：`gemini-3.8-flash` は対応せず、400 で Groq に切り替わる）
+- ローカルで試す：`npm run dev`（Vite）は `api/` を動かさない。Function まで試すなら `web/` で `npx vercel dev`（要ログイン・リンク）。画面だけなら、下書きの取得は失敗の表示になる
+- 同梱の下書きを作る・作り直す：`web/` で `node --experimental-strip-types scripts/pregenerate-drafts.ts`（`--dry-run`・`--force`）。作ったら人が読んでからコミットする
+
 ### Vercel で公開する
 GitHub のリポジトリを Vercel に取り込む（Add New → Project）。**設定を次のとおりに直す**。既定のままだと、ルートの `pyproject.toml` を見て Python と誤判定され、失敗する。
 
@@ -78,7 +86,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | Output Directory | `dist` |
 | Install Command | 既定（空のまま） |
 | Node.js Version | 22.x か 24.x（初回デプロイのログで実際のバージョンを確かめる） |
-| Environment Variables | 今は入れない（Supabase につなぐ #7 で `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY` を Production と Preview に入れる） |
+| Environment Variables | `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY`（Production と Preview。#7）。説明文の下書き（#12）の `GEMINI_API_KEY`・`GROQ_API_KEY` などは上の「説明文の下書き」を見る |
 
 `main` にマージすると本番が、PR のブランチを push すると確認用（Preview）の URL が更新される。Preview は Vercel へのログインを求められることがあるので、スマホでの確認は本番の URL で行う。
 
@@ -97,7 +105,9 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
-| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）の順に流す |
+| `web/api/` | Vercel Functions。`draft.ts` が説明文の下書きを返す（`_lib/` は Function にならない共通部品）。LLM のキーはここだけで使う |
+| `web/scripts/pregenerate-drafts.ts` | よく出る魚種 × 締め方の下書きを Gemini で作り、`web/src/data/description-drafts.json` に書く（同梱。当たれば API を呼ばない） |
+| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。
