@@ -33,6 +33,7 @@ const lot: Lot = {
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
+  wants_count: 0,
 };
 
 // QR を読むのは買われたあとなので、売約済みでも開ける

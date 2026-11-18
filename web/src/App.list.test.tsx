@@ -14,9 +14,11 @@ vi.mock("@/lib/lots", () => ({
   insertLot: vi.fn(),
   buyLot: vi.fn(),
 }));
+vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 
 import App from "./App";
 import { fetchLots, insertLot } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 
 const running: Lot = {
   id: "a",
@@ -35,22 +37,86 @@ const running: Lot = {
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
+  wants_count: 0,
 };
+
+const unsubscribe = vi.fn();
 
 beforeEach(() => {
   vi.mocked(fetchLots).mockResolvedValue({ lots: [running] });
   vi.mocked(insertLot).mockResolvedValue({});
+  vi.mocked(subscribeLotChanges).mockReturnValue(unsubscribe);
 });
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
 
+// 購読に渡された「変わった」の合図を、ほかの端末の操作の代わりに鳴らす
+function emitChange() {
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls.at(-1)?.[1];
+  if (!onChange) throw new Error("購読されていない");
+  onChange();
+}
+
 test("開くと一覧を取得し、競り中のロットが出る", async () => {
   render(<App />);
   expect(await screen.findByText("ノドグロ")).toBeTruthy();
   expect(screen.getByRole("tab", { name: "競り中（1）" })).toBeTruthy();
   expect(fetchLots).toHaveBeenCalledTimes(1);
+});
+
+test("ほかの端末で「食べたい」が押されると、取り直して件数が変わる", async () => {
+  render(<App />);
+  expect(await screen.findByText("食べたい 0")).toBeTruthy();
+  vi.mocked(fetchLots).mockResolvedValue({
+    lots: [{ ...running, wants_count: 10 }],
+  });
+  emitChange();
+  expect(await screen.findByText("食べたい 10")).toBeTruthy();
+});
+
+test("ほかの端末で売れると、取り直して終了タブへ移る", async () => {
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  vi.mocked(fetchLots).mockResolvedValue({
+    lots: [
+      {
+        ...running,
+        buyer: "山田鮮魚",
+        sold_price: 4800,
+        sold_at: new Date().toISOString(),
+      },
+    ],
+  });
+  emitChange();
+  expect(await screen.findByRole("tab", { name: "競り中（0）" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "終了（1）" }));
+  expect(screen.getByText("売約済み")).toBeTruthy();
+});
+
+test("後から始めた取得が先に返ったら、古い応答で上書きしない", async () => {
+  render(<App />);
+  await screen.findByText("食べたい 0");
+  let resolveOld: (v: { lots: Lot[] }) => void = () => {};
+  vi.mocked(fetchLots)
+    .mockReturnValueOnce(new Promise((r) => (resolveOld = r)))
+    .mockResolvedValueOnce({ lots: [{ ...running, wants_count: 10 }] });
+  emitChange(); // 古い取得（遅れて返る）
+  emitChange(); // 新しい取得
+  expect(await screen.findByText("食べたい 10")).toBeTruthy();
+  resolveOld({ lots: [{ ...running, wants_count: 9 }] });
+  await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(3));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(screen.getByText("食べたい 10")).toBeTruthy();
+});
+
+test("購読は接続先の client に張り、画面を閉じると解除する", async () => {
+  const { unmount } = render(<App />);
+  await screen.findByText("ノドグロ");
+  expect(subscribeLotChanges).toHaveBeenCalledWith({}, expect.any(Function));
+  unmount();
+  expect(unsubscribe).toHaveBeenCalled();
 });
 
 test("一覧の取得に失敗しても、出ている一覧は消えず、エラーが出る", async () => {

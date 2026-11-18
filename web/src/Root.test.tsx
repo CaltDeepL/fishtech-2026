@@ -10,9 +10,11 @@ vi.mock("@/lib/lots", () => ({
   fetchLot: vi.fn(),
   addWant: vi.fn(),
 }));
+vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 
 import { Root } from "./Root";
 import { buyLot, fetchLot, fetchLots, insertLot } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -33,6 +35,7 @@ const lot: Lot = {
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
+  wants_count: 0,
 };
 
 beforeEach(() => {
@@ -62,6 +65,7 @@ test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取�
   expect(fetchLots).not.toHaveBeenCalled();
   expect(buyLot).not.toHaveBeenCalled();
   expect(insertLot).not.toHaveBeenCalled();
+  expect(subscribeLotChanges).not.toHaveBeenCalled(); // 業者版の購読も張らない
 });
 
 test("?lot= が不正でも、業者版に落とさず「見つかりません」を出す", async () => {

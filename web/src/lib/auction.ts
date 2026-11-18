@@ -1,4 +1,4 @@
-// lots の 1 行（select("*") の結果）
+// lots の 1 行（select("*") の結果）に、「食べたい」の件数（端末数）を足したもの（fetchLots）
 export type Lot = {
   id: string;
   seller: string;
@@ -16,6 +16,7 @@ export type Lot = {
   sold_price: number | null;
   sold_at: string | null;
   created_at: string;
+  wants_count: number;
 };
 
 // 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない

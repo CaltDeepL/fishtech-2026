@@ -41,7 +41,7 @@ function stubClient(insert: ReturnType<typeof vi.fn>) {
   return { client: { from } as unknown as SupabaseClient, from };
 }
 
-// from("lots").select("*").order(...).limit(n) の連なりだけを持つ client
+// from("lots").select(...).order(...).limit(n) の連なりだけを持つ client
 function stubSelect(result: unknown) {
   const limit = vi.fn().mockResolvedValue(result);
   const order = vi.fn().mockReturnValue({ limit });
@@ -89,16 +89,30 @@ test("通信が失敗（reject）したときも { error } を返す", async () 
   expect(result.error).toContain("通信に失敗しました");
 });
 
-test("fetchLots は新しい順に LOTS_LIMIT 件を取り、行をそのまま返す", async () => {
+test("fetchLots は新しい順に LOTS_LIMIT 件を、「食べたい」の件数と一緒に取る", async () => {
   const { client, from, select, order, limit } = stubSelect({
-    data: [stored],
+    data: [{ ...stored, wants: [{ count: 3 }] }],
     error: null,
   });
-  expect(await fetchLots(client)).toEqual({ lots: [stored] });
+  expect(await fetchLots(client)).toEqual({
+    lots: [{ ...stored, wants_count: 3 }], // wants は残さない
+  });
   expect(from).toHaveBeenCalledWith("lots");
-  expect(select).toHaveBeenCalledWith("*");
+  expect(select).toHaveBeenCalledWith("*, wants(count)");
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
+});
+
+test("fetchLots：件数が返らなければ 0 件として扱う", async () => {
+  const { client } = stubSelect({
+    data: [
+      { ...stored, id: "a", wants: [] },
+      { ...stored, id: "b" },
+    ],
+    error: null,
+  });
+  const { lots } = await fetchLots(client);
+  expect(lots.map((l) => l.wants_count)).toEqual([0, 0]);
 });
 
 test("fetchLots：サーバーのエラーは固定文にし、内部の名前を画面に出さない", async () => {

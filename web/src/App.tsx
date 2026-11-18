@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import type { Lot } from "@/lib/auction";
 import { loadBuyer, saveBuyer, validateBuyer } from "@/lib/buyer";
 import { buyLot, fetchLots, insertLot, type BuyResult } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
 
@@ -39,6 +40,12 @@ function App() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // ほかの端末の出品・購入・「食べたい」で、一覧を取り直す（#11）
+  useEffect(() => {
+    if (!client) return;
+    return subscribeLotChanges(client, () => void reload());
+  }, [client, reload]);
 
   async function handleBuy(lot: Lot): Promise<BuyResult> {
     if (!client) {
