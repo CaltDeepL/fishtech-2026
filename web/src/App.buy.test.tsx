@@ -14,6 +14,7 @@ vi.mock("@/lib/lots", () => ({
   insertLot: vi.fn(),
   buyLot: vi.fn(),
 }));
+vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 
 import App from "./App";
 import { buyLot, fetchLots } from "@/lib/lots";
@@ -35,6 +36,7 @@ const running: Lot = {
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
+  wants_count: 0,
 };
 
 beforeEach(() => {

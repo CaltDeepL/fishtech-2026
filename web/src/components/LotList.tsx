@@ -91,6 +91,8 @@ function LotCard({
         {status === "ended" && "終了"}
         {status === "sold" && "売約済み"}
       </p>
+      {/* 件数は端末数（ADR 0001）。カードごとに読み上げると騒がしいので aria-live は付けない */}
+      <p className="text-sm tabular-nums">食べたい {lot.wants_count}</p>
       {status === "active" && onBuy && (
         <Button
           size="lg"

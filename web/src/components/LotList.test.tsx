@@ -29,6 +29,7 @@ function lot(overrides: Partial<Lot>): Lot {
     sold_price: null,
     sold_at: null,
     created_at: at(-400).toISOString(),
+    wants_count: 0,
     ...overrides,
   };
 }
@@ -64,6 +65,28 @@ test("タブに件数が出て、初めは競り中のロットだけが見え�
   expect(screen.getByText("ブリ")).toBeTruthy();
   expect(screen.queryByText("アジ")).toBeNull();
   expect(screen.queryByText("カニ")).toBeNull();
+});
+
+test("カードに「食べたい」の件数が出る（0 件も、終了したロットも）", () => {
+  render(
+    <LotList
+      lots={[
+        lot({ id: "a", species: "ノドグロ", wants_count: 12 }),
+        lot({ id: "b", species: "ブリ", method: "活け締め" }),
+        lot({
+          id: "e",
+          species: "カニ",
+          starts_at: at(-1000).toISOString(),
+          wants_count: 3,
+        }),
+      ]}
+      now={NOW}
+    />,
+  );
+  expect(screen.getByText("食べたい 12")).toBeTruthy();
+  expect(screen.getByText("食べたい 0")).toBeTruthy();
+  fireEvent.click(tab("終了（1）"));
+  expect(screen.getByText("食べたい 3")).toBeTruthy();
 });
 
 test("競り中のカードに、今の値段・水揚げ時刻・終了までの時間が出る", () => {

@@ -30,12 +30,16 @@ export async function insertLot(
   }
 }
 
-// 新しい順に LOTS_LIMIT 件。値段や状態は持たず、画面側で now から計算する
+// wants(count) は PostgREST の埋め込み集計。[{ count }] の形で返る
+type LotRow = Omit<Lot, "wants_count"> & { wants?: { count: number }[] };
+
+// 新しい順に LOTS_LIMIT 件。値段や状態は持たず、画面側で now から計算する。
+// 「食べたい」の件数も同じ取得で数える（#11 のリアルタイム表示は、この取得を取り直す）
 export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
   try {
     const { data, error } = await client
       .from("lots")
-      .select("*")
+      .select("*, wants(count)")
       .order("created_at", { ascending: false })
       .limit(LOTS_LIMIT);
     if (error) {
@@ -45,7 +49,13 @@ export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
         error: "一覧を読み込めませんでした。もう一度試してください",
       };
     }
-    return { lots: (data ?? []) as Lot[] };
+    const lots = ((data ?? []) as LotRow[]).map(
+      ({ wants, ...lot }): Lot => ({
+        ...lot,
+        wants_count: wants?.[0]?.count ?? 0,
+      }),
+    );
+    return { lots };
   } catch (e) {
     console.error("lots の取得で通信に失敗", e);
     return {
