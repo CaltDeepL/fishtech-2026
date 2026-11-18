@@ -245,6 +245,30 @@ test("下書きに失敗してもメッセージを出すだけで、説明文�
   expect(onSubmit.mock.calls[0][0].description).toBe("手で書いた本文");
 });
 
+test("魚種が 20 文字を超えると、下書きは作らず理由を出す", () => {
+  const onDraft = vi.fn();
+  setup(undefined, onDraft);
+  type("魚種", "あ".repeat(21));
+  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
+  expect(onDraft).not.toHaveBeenCalled();
+  expect(screen.getByText("下書きを作るには 20 文字以内にしてください")).toBeTruthy();
+});
+
+test("下書きの生成中は、説明文の欄を触れない", async () => {
+  let finish: (r: { text: string; source: "gemini" }) => void = () => {};
+  const onDraft = vi.fn().mockReturnValue(new Promise((r) => (finish = r)));
+  setup(undefined, onDraft);
+  type("魚種", "ノドグロ");
+  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
+  await waitFor(() =>
+    expect((screen.getByLabelText("説明文") as HTMLTextAreaElement).disabled).toBe(true),
+  );
+  finish({ text: "下書きの文", source: "gemini" });
+  await waitFor(() =>
+    expect((screen.getByLabelText("説明文") as HTMLTextAreaElement).disabled).toBe(false),
+  );
+});
+
 test("説明文が 300 文字を超えると保存せず、エラーを出す", () => {
   const onSubmit = setup();
   fillValid();

@@ -15,6 +15,7 @@ import {
 import { loadSeller, saveSeller } from "@/lib/seller";
 import {
   DECLINES_MIN,
+  DRAFT_FIELD_MAX_LENGTH,
   DURATIONS_MIN,
   METHODS,
   START_IN_MIN,
@@ -98,12 +99,16 @@ export function LotForm({
   // 下書きは説明文の欄に入れるだけ。出品は出品者が直して「出品する」を押したときだけ
   async function handleDraft() {
     if (drafting) return;
-    if (values.species.trim() === "" || values.origin.trim() === "") {
-      setErrors((e) => ({
-        ...e,
-        ...(values.species.trim() === "" && { species: "魚種を入れてください" }),
-        ...(values.origin.trim() === "" && { origin: "産地を入れてください" }),
-      }));
+    const tooLong = `下書きを作るには ${DRAFT_FIELD_MAX_LENGTH} 文字以内にしてください`;
+    const found: LotFormErrors = {};
+    const species = values.species.trim();
+    const origin = values.origin.trim();
+    if (species === "") found.species = "魚種を入れてください";
+    else if (species.length > DRAFT_FIELD_MAX_LENGTH) found.species = tooLong;
+    if (origin === "") found.origin = "産地を入れてください";
+    else if (origin.length > DRAFT_FIELD_MAX_LENGTH) found.origin = tooLong;
+    if (Object.keys(found).length > 0) {
+      setErrors((e) => ({ ...e, ...found }));
       return;
     }
     if (
@@ -256,6 +261,7 @@ export function LotForm({
         <textarea
           {...bind("description")}
           rows={5}
+          disabled={drafting} // 待つ間に打った文を、返ってきた下書きで消さないため
           className={cn(selectClass, "h-auto py-2")}
           placeholder="空のままでも出品できます"
         />

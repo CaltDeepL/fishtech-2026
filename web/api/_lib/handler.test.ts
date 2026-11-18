@@ -60,6 +60,17 @@ test("大きすぎる本文は 413 で、LLM を呼ばない", async () => {
   expect(fetchFn).not.toHaveBeenCalled();
 });
 
+test("Content-Length が大きすぎるときは、本文を読まずに 413", async () => {
+  const fetchFn = vi.fn();
+  const req = new Request("http://localhost/api/draft", {
+    method: "POST",
+    headers: { "content-length": "99999" },
+    body: JSON.stringify(body),
+  });
+  expect((await handleDraftRequest(req, { fetchFn, env })).status).toBe(413);
+  expect(fetchFn).not.toHaveBeenCalled();
+});
+
 test("プロバイダが全部だめでも 200 で定型文を返し、キーを応答に含めない", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const fetchFn = vi.fn(async () => new Response("secret g-secret", { status: 500 }));

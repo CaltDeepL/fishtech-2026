@@ -1,13 +1,13 @@
-import { METHODS } from "../../src/lib/lot.ts";
+import { DRAFT_FIELD_MAX_LENGTH, METHODS } from "../../src/lib/lot.ts";
 import { callProvider, PROVIDERS, type Deps, type Provider } from "./providers.ts";
 
 export type DraftInput = { species: string; method: string; origin: string };
 export type DraftSource = Provider | "template";
 export type DraftResult = { text: string; source: DraftSource };
 
-const FIELD_MAX_LENGTH = 20; // 魚種・産地
 // lots.description の上限（src/lib/lot.ts の DESCRIPTION_MAX_LENGTH）に収める
 const DRAFT_MAX_LENGTH = 300;
+// oxlint-disable-next-line no-control-regex -- 制御文字を弾くのが目的
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 // 公開の API なので、LLM に渡す前に形と長さを確かめる。改行などの制御文字は指示の混入に使えるので弾く
@@ -21,7 +21,7 @@ export function parseDraftInput(body: unknown): DraftInput | null {
   const s = species.trim();
   const o = origin.trim();
   for (const v of [s, o]) {
-    if (v === "" || v.length > FIELD_MAX_LENGTH || CONTROL_CHARS.test(v)) return null;
+    if (v === "" || v.length > DRAFT_FIELD_MAX_LENGTH || CONTROL_CHARS.test(v)) return null;
   }
   return { species: s, method, origin: o };
 }
@@ -64,8 +64,8 @@ export async function generateDraft(
       if (cleaned) return { text: cleaned, source: p };
       console.error(`${p} の応答が使えない`);
     } catch (e) {
-      // キーを含みうる情報は出さず、種類だけ残す
-      console.error(`${p} の呼び出しに失敗`, e instanceof Error ? e.name : "unknown");
+      // message は providers.ts が組み立てた「gemini HTTP 400」などか、fetch の失敗理由。キーは含まない
+      console.error(`${p} の呼び出しに失敗`, e instanceof Error ? e.message : "unknown");
     }
   }
   return { text: templateDraft(input), source: "template" };

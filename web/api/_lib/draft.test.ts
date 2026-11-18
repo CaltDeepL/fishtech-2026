@@ -68,6 +68,18 @@ test.each([
   expect((await generateDraft("gemini", input, { fetchFn, env })).source).toBe("groq");
 });
 
+test("失敗の理由（HTTP の状態）をログに残し、キーは残さない", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = stubFetch({
+    gemini: async () => httpError(400),
+    groq: async () => groq("groq の文"),
+  });
+  await generateDraft("gemini", input, { fetchFn, env });
+  const logged = JSON.stringify(error.mock.calls);
+  expect(logged).toContain("gemini HTTP 400");
+  expect(logged).not.toContain("g-secret");
+});
+
 test("両方失敗したら定型文（source は template）", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const fetchFn = stubFetch({
