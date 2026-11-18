@@ -115,3 +115,64 @@ export async function buyLot(
     };
   }
 }
+
+export type FetchLotResult = { lot: Lot | null; error?: string };
+
+// QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
+export async function fetchLot(
+  client: SupabaseClient,
+  id: string,
+): Promise<FetchLotResult> {
+  try {
+    const { data, error } = await client
+      .from("lots")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      console.error("lots の 1 件取得に失敗", error);
+      return {
+        lot: null,
+        error: "読み込めませんでした。もう一度試してください",
+      };
+    }
+    return { lot: (data as Lot | null) ?? null };
+  } catch (e) {
+    console.error("lots の 1 件取得で通信に失敗", e);
+    return {
+      lot: null,
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+export type WantResult =
+  | { status: "added" }
+  | { status: "already" } // 同じ端末が同じ魚にすでに押している（一意制約）
+  | { status: "error"; error: string };
+
+// 「食べたい」の記録。戻り値を要求しない insert（.select() を付けない）
+export async function addWant(
+  client: SupabaseClient,
+  lotId: string,
+  deviceId: string,
+): Promise<WantResult> {
+  try {
+    const { error } = await client
+      .from("wants")
+      .insert({ lot_id: lotId, device_id: deviceId });
+    if (!error) return { status: "added" };
+    if (error.code === "23505") return { status: "already" };
+    console.error("wants の insert に失敗", error);
+    return {
+      status: "error",
+      error: "記録できませんでした。もう一度試してください",
+    };
+  } catch (e) {
+    console.error("wants の insert で通信に失敗", e);
+    return {
+      status: "error",
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}

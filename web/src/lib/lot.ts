@@ -7,9 +7,11 @@ export const METHODS = [
 ] as const;
 export const DURATIONS_MIN = [5, 10, 15, 30] as const;
 export const DECLINES_MIN = [3, 5, 10, 15, 30] as const; // 下限価格まで下がり切るまで
+export const SELLER_MAX_LENGTH = 30; // DB の lots_seller_len と同じ
 export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
 
 export type LotFormValues = {
+  seller: string;
   species: string;
   amountKg: string;
   method: string;
@@ -26,6 +28,7 @@ export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
 
 // lots に insert できる列だけ（購入列 buyer / sold_* は含めない。0001_init.sql の grant と一致）
 export type LotInsert = {
+  seller: string;
   species: string;
   amount_kg: number;
   method: string;
@@ -46,8 +49,9 @@ export function toDatetimeLocal(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function initialValues(now: Date): LotFormValues {
+export function initialValues(now: Date, seller = ""): LotFormValues {
   return {
+    seller,
     species: "",
     amountKg: "",
     method: METHODS[0],
@@ -69,6 +73,13 @@ function parsePrice(s: string): number | null {
 
 export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
   const errors: LotFormErrors = {};
+
+  const seller = v.seller.trim();
+  if (seller === "") {
+    errors.seller = "出品者（屋号）を入れてください";
+  } else if (seller.length > SELLER_MAX_LENGTH) {
+    errors.seller = `出品者は ${SELLER_MAX_LENGTH} 文字以内で入れてください`;
+  }
 
   if (v.species.trim() === "") errors.species = "魚種を入れてください";
 
@@ -122,6 +133,7 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
 // validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）から startInMin 分後
 export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
   return {
+    seller: v.seller.trim(),
     species: v.species.trim(),
     amount_kg: Number(v.amountKg),
     method: v.method,

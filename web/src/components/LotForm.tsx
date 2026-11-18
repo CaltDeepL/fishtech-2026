@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { loadSeller, saveSeller } from "@/lib/seller";
 import {
   DECLINES_MIN,
   DURATIONS_MIN,
@@ -62,7 +63,7 @@ function Field({
 
 export function LotForm({ onSubmit, now = () => new Date() }: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
-    initialValues(now()),
+    initialValues(now(), loadSeller()),
   );
   const [errors, setErrors] = useState<LotFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -94,6 +95,7 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
       setSubmitError(result.error); // 入力は残す
       return;
     }
+    saveSeller(values.seller.trim());
     setDone(true);
   }
 
@@ -107,7 +109,7 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
           size="lg"
           className="h-11 w-full text-base"
           onClick={() => {
-            setValues(initialValues(now()));
+            setValues(initialValues(now(), loadSeller()));
             setErrors({});
             setDone(false);
           }}
@@ -120,6 +122,13 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <Field id="seller" label="出品者（屋号）" error={errors.seller}>
+        <Input
+          {...bind("seller")}
+          className={controlClass}
+          autoComplete="organization"
+        />
+      </Field>
       <Field id="species" label="魚種" error={errors.species}>
         <Input
           {...bind("species")}

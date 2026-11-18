@@ -1,6 +1,7 @@
 // lots の 1 行（select("*") の結果）
 export type Lot = {
   id: string;
+  seller: string;
   species: string;
   amount_kg: number;
   method: string;

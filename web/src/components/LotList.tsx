@@ -12,6 +12,7 @@ import {
   type Lot,
   type Tab,
 } from "@/lib/auction";
+import { formatDateTime } from "@/lib/format";
 import type { BuyResult } from "@/lib/lots";
 
 type Props = {
@@ -31,12 +32,6 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const formatDateTime = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 function noticeOf(lot: Lot, result: BuyResult): Notice {
   switch (result.status) {

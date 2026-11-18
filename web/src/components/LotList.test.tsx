@@ -14,6 +14,7 @@ const NOW = at(0);
 function lot(overrides: Partial<Lot>): Lot {
   return {
     id: "x",
+    seller: "山田水産",
     species: "ノドグロ",
     amount_kg: 2.5,
     method: "神経締め",

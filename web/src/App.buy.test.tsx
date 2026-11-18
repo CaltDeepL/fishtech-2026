@@ -20,6 +20,7 @@ import { buyLot, fetchLots } from "@/lib/lots";
 
 const running: Lot = {
   id: "a",
+  seller: "山田水産",
   species: "ノドグロ",
   amount_kg: 2.5,
   method: "神経締め",
