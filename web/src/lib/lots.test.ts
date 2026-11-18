@@ -1,9 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, expect, test, vi } from "vitest";
 import type { LotInsert } from "./lot";
-import { buyLot, fetchLots, insertLot, LOTS_LIMIT } from "./lots";
+import {
+  addWant,
+  buyLot,
+  fetchLot,
+  FISH_COLUMNS,
+  fetchLots,
+  insertLot,
+  LOTS_LIMIT,
+} from "./lots";
 
 const row: LotInsert = {
+  seller: "山田水産",
   species: "ノドグロ",
   amount_kg: 2.5,
   method: "神経締め",
@@ -232,4 +241,107 @@ test("buyLot：通信が失敗（reject）したときも { status: error } を�
   );
   expect(result).toMatchObject({ status: "error" });
   expect(JSON.stringify(result)).toContain("通信に失敗しました");
+});
+
+// from("lots").select("*").eq("id", id).maybeSingle() の連なりだけを持つ client
+function stubSelectOne(result: unknown) {
+  const maybeSingle = vi.fn().mockResolvedValue(result);
+  const eq = vi.fn().mockReturnValue({ maybeSingle });
+  const select = vi.fn().mockReturnValue({ eq });
+  const from = vi.fn().mockReturnValue({ select });
+  return {
+    client: { from } as unknown as SupabaseClient,
+    from,
+    select,
+    eq,
+  };
+}
+
+test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購入者・値段は取らない）", async () => {
+  const { client, from, select, eq } = stubSelectOne({
+    data: stored,
+    error: null,
+  });
+  expect(await fetchLot(client, stored.id)).toEqual({ lot: stored });
+  expect(from).toHaveBeenCalledWith("lots");
+  expect(eq).toHaveBeenCalledWith("id", stored.id);
+  expect(select).toHaveBeenCalledWith(FISH_COLUMNS);
+  const columns = FISH_COLUMNS.split(",").map((c) => c.trim());
+  expect(columns).toEqual([
+    "id",
+    "seller",
+    "species",
+    "method",
+    "origin",
+    "landed_at",
+  ]);
+  expect(select.mock.calls[0][0]).not.toContain("*");
+  expect(select.mock.calls[0][0]).not.toMatch(/buyer|price|sold/);
+});
+
+test("fetchLot：行が無ければ lot は null（エラーではない）", async () => {
+  const { client } = stubSelectOne({ data: null, error: null });
+  expect(await fetchLot(client, stored.id)).toEqual({ lot: null });
+});
+
+test("fetchLot：取得エラーと通信失敗は error を返し、内部情報は出さない", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const failed = stubSelectOne({
+    data: null,
+    error: { message: 'relation "lots" does not exist' },
+  });
+  const r1 = await fetchLot(failed.client, stored.id);
+  expect(r1.lot).toBeNull();
+  expect(r1.error).toBeTruthy();
+  expect(r1.error).not.toContain("relation");
+
+  const throwing = {
+    from: () => {
+      throw new Error("network");
+    },
+  } as unknown as SupabaseClient;
+  const r2 = await fetchLot(throwing, stored.id);
+  expect(r2.lot).toBeNull();
+  expect(r2.error).toBeTruthy();
+});
+
+const DEVICE = "33333333-3333-4333-8333-333333333333";
+
+// from("wants").insert(row) だけを持つ client。.select() を呼ぶと TypeError で気づける
+function stubWants(insert: ReturnType<typeof vi.fn>) {
+  const from = vi.fn().mockReturnValue({ insert });
+  return { client: { from } as unknown as SupabaseClient, from };
+}
+
+test("addWant：lot_id と device_id だけを wants に insert する", async () => {
+  const insert = vi.fn().mockResolvedValue({ error: null });
+  const { client, from } = stubWants(insert);
+  expect(await addWant(client, stored.id, DEVICE)).toEqual({ status: "added" });
+  expect(from).toHaveBeenCalledWith("wants");
+  expect(insert).toHaveBeenCalledWith({ lot_id: stored.id, device_id: DEVICE });
+});
+
+test("addWant：一意制約違反（23505）は、すでに記録済みとして扱う", async () => {
+  const insert = vi.fn().mockResolvedValue({ error: { code: "23505" } });
+  const { client } = stubWants(insert);
+  expect(await addWant(client, stored.id, DEVICE)).toEqual({
+    status: "already",
+  });
+});
+
+test("addWant：ほかのエラーと通信失敗は error。内部情報は出さない", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const insert = vi.fn().mockResolvedValue({
+    error: { code: "23503", message: "wants_lot_id_fkey" },
+  });
+  const r1 = await addWant(stubWants(insert).client, stored.id, DEVICE);
+  expect(r1.status).toBe("error");
+  if (r1.status === "error") expect(r1.error).not.toContain("fkey");
+
+  const r2 = await addWant(
+    stubWants(vi.fn().mockRejectedValue(new Error("network"))).client,
+    stored.id,
+    DEVICE,
+  );
+  expect(r2.status).toBe("error");
 });

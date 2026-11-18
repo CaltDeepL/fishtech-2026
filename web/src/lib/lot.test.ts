@@ -5,11 +5,13 @@ import {
   toLotInsert,
   validateLotForm,
   type LotFormValues,
+  SELLER_MAX_LENGTH,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
 
 const valid: LotFormValues = {
+  seller: " 山田水産 ",
   species: " ノドグロ ",
   amountKg: "2.5",
   method: "神経締め",
@@ -21,6 +23,25 @@ const valid: LotFormValues = {
   declineMin: "10",
   startInMin: "0",
 };
+
+test("出品者は必須で、前後の空白を除いて 30 文字まで", () => {
+  expect(validateLotForm({ ...valid, seller: "  " }, NOW).seller).toBeTruthy();
+  expect(
+    validateLotForm(
+      { ...valid, seller: "あ".repeat(SELLER_MAX_LENGTH + 1) },
+      NOW,
+    ).seller,
+  ).toBeTruthy();
+  expect(
+    validateLotForm({ ...valid, seller: "あ".repeat(SELLER_MAX_LENGTH) }, NOW)
+      .seller,
+  ).toBeUndefined();
+});
+
+test("初期値の出品者は、渡した前回の値（無ければ空）", () => {
+  expect(initialValues(NOW).seller).toBe("");
+  expect(initialValues(NOW, "山田水産").seller).toBe("山田水産");
+});
 
 test("初期値は産地が石川県、水揚げ時刻が現在、長さが 10 分、下がり切るまでが 5 分、開始が今すぐ", () => {
   const v = initialValues(NOW);
@@ -64,6 +85,7 @@ test("正しい入力はエラーなし", () => {
 test("初期値のまま魚種・量・価格だけ入れれば通る（スマホで手早く入れる前提）", () => {
   const v = {
     ...initialValues(NOW),
+    seller: "山田水産",
     species: "アジ",
     amountKg: "1",
     startPrice: "800",
@@ -135,6 +157,7 @@ test("選択肢にない締め方・長さを弾く", () => {
 test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・数値に直す", () => {
   const row = toLotInsert(valid, NOW);
   expect(row).toEqual({
+    seller: "山田水産",
     species: "ノドグロ",
     amount_kg: 2.5,
     method: "神経締め",

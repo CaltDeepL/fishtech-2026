@@ -8,7 +8,10 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import { LotForm } from "./LotForm";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0);
 
@@ -22,6 +25,7 @@ function type(label: string, value: string) {
 }
 
 function fillValid() {
+  type("出品者（屋号）", "山田水産");
   type("魚種", "ノドグロ");
   type("量（kg）", "2.5");
   type("締め方", "神経締め");
@@ -38,6 +42,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onSubmit).toHaveBeenCalledWith({
+    seller: "山田水産",
     species: "ノドグロ",
     amount_kg: 2.5,
     method: "神経締め",
@@ -81,6 +86,32 @@ test("未入力で送信すると必須のエラーが出る", () => {
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   expect(onSubmit).not.toHaveBeenCalled();
   expect(screen.getByText("魚種を入れてください")).toBeTruthy();
+  expect(screen.getByText("出品者（屋号）を入れてください")).toBeTruthy();
+});
+
+test("出品できたら出品者を覚え、次回の初期値と「続けて出品」に使う", async () => {
+  setup();
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
+  expect(
+    (screen.getByLabelText("出品者（屋号）") as HTMLInputElement).value,
+  ).toBe("山田水産");
+  expect(localStorage.getItem("fishtech:seller")).toBe("山田水産");
+
+  cleanup();
+  setup();
+  expect(
+    (screen.getByLabelText("出品者（屋号）") as HTMLInputElement).value,
+  ).toBe("山田水産");
+});
+
+test("出品に失敗したときは、出品者を覚えない", async () => {
+  setup(vi.fn().mockResolvedValue({ error: "失敗（テスト）" }));
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await screen.findByText("失敗（テスト）");
+  expect(localStorage.getItem("fishtech:seller")).toBeNull();
 });
 
 test("保存に失敗したらメッセージを出し、入力は消えない", async () => {

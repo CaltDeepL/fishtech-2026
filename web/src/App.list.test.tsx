@@ -20,6 +20,7 @@ import { fetchLots, insertLot } from "@/lib/lots";
 
 const running: Lot = {
   id: "a",
+  seller: "山田水産",
   species: "ノドグロ",
   amount_kg: 2.5,
   method: "神経締め",
@@ -69,6 +70,9 @@ test("一覧の取得に失敗しても、出ている一覧は消えず、エ�
 test("出品に成功すると、一覧を取り直す", async () => {
   render(<App />);
   await screen.findByText("ノドグロ");
+  fireEvent.change(screen.getByLabelText("出品者（屋号）"), {
+    target: { value: "山田水産" },
+  });
   fireEvent.change(screen.getByLabelText("魚種"), {
     target: { value: "アジ" },
   });

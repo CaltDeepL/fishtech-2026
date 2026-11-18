@@ -17,6 +17,7 @@ const at = (sec: number) => new Date(T0 + sec * 1000);
 function lot(overrides: Partial<Lot> = {}): Lot {
   return {
     id: "a",
+    seller: "山田水産",
     species: "ノドグロ",
     amount_kg: 2.5,
     method: "神経締め",

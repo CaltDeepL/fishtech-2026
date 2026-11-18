@@ -1,6 +1,7 @@
 // lots の 1 行（select("*") の結果）
 export type Lot = {
   id: string;
+  seller: string;
   species: string;
   amount_kg: number;
   method: string;
@@ -16,6 +17,12 @@ export type Lot = {
   sold_at: string | null;
   created_at: string;
 };
+
+// 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない
+export type FishInfo = Pick<
+  Lot,
+  "id" | "seller" | "species" | "method" | "origin" | "landed_at"
+>;
 
 export type LotStatus = "waiting" | "active" | "ended" | "sold";
 export type Tab = "active" | "waiting" | "ended";
