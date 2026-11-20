@@ -51,6 +51,15 @@ async function main() {
     return;
   }
 
+  if (!process.env.GEMINI_API_KEY) {
+    // 1 件ずつ待って全部失敗する前に止める
+    console.error(
+      "GEMINI_API_KEY が読めていません。環境変数か --env-file の中身（名前・値が空でないか・引用符や空白）を確かめてください",
+    );
+    process.exitCode = 1;
+    return;
+  }
+
   const failed: string[] = [];
   for (const input of todo) {
     const key = draftKey(input.species, input.method, input.origin);
