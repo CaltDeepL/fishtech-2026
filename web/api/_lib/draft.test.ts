@@ -80,6 +80,37 @@ test("失敗の理由（HTTP の状態）をログに残し、キーは残さな
   expect(logged).not.toContain("g-secret");
 });
 
+test("Gemini が思考の part と本文の part を分けて返しても、本文だけを取る", async () => {
+  const fetchFn = stubFetch({
+    gemini: async () =>
+      ({
+        ok: true,
+        json: async () => ({
+          candidates: [
+            { content: { parts: [{ text: "考え中", thought: true }, { text: "本文の" }, { text: "続き" }] } },
+          ],
+        }),
+      }) as Response,
+  });
+  expect(await generateDraft("gemini", input, { fetchFn, env })).toEqual({
+    text: "本文の続き",
+    source: "gemini",
+  });
+});
+
+test("応答に本文がない理由（finishReason）と、キー未設定をログで見分けられる", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = stubFetch({
+    gemini: async () =>
+      ({ ok: true, json: async () => ({ candidates: [{ finishReason: "MAX_TOKENS", content: {} }] }) }) as Response,
+  });
+  await generateDraft("gemini", input, { fetchFn, env: { GEMINI_API_KEY: "g-secret" } });
+  const logged = JSON.stringify(error.mock.calls);
+  expect(logged).toContain("MAX_TOKENS");
+  expect(logged).toContain("groq はキーが未設定");
+  expect(logged).not.toContain("g-secret");
+});
+
 test("両方失敗したら定型文（source は template）", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const fetchFn = stubFetch({

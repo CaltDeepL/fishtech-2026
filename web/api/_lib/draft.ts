@@ -60,11 +60,15 @@ export async function generateDraft(
   for (const p of order) {
     try {
       const text = await callProvider(p, prompt, deps);
-      const cleaned = text === null ? null : clean(text);
+      if (text === null) {
+        console.error(`${p} はキーが未設定のため呼ばない`);
+        continue;
+      }
+      const cleaned = clean(text);
       if (cleaned) return { text: cleaned, source: p };
-      console.error(`${p} の応答が使えない`);
+      console.error(`${p} の応答が使えない（空か ${DRAFT_MAX_LENGTH} 文字超。${text.trim().length} 文字）`);
     } catch (e) {
-      // message は providers.ts が組み立てた「gemini HTTP 400」などか、fetch の失敗理由。キーは含まない
+      // message は providers.ts が組み立てた「gemini HTTP 400」「応答に本文がない」などか、fetch の失敗理由。キーは含まない
       console.error(`${p} の呼び出しに失敗`, e instanceof Error ? e.message : "unknown");
     }
   }

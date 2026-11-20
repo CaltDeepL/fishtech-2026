@@ -17,7 +17,7 @@ const MAX_OUTPUT_TOKENS = 1024;
 
 type Prompt = { system: string; user: string };
 
-// キーが無いとき、または応答から本文を取れないときは null。HTTP エラー・通信失敗・タイムアウトは投げる
+// キーが無いときは null。HTTP エラー・通信失敗・タイムアウト・応答に本文が無いときは、理由を message に入れて投げる
 export async function callProvider(
   provider: Provider,
   prompt: Prompt,
@@ -52,10 +52,24 @@ async function callGemini(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
   );
   if (!res.ok) throw new Error(`gemini HTTP ${res.status}`);
   const data = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: unknown }[] } }[];
+    candidates?: {
+      finishReason?: string;
+      content?: { parts?: { text?: unknown; thought?: unknown }[] };
+    }[];
+    promptFeedback?: { blockReason?: string };
   };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  return typeof text === "string" ? text : null;
+  const candidate = data.candidates?.[0];
+  // 思考の part（thought: true）は除き、本文の part をつなぐ
+  const text = (candidate?.content?.parts ?? [])
+    .filter((p) => typeof p.text === "string" && p.thought !== true)
+    .map((p) => p.text as string)
+    .join("");
+  if (text === "") {
+    throw new Error(
+      `gemini の応答に本文がない（finishReason=${candidate?.finishReason ?? "なし"}, blockReason=${data.promptFeedback?.blockReason ?? "なし"}）`,
+    );
+  }
+  return text;
 }
 
 async function callGroq(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
@@ -85,8 +99,14 @@ async function callGroq(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
   });
   if (!res.ok) throw new Error(`groq HTTP ${res.status}`);
   const data = (await res.json()) as {
-    choices?: { message?: { content?: unknown } }[];
+    choices?: { finish_reason?: string; message?: { content?: unknown } }[];
   };
-  const text = data.choices?.[0]?.message?.content;
-  return typeof text === "string" ? text : null;
+  const choice = data.choices?.[0];
+  const text = choice?.message?.content;
+  if (typeof text !== "string" || text.trim() === "") {
+    throw new Error(
+      `groq の応答に本文がない（finish_reason=${choice?.finish_reason ?? "なし"}）`,
+    );
+  }
+  return text;
 }
