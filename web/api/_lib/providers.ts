@@ -2,7 +2,8 @@ export const PROVIDERS = ["gemini", "groq"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export type Env = Record<string, string | undefined>;
-export type Deps = { fetchFn: typeof fetch; env: Env };
+// timeoutMs は 1 回の呼び出しの待ち時間（既定 5 秒）。事前生成のように急がない用途で伸ばす
+export type Deps = { fetchFn: typeof fetch; env: Env; timeoutMs?: number };
 
 // 既定のモデル（公式ドキュメントで 2026-11-19 に確認）。環境変数で替えられる。
 // GEMINI_MODEL を thinkingLevel "minimal" に対応しないモデル（例：gemini-3.8-flash）にすると
@@ -21,14 +22,19 @@ type Prompt = { system: string; user: string };
 export async function callProvider(
   provider: Provider,
   prompt: Prompt,
-  { fetchFn, env }: Deps,
+  { fetchFn, env, timeoutMs = TIMEOUT_MS }: Deps,
 ): Promise<string | null> {
   return provider === "gemini"
-    ? callGemini(prompt, fetchFn, env)
-    : callGroq(prompt, fetchFn, env);
+    ? callGemini(prompt, fetchFn, env, timeoutMs)
+    : callGroq(prompt, fetchFn, env, timeoutMs);
 }
 
-async function callGemini(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
+async function callGemini(
+  prompt: Prompt,
+  fetchFn: typeof fetch,
+  env: Env,
+  timeoutMs: number,
+) {
   const key = env.GEMINI_API_KEY;
   if (!key) return null;
   const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
@@ -47,7 +53,7 @@ async function callGemini(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
           thinkingConfig: { thinkingLevel: "minimal" },
         },
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     },
   );
   if (!res.ok) throw new Error(`gemini HTTP ${res.status}`);
@@ -72,7 +78,12 @@ async function callGemini(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
   return text;
 }
 
-async function callGroq(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
+async function callGroq(
+  prompt: Prompt,
+  fetchFn: typeof fetch,
+  env: Env,
+  timeoutMs: number,
+) {
   const key = env.GROQ_API_KEY;
   if (!key) return null;
   const model = env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
@@ -95,7 +106,7 @@ async function callGroq(prompt: Prompt, fetchFn: typeof fetch, env: Env) {
         include_reasoning: false,
       }),
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`groq HTTP ${res.status}`);
   const data = (await res.json()) as {

@@ -1,9 +1,9 @@
 // @vitest-environment node
 // jsdom では import.meta.url が file: にならず、スクリプト側の URL 解決が失敗する
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { draftKey } from "../src/lib/draftKey.ts";
-import { presetInputs } from "./pregenerate-drafts.ts";
+import { generateWithRetry, presetInputs } from "./pregenerate-drafts.ts";
 
 test("事前生成の組み合わせは 30〜50 件で、重複しない", () => {
   const inputs = presetInputs();
@@ -34,4 +34,30 @@ test("同梱の下書きは、事前生成の組み合わせのキーだけで�
     expect(text.length).toBeGreaterThan(0);
     expect(text.length).toBeLessThanOrEqual(300);
   }
+});
+
+const ok = { text: "文", source: "gemini" as const };
+const ng = { text: "定型", source: "template" as const };
+
+test("失敗したらやり直し、通ったらそこで止まる", async () => {
+  const generate = vi.fn().mockResolvedValueOnce(ng).mockResolvedValueOnce(ok);
+  const wait = vi.fn().mockResolvedValue(undefined);
+  expect(await generateWithRetry(generate, { attempts: 3, waitMs: 1, wait })).toEqual(ok);
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(1);
+});
+
+test("最初から通れば、やり直さず待たない", async () => {
+  const generate = vi.fn().mockResolvedValue(ok);
+  const wait = vi.fn();
+  await generateWithRetry(generate, { attempts: 3, waitMs: 1, wait });
+  expect(generate).toHaveBeenCalledTimes(1);
+  expect(wait).not.toHaveBeenCalled();
+});
+
+test("回数の上限まで失敗したら、最後の結果（失敗）を返す", async () => {
+  const generate = vi.fn().mockResolvedValue(ng);
+  const wait = vi.fn().mockResolvedValue(undefined);
+  expect(await generateWithRetry(generate, { attempts: 3, waitMs: 1, wait })).toEqual(ng);
+  expect(generate).toHaveBeenCalledTimes(3);
 });

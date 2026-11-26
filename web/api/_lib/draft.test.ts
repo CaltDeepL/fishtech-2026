@@ -111,6 +111,14 @@ test("応答に本文がない理由（finishReason）と、キー未設定を�
   expect(logged).not.toContain("g-secret");
 });
 
+test("timeoutMs を渡すと、その長さで待つ（既定は 5 秒）", async () => {
+  const spy = vi.spyOn(AbortSignal, "timeout");
+  const fetchFn = stubFetch({ gemini: async () => gemini("文") });
+  await generateDraft("gemini", input, { fetchFn, env });
+  await generateDraft("gemini", input, { fetchFn, env, timeoutMs: 30_000 });
+  expect(spy.mock.calls.map(([ms]) => ms)).toEqual([5000, 30_000]);
+});
+
 test("両方失敗したら定型文（source は template）", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const fetchFn = stubFetch({

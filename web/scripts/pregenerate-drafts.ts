@@ -6,7 +6,11 @@
 // 作ったあとは、JSON を人が読んで、入力にない事実（天然・今朝獲れなど）がないか確かめてからコミットする
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generateDraft, type DraftInput } from "../api/_lib/draft.ts";
+import {
+  generateDraft,
+  type DraftInput,
+  type DraftResult,
+} from "../api/_lib/draft.ts";
 import { draftKey } from "../src/lib/draftKey.ts";
 import { METHODS } from "../src/lib/lot.ts";
 
@@ -33,6 +37,24 @@ const OUT = fileURLToPath(
   new URL("../src/data/description-drafts.json", import.meta.url),
 );
 const WAIT_MS = 4000; // 無料枠の毎分の上限に当たらないよう間をあける
+const TIMEOUT_MS = 30_000; // 事前生成は急がないので、実行時（5 秒）より長く待つ
+const ATTEMPTS = 3;
+const RETRY_WAIT_MS = 8000; // 503（混雑）やタイムアウトは、少し置けば通ることが多い
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Gemini の下書きが得られるまで、最大 attempts 回やり直す。得られなければ最後の結果を返す
+export async function generateWithRetry(
+  generate: () => Promise<DraftResult>,
+  { attempts = ATTEMPTS, waitMs = RETRY_WAIT_MS, wait = sleep } = {},
+): Promise<DraftResult> {
+  let result = await generate();
+  for (let i = 1; i < attempts && result.source !== "gemini"; i++) {
+    await wait(waitMs);
+    result = await generate();
+  }
+  return result;
+}
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
@@ -64,13 +86,16 @@ async function main() {
   for (const input of todo) {
     const key = draftKey(input.species, input.method, input.origin);
     // 同梱するのは Gemini の下書きだけ。groq や定型文に落ちたものは入れない（groq のキーは渡さない）
-    const result = await generateDraft("gemini", input, {
-      fetchFn: fetch,
-      env: {
-        GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-        GEMINI_MODEL: process.env.GEMINI_MODEL,
-      },
-    });
+    const result = await generateWithRetry(() =>
+      generateDraft("gemini", input, {
+        fetchFn: fetch,
+        env: {
+          GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+          GEMINI_MODEL: process.env.GEMINI_MODEL,
+        },
+        timeoutMs: TIMEOUT_MS,
+      }),
+    );
     if (result.source === "gemini") {
       existing[key] = result.text;
       console.log(`OK   ${key}`);
@@ -80,7 +105,7 @@ async function main() {
     }
     // 途中で止めても、できた分は残す
     writeFileSync(OUT, JSON.stringify(existing, null, 2) + "\n");
-    await new Promise((r) => setTimeout(r, WAIT_MS));
+    await sleep(WAIT_MS);
   }
   if (failed.length > 0) {
     console.log(
