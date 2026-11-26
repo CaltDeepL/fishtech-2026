@@ -3,10 +3,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { FishCard } from "@/lib/auction";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
-vi.mock("@/lib/lots", () => ({ fetchFishCards: vi.fn() }));
+vi.mock("@/lib/lots", () => ({
+  fetchFishCards: vi.fn(),
+  fetchWantedFish: vi.fn(),
+}));
+vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 
 import { FishList } from "./FishList";
-import { fetchFishCards } from "@/lib/lots";
+import { markWanted } from "@/lib/device";
+import { fetchFishCards, fetchWantedFish } from "@/lib/lots";
 
 const card = (o: Partial<FishCard>): FishCard => ({
   id: "11111111-1111-4111-8111-111111111111",
@@ -47,6 +52,7 @@ const fish = [
 ];
 
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(fetchFishCards).mockResolvedValue({ lots: fish });
 });
 afterEach(() => {
@@ -109,4 +115,28 @@ test("写真のある魚は一覧に写真が出る。無い魚は今までど�
   expect(await screen.findByRole("img", { name: "ノドグロ" })).toBeTruthy();
   expect(screen.queryByRole("img", { name: "甘エビ" })).toBeNull();
   vi.unstubAllEnvs();
+});
+
+test("「食べたい」を押した魚があれば、一覧の上にその魚と売れ先を出す（#48）", async () => {
+  markWanted("a");
+  vi.mocked(fetchWantedFish).mockResolvedValue({
+    lots: [
+      {
+        ...card({ id: "a", species: "ノドグロ" }),
+        buyer: "銀座の寿司店",
+        buyer_region: "関東",
+        sold_at: "2026-11-27T09:00:00+09:00",
+      },
+    ],
+  });
+  render(<FishList />);
+  expect(await screen.findByText("関東の銀座の寿司店に届きます")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "食べたい した魚" })).toBeTruthy();
+});
+
+test("押した魚が無いときは、その欄を出さない", async () => {
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByRole("region", { name: "食べたい した魚" })).toBeNull();
+  expect(fetchWantedFish).not.toHaveBeenCalled();
 });

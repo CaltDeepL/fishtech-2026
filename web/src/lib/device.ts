@@ -24,7 +24,8 @@ export function getDeviceId(): string {
   return id;
 }
 
-function loadWanted(): string[] {
+// この端末で「食べたい」を押した魚の id（押した順。#48 の一覧が使う）
+export function loadWanted(): string[] {
   try {
     const parsed: unknown = JSON.parse(
       localStorage.getItem(WANTED_KEY) ?? "[]",

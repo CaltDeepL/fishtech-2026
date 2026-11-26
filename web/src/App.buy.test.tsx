@@ -34,6 +34,7 @@ const running: Lot = {
   decline_sec: 600,
   description: null,
   buyer: null,
+  buyer_region: null,
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
@@ -76,9 +77,31 @@ test("屋号を入れて買うと、購入し、結果を出し、屋号を覚�
     expect.objectContaining({ id: "a" }),
     "山田鮮魚", // 前後の空白は取る
     expect.any(Date),
+    "関東", // 端末に覚えた地域が無いときの既定（豊洲）
   );
   expect(localStorage.getItem("fishtech:buyer")).toBe("山田鮮魚");
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
+});
+
+test("届け先の地域を選んで買うと、その地域が購入に渡る（buyer_region に保存される。#48）", async () => {
+  vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800 });
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
+    target: { value: "山田鮮魚" },
+  });
+  fireEvent.change(screen.getByLabelText(/届け先/), {
+    target: { value: "九州" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  await screen.findByText(/購入しました/);
+  expect(buyLot).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: "a" }),
+    "山田鮮魚",
+    expect.any(Date),
+    "九州",
+  );
 });
 
 test("売り切れのときは「売り切れです」と出し、一覧を取り直す", async () => {

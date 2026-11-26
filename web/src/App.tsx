@@ -94,7 +94,13 @@ function App() {
     }
     saveBuyer(checked.buyer);
     // 値段は、押した瞬間の時刻で決める（表示の now は最大 1 秒古い）
-    const result = await buyLot(client, lot, checked.buyer, new Date());
+    const result = await buyLot(
+      client,
+      lot,
+      checked.buyer,
+      new Date(),
+      region,
+    );
     void reload(); // 買えた・売り切れ・時間外・通信失敗のどれでも、一覧を取り直す
     return result;
   }
@@ -148,7 +154,7 @@ function App() {
                   autoComplete="organization"
                 />
                 <Label htmlFor="region" className="mt-1.5">
-                  届け先の地域（購入者負担の送料の目安に使います）
+                  届け先の地域（送料の目安と、買ったときの届け先に使います）
                 </Label>
                 <select
                   id="region"

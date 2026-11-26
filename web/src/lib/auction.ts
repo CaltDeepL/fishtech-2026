@@ -1,4 +1,4 @@
-import type { ShippingPayer } from "./shipping.ts";
+import type { Region, ShippingPayer } from "./shipping.ts";
 // lots の 1 行（select("*") の結果）に、「食べたい」の件数（端末数）を足したもの（fetchLots）
 export type Lot = {
   id: string;
@@ -17,6 +17,7 @@ export type Lot = {
   shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
   photo_url: string | null; // 出品の写真の公開 URL（#47）。無ければ null
   buyer: string | null;
+  buyer_region: Region | null; // 買い手の届け先の地域（#48）。0009 より前の購入と、地域を送らない購入は null
   sold_price: number | null;
   sold_at: string | null;
   created_at: string;
@@ -35,6 +36,10 @@ export type FishInfo = Pick<
   | "description"
   | "photo_url"
 >;
+
+// 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない
+export type WantedFish = FishInfo &
+  Pick<Lot, "buyer" | "buyer_region" | "sold_at">;
 
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻だけ（値段・購入者・購入の状態は持たない）
 export type FishCard = FishInfo & Pick<Lot, "wants_count" | "created_at">;
