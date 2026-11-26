@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AskPanel } from "@/components/AskPanel";
 import { Button } from "@/components/ui/button";
+import { Heart, MapPin } from "lucide-react";
+import { ConsumerShell } from "@/components/ConsumerShell";
 import type { FishInfo } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
@@ -16,14 +18,6 @@ type Load =
   | { state: "error"; error: string }
   | { state: "notFound" }
   | { state: "ready"; lot: FishInfo };
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-svh max-w-md flex-col gap-6 p-4">
-      {children}
-    </main>
-  );
-}
 
 // 消費者版。魚の情報と「食べたい」だけ。購入・値段・購入者は出さない（業者版の部品も使わない）
 export function FishPage({ lotId }: Props) {
@@ -72,25 +66,25 @@ export function FishPage({ lotId }: Props) {
 
   if (!client) {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p role="alert" className="text-sm text-destructive">
           接続先が未設定です
         </p>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "loading") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p className="py-6 text-center text-sm text-muted-foreground">
           読み込み中…
         </p>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "error") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p role="alert" className="text-sm text-destructive">
           {load.error}
         </p>
@@ -104,14 +98,14 @@ export function FishPage({ lotId }: Props) {
         >
           もう一度試す
         </Button>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "notFound") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p className="py-6 text-center text-base">魚が見つかりません</p>
-      </Shell>
+      </ConsumerShell>
     );
   }
 
@@ -123,35 +117,57 @@ export function FishPage({ lotId }: Props) {
     ["出品者", lot.seller],
   ];
   return (
-    <Shell>
-      <h1 className="text-3xl font-bold">{lot.species}</h1>
-      <dl className="flex flex-col gap-3 rounded-xl border p-4">
+    <ConsumerShell
+      backToList
+      hero={
+        <div className="flex flex-col gap-1">
+          <h1 className="text-4xl font-bold tracking-wide">{lot.species}</h1>
+          <p className="flex items-center gap-1 text-sm text-primary-foreground/80">
+            <MapPin className="size-4" aria-hidden />
+            <span>{lot.origin}から</span>
+          </p>
+        </div>
+      }
+    >
+      {/* 市場の札のように、項目ごとに区切って並べる */}
+      <dl className="-mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-sm">
         {rows.map(([label, value]) => (
-          <div
-            key={label}
-            className="flex items-baseline justify-between gap-4"
-          >
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-base font-medium">{value}</dd>
+          <div key={label} className="flex flex-col gap-1 bg-card p-3">
+            <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
+            <dd className="text-base font-bold break-words">{value}</dd>
           </div>
         ))}
       </dl>
       {lot.description && (
-        <p className="whitespace-pre-line text-base">{lot.description}</p>
+        <section className="flex flex-col gap-2 rounded-2xl border-l-4 border-shu bg-card p-4 shadow-xs">
+          <h2 className="text-xs font-bold text-muted-foreground">
+            出品者より
+          </h2>
+          <p className="text-base leading-relaxed whitespace-pre-line">
+            {lot.description}
+          </p>
+        </section>
       )}
       <div className="flex flex-col gap-3">
         <Button
+          variant={wanted ? "outline" : "shu"}
           size="lg"
-          className="h-12 w-full text-base"
+          className="h-14 w-full gap-2 rounded-full text-lg font-bold"
           disabled={wanted || sending}
           onClick={() => void handleWant()}
         >
+          <Heart
+            className={wanted ? "size-5 fill-shu text-shu" : "size-5"}
+            aria-hidden
+          />
           {wanted ? "食べたい済み" : "食べたい"}
         </Button>
         {/* 読み上げが効くよう、結果の領域は常に描画し、中身だけ差し替える */}
         <div role="status" aria-live="polite">
           {wanted && (
-            <p className="text-base font-medium">「食べたい」を記録しました</p>
+            <p className="text-center text-base font-medium text-primary">
+              「食べたい」を記録しました
+            </p>
           )}
         </div>
         {wantError && (
@@ -161,6 +177,6 @@ export function FishPage({ lotId }: Props) {
         )}
       </div>
       <AskPanel audience="consumer" lotId={lot.id} />
-    </Shell>
+    </ConsumerShell>
   );
 }

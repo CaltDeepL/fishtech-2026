@@ -25,7 +25,7 @@ export function SupplyDemandBoard({ species, month, lots, now }: Props) {
     <section
       role="region"
       aria-label="需給ボード"
-      className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3 text-sm"
+      className="flex flex-col gap-3 rounded-xl border border-primary/15 bg-ai-soft/60 p-3 text-sm"
     >
       <dl className="flex flex-col gap-2">
         <div className="flex flex-col gap-0.5">
@@ -57,8 +57,8 @@ export function SupplyDemandBoard({ species, month, lots, now }: Props) {
                   {kg(past.totalKg)}
                 </p>
                 <p className="text-muted-foreground">
-                  根拠：{past.period[0]}〜{past.period[1]} 年の {month} 月
-                  （{past.years} 年分）の数量加重平均
+                  根拠：{past.period[0]}〜{past.period[1]} 年の {month} 月 （
+                  {past.years} 年分）の数量加重平均
                 </p>
               </>
             ) : (

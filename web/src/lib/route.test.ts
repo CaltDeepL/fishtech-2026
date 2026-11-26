@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { lotUrl, parseLotId } from "./route";
+import { lotUrl, parseLotId, parseScreen } from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -32,4 +32,16 @@ test("lotUrl は origin 末尾の / を二重にしない", () => {
   expect(lotUrl("http://localhost:5173/", ID)).toBe(
     `http://localhost:5173/?lot=${ID}`,
   );
+});
+
+test("parseScreen：?lot= が最優先、次に ?view=、どちらも無ければ入口", () => {
+  expect(parseScreen("")).toEqual({ kind: "home" });
+  expect(parseScreen("?view=unknown")).toEqual({ kind: "home" });
+  expect(parseScreen("?view=business")).toEqual({ kind: "business" });
+  expect(parseScreen("?view=consumer")).toEqual({ kind: "consumer" });
+  expect(parseScreen(`?view=business&lot=${ID}`)).toEqual({
+    kind: "lot",
+    id: ID,
+  });
+  expect(parseScreen("?view=business&lot=abc")).toEqual({ kind: "invalid" });
 });

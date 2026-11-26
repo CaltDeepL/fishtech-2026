@@ -1,5 +1,13 @@
 import { useRef, useState } from "react";
 import { cn } from "cn";
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Heart,
+  QrCode,
+  TrendingDown,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   currentPrice,
@@ -69,54 +77,138 @@ function LotCard({
       ? lot.sold_price
       : currentPrice(lot, now);
 
+  const closed = status === "ended" || status === "sold";
+  // 開始価格から下限価格まで、どこまで下がったか（0〜1）。見た目だけなので読み上げない
+  const range = lot.start_price - lot.floor_price;
+  const progress =
+    range > 0 ? Math.min(1, Math.max(0, (lot.start_price - price) / range)) : 1;
+
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 rounded-xl border p-4",
-        (status === "ended" || status === "sold") && "opacity-60",
+        "relative flex flex-col gap-3 overflow-hidden rounded-2xl border bg-card p-4 pl-5 shadow-sm",
+        closed && "bg-muted/60 shadow-none",
       )}
     >
+      {/* 左の帯で状態を見分ける：競り中＝朱、待機中＝藍、終了・売約＝灰 */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-0 left-0 w-1.5",
+          status === "active" && "bg-shu",
+          status === "waiting" && "bg-primary",
+          closed && "bg-muted-foreground/30",
+        )}
+      />
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold">{lot.species}</h3>
-        <span className="text-sm text-muted-foreground">
+        <h3
+          className={cn("text-xl font-bold", closed && "text-muted-foreground")}
+        >
+          {lot.species}
+        </h3>
+        <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold tabular-nums text-secondary-foreground">
           {lot.amount_kg} kg
         </span>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="-mt-2 text-sm text-muted-foreground">
         {lot.method}・{lot.origin}・水揚げ {formatDateTime(lot.landed_at)}
       </p>
-      <p className="text-3xl font-bold tabular-nums">{yen(price)}</p>
-      <p className="text-sm">
-        {status === "waiting" &&
-          `開始まで ${formatCountdown(secondsUntilStart(lot, now))}`}
-        {status === "active" &&
-          `${reachedFloor(lot, now) ? "下限価格で止まっています" : "値下げ中"}・終了まで ${formatCountdown(secondsUntilEnd(lot, now))}`}
-        {status === "ended" && "終了"}
-        {status === "sold" && "売約済み"}
-      </p>
-      {/* 件数は端末数（ADR 0001）。カードごとに読み上げると騒がしいので aria-live は付けない */}
-      <p className="text-sm tabular-nums">食べたい {lot.wants_count}</p>
-      {status === "active" && onBuy && (
-        <Button
-          size="lg"
-          className="h-11 w-full text-base"
-          aria-label={`${lot.species}を買う`}
-          disabled={buying}
-          onClick={onBuy}
+
+      <div className="flex items-end justify-between gap-2">
+        <p
+          className={cn(
+            "text-4xl leading-none font-bold tracking-tight tabular-nums",
+            status === "active" && "text-shu",
+            status === "waiting" && "text-primary",
+            closed && "text-muted-foreground",
+          )}
         >
-          買う
-        </Button>
+          {yen(price)}
+        </p>
+        <p className="flex items-center gap-1 text-sm font-medium tabular-nums">
+          <Heart
+            className={cn(
+              "size-4",
+              lot.wants_count > 0
+                ? "fill-shu text-shu"
+                : "text-muted-foreground",
+            )}
+            aria-hidden
+          />
+          {/* 件数は端末数（ADR 0001）。カードごとに読み上げると騒がしいので aria-live は付けない */}
+          <span>食べたい {lot.wants_count}</span>
+        </p>
+      </div>
+
+      {(status === "active" || status === "waiting") && (
+        <div className="flex flex-col gap-1">
+          <div
+            aria-hidden
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-1000 ease-linear",
+                status === "active" ? "bg-shu" : "bg-primary/40",
+              )}
+              style={{ width: `${progress * 100}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            開始 {yen(lot.start_price)} → 下限 {yen(lot.floor_price)}
+          </p>
+        </div>
       )}
-      <Button
-        variant="outline"
-        size="lg"
-        className="h-11 w-full text-base"
-        aria-expanded={showQr}
-        aria-label={`${lot.species}の QR を${showQr ? "閉じる" : "出す"}`}
-        onClick={() => setShowQr((v) => !v)}
+
+      <p
+        className={cn(
+          "flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-medium tabular-nums",
+          status === "active" && "bg-shu/10 text-shu",
+          status === "waiting" && "bg-ai-soft text-primary",
+          closed && "bg-muted text-muted-foreground",
+        )}
       >
-        {showQr ? "QR を閉じる" : "QR を出す"}
-      </Button>
+        {status === "active" && <TrendingDown className="size-4" aria-hidden />}
+        {status === "waiting" && <Clock className="size-4" aria-hidden />}
+        {closed && <CircleCheck className="size-4" aria-hidden />}
+        <span>
+          {status === "waiting" &&
+            `開始まで ${formatCountdown(secondsUntilStart(lot, now))}`}
+          {status === "active" &&
+            `${reachedFloor(lot, now) ? "下限価格で止まっています" : "値下げ中"}・終了まで ${formatCountdown(secondsUntilEnd(lot, now))}`}
+          {status === "ended" && "終了"}
+          {status === "sold" && "売約済み"}
+        </span>
+      </p>
+
+      <div className="flex gap-2">
+        {status === "active" && onBuy && (
+          <Button
+            variant="shu"
+            size="lg"
+            className="h-12 flex-1 text-lg font-bold tracking-widest"
+            aria-label={`${lot.species}を買う`}
+            disabled={buying}
+            onClick={onBuy}
+          >
+            買う
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="lg"
+          className={cn(
+            "h-12 gap-1.5 text-base",
+            status === "active" && onBuy ? "px-4" : "flex-1",
+          )}
+          aria-expanded={showQr}
+          aria-label={`${lot.species}の QR を${showQr ? "閉じる" : "出す"}`}
+          onClick={() => setShowQr((v) => !v)}
+        >
+          <QrCode aria-hidden />
+          {showQr ? "QR を閉じる" : "QR を出す"}
+        </Button>
+      </div>
       {showQr && (
         <QrPanel
           url={lotUrl(window.location.origin, lot.id)}
@@ -166,7 +258,7 @@ export function LotList({
       <div
         role="tablist"
         aria-label="ロットの状態"
-        className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1"
       >
         {TABS.map(({ key, label }) => (
           <button
@@ -181,8 +273,10 @@ export function LotList({
               setNotice(null); // 古い結果を残さない
             }}
             className={cn(
-              "h-11 rounded-md text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              tab === key ? "bg-background shadow-sm" : "text-muted-foreground",
+              "h-11 rounded-lg text-base font-medium tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              tab === key
+                ? "bg-card font-bold text-primary shadow-sm"
+                : "text-muted-foreground",
             )}
           >
             {label}（{groups[key].length}）
@@ -199,17 +293,24 @@ export function LotList({
         {notice && (
           <p
             className={cn(
-              "text-base font-medium",
-              notice.tone === "ng" && "text-destructive",
+              "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-base font-medium",
+              notice.tone === "ok"
+                ? "border-primary/20 bg-ai-soft text-primary"
+                : "border-destructive/30 bg-destructive/5 text-destructive",
             )}
           >
-            {notice.text}
+            {notice.tone === "ok" ? (
+              <CircleCheck className="size-5 shrink-0" aria-hidden />
+            ) : (
+              <CircleAlert className="size-5 shrink-0" aria-hidden />
+            )}
+            <span>{notice.text}</span>
           </p>
         )}
       </div>
       <div role="tabpanel" id="lots-panel" aria-labelledby={`lots-tab-${tab}`}>
         {shown.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed py-10 text-center text-sm text-muted-foreground">
             {loading ? "読み込み中…" : "いまはありません"}
           </p>
         ) : (

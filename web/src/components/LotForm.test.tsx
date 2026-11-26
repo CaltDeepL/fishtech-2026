@@ -26,7 +26,7 @@ function type(label: string, value: string) {
 
 function fillValid() {
   type("出品者（屋号）", "山田水産");
-  type("魚種", "ノドグロ");
+  type("魚種（カタカナ）", "ノドグロ");
   type("量（kg）", "2.5");
   type("締め方", "神経締め");
   type("開始価格（円）", "5000");
@@ -125,7 +125,7 @@ test("保存に失敗したらメッセージを出し、入力は消えない",
   expect(
     await screen.findByText("出品できませんでした（テスト）"),
   ).toBeTruthy();
-  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
     "ノドグロ",
   );
 });
@@ -154,7 +154,7 @@ test("「続けて出品」で空のフォームに戻る", async () => {
   fillValid();
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
-  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe("");
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe("");
 });
 
 test("説明文を入れて出品すると、前後の空白を除いた本文が保存される", async () => {
@@ -186,13 +186,13 @@ test("説明文が 300 文字を超えると保存せず、エラーを出す", 
 test("lots を渡すと、魚種を入れたときだけ需給ボードが出る（#31）", () => {
   render(<LotForm onSubmit={vi.fn()} now={() => NOW} lots={[]} />);
   expect(screen.queryByRole("region", { name: "需給ボード" })).toBeNull();
-  type("魚種", "ノドグロ");
+  type("魚種（カタカナ）", "ノドグロ");
   expect(screen.getByRole("region", { name: "需給ボード" })).toBeTruthy();
 });
 
 test("需給ボードの過去の水揚げは、水揚げ時刻の月で引く（#31）", () => {
   render(<LotForm onSubmit={vi.fn()} now={() => NOW} lots={[]} />);
-  type("魚種", "ノドグロ");
+  type("魚種（カタカナ）", "ノドグロ");
   expect(screen.getByText(/11 月の過去の水揚げ/)).toBeTruthy(); // NOW は 11 月
   type("水揚げ時刻", "2026-07-10T05:00");
   expect(screen.getByText(/7 月の過去の水揚げ/)).toBeTruthy();
@@ -200,7 +200,7 @@ test("需給ボードの過去の水揚げは、水揚げ時刻の月で引く�
 
 test("lots を渡さなければ、需給ボードは出ない", () => {
   setup();
-  type("魚種", "ノドグロ");
+  type("魚種（カタカナ）", "ノドグロ");
   expect(screen.queryByRole("region", { name: "需給ボード" })).toBeNull();
 });
 
@@ -215,7 +215,7 @@ test("魚種を入れるまで、価格の目安は出ない（#13）", () => {
 
 test("魚種・量・水揚げ時刻の月に応じて、開始・下限の目安と根拠が出る（#13）", () => {
   setup();
-  type("魚種", "マイワシ");
+  type("魚種（カタカナ）", "マイワシ");
   type("量（kg）", "10");
   type("水揚げ時刻", "2026-03-10T09:00");
   const text = suggestion()?.textContent ?? "";
@@ -230,7 +230,7 @@ test("魚種・量・水揚げ時刻の月に応じて、開始・下限の目�
 
 test("データがない魚種は、目安を出さずにその旨を出す（#13）", () => {
   setup();
-  type("魚種", "ゴジラ");
+  type("魚種（カタカナ）", "ゴジラ");
   type("量（kg）", "10");
   const text = suggestion()?.textContent ?? "";
   expect(text).toContain("目安を出せません");
@@ -239,7 +239,7 @@ test("データがない魚種は、目安を出さずにその旨を出す（#1
 
 test("目安は入力欄に自動では入らない（#13）", () => {
   setup();
-  type("魚種", "マイワシ");
+  type("魚種（カタカナ）", "マイワシ");
   type("量（kg）", "10");
   type("水揚げ時刻", "2026-03-10T09:00");
   expect(screen.getByLabelText("開始価格（円）")).toHaveProperty("value", "");

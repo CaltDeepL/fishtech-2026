@@ -21,17 +21,22 @@ export function TodaySummary({ lots, now }: Props) {
     <section
       role="region"
       aria-label="今日の成果"
-      className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3"
+      className="flex flex-col gap-2 rounded-2xl bg-primary p-4 text-primary-foreground shadow-sm"
     >
-      <dl className="grid grid-cols-2 gap-2">
+      <p className="text-xs font-bold tracking-widest text-primary-foreground/70">
+        今日の成果
+      </p>
+      <dl className="grid grid-cols-4 gap-1 divide-x divide-primary-foreground/15">
         {items.map(({ label, value }) => (
-          <div key={label} className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
+          <div key={label} className="flex flex-col gap-0.5 pl-2 first:pl-0">
+            <dt className="text-xs text-primary-foreground/70">{label}</dt>
+            <dd className="text-lg leading-tight font-bold whitespace-nowrap tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[11px] leading-snug text-primary-foreground/60">
         今日は日本時間の 0 時から。「食べたい」は今日出品した分。数字は直近 50
         件の範囲
       </p>

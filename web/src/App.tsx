@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "cn";
+import {
+  Fish,
+  Gavel,
+  MessageCircleQuestionMark,
+  PackagePlus,
+  RefreshCw,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { AskPanel } from "@/components/AskPanel";
+import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { TodaySummary } from "@/components/TodaySummary";
@@ -13,6 +24,14 @@ import { subscribeLotChanges } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
 
+type View = "auction" | "list" | "ask";
+
+const VIEWS: { key: View; label: string; icon: LucideIcon }[] = [
+  { key: "auction", label: "競り", icon: Gavel },
+  { key: "list", label: "出品", icon: PackagePlus },
+  { key: "ask", label: "質問", icon: MessageCircleQuestionMark },
+];
+
 function App() {
   // import した値はコールバックの中で null の絞り込みが効かないので、ローカルの const に取る
   const client = supabase;
@@ -22,6 +41,7 @@ function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [buyer, setBuyer] = useState(loadBuyer);
   const buyerInput = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState<View>("auction");
 
   // 失敗しても、すでに出ている一覧は消さない
   const latest = useRef(0);
@@ -66,62 +86,125 @@ function App() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-md flex-col gap-6 p-4">
-      <h1 className="text-2xl font-bold">FishTech 競り下げ</h1>
-      {client && <TodaySummary lots={lots} now={now} />}
-      {client && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">出品中</h2>
+    <div className="min-h-svh bg-background">
+      <DemoNotice audience="business" />
+      <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
+        <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-4">
+          <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
+            <Fish className="size-5" aria-hidden />
+          </span>
+          <h1 className="text-lg font-bold tracking-wide">FishTech 競り下げ</h1>
+          <span className="rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
+            業者版
+          </span>
+          {client && (
             <Button
-              variant="outline"
-              className="h-11 px-4 text-base"
+              variant="ghost"
+              className="ml-auto h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
               onClick={() => void reload()}
             >
+              <RefreshCw aria-hidden />
               更新
             </Button>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="buyer">屋号・店名（購入者として記録します）</Label>
-            <Input
-              id="buyer"
-              ref={buyerInput}
-              value={buyer}
-              onChange={(e) => setBuyer(e.target.value)}
-              className="h-11 text-base"
-              autoComplete="organization"
-            />
-          </div>
-          <LotList
-            lots={lots}
-            now={now}
-            loading={loading}
-            error={loadError}
-            onBuy={handleBuy}
-          />
-        </section>
-      )}
-      {client && <AskPanel audience="buyer" />}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">出品する</h2>
-        {client ? (
-          <LotForm
-            lots={lots}
-            boardNow={now}
-            onSubmit={async (row) => {
-              const result = await insertLot(client, row);
-              if (!result.error) void reload(); // 出品できたら一覧を取り直す
-              return result;
-            }}
-          />
-        ) : (
+          )}
+        </div>
+      </header>
+
+      {client ? (
+        <>
+          {/* 3 つの画面は消さずに隠す。出品の入力途中で「競り」を見に行っても、入力が残る */}
+          <main className="mx-auto max-w-md px-4 pt-4 pb-28">
+            <section
+              aria-label="競り"
+              hidden={view !== "auction"}
+              className="flex flex-col gap-4"
+            >
+              <TodaySummary lots={lots} now={now} />
+              <div className="flex flex-col gap-1.5 rounded-xl border bg-card p-3 shadow-xs">
+                <Label htmlFor="buyer" className="gap-1.5">
+                  <Store className="size-4 text-primary" aria-hidden />
+                  屋号・店名（購入者として記録します）
+                </Label>
+                <Input
+                  id="buyer"
+                  ref={buyerInput}
+                  value={buyer}
+                  onChange={(e) => setBuyer(e.target.value)}
+                  className="h-11 bg-background text-base"
+                  autoComplete="organization"
+                />
+              </div>
+              <h2 className="sr-only">出品中</h2>
+              <LotList
+                lots={lots}
+                now={now}
+                loading={loading}
+                error={loadError}
+                onBuy={handleBuy}
+              />
+            </section>
+            <section
+              aria-label="出品"
+              hidden={view !== "list"}
+              className="flex flex-col gap-4"
+            >
+              <h2 className="text-xl font-bold">出品する</h2>
+              <LotForm
+                lots={lots}
+                boardNow={now}
+                onSubmit={async (row) => {
+                  const result = await insertLot(client, row);
+                  if (!result.error) void reload(); // 出品できたら一覧を取り直す
+                  return result;
+                }}
+              />
+            </section>
+            <section aria-label="質問" hidden={view !== "ask"}>
+              <AskPanel audience="buyer" />
+            </section>
+          </main>
+
+          <nav
+            aria-label="画面の切り替え"
+            className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+          >
+            <div className="mx-auto grid h-16 max-w-md grid-cols-3">
+              {VIEWS.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={view === key ? "page" : undefined}
+                  onClick={() => {
+                    setView(key);
+                    document.documentElement.scrollTop = 0; // 切り替えた画面は上から見せる
+                  }}
+                  className={cn(
+                    "relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium outline-none focus-visible:bg-muted",
+                    view === key ? "text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {view === key && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-shu"
+                    />
+                  )}
+                  <Icon className="size-6" aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        </>
+      ) : (
+        <main className="mx-auto max-w-md p-4">
           <p role="alert" className="text-sm text-destructive">
             接続先が未設定です（VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY
             を設定してください）
           </p>
-        )}
-      </section>
-    </main>
+        </main>
+      )}
+    </div>
   );
 }
 
