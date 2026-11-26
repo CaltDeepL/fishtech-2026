@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import {
   WANT_REASONS,
@@ -70,10 +71,8 @@ test("reasonSummary：内訳が空なら空文字", () => {
 
 test("WANT_REASONS：DB の check 制約（0011）の値と同じ", () => {
   const sql = readFileSync(
-    new URL(
-      "../../../supabase/migrations/0011_want_reason.sql",
-      import.meta.url,
-    ),
+    // vitest は web/ で動く。jsdom では import.meta.url が file URL にならない
+    resolve(process.cwd(), "../supabase/migrations/0011_want_reason.sql"),
     "utf8",
   );
   const inList = /reason in \(([^)]*)\)/.exec(sql)?.[1] ?? "";
