@@ -24,7 +24,24 @@ test("出品者負担なら、開始・下限それぞれの手取り（価格�
   expect(text).toContain("関東");
 });
 
-test("出品者負担で、下限価格の手取りが送料を下回ると注意が出る", () => {
+test("出品者負担で、下限価格の手取りがマイナス（赤字）なら注意が出る", () => {
+  // 2.5 kg・関東 → 送料 1,900 円。下限 2,000 円 → 2000 − 200 − 1900 = −100 円
+  render(
+    <Proceeds
+      amountKg="2.5"
+      startPrice="5000"
+      floorPrice="2000"
+      payer="seller"
+    />,
+  );
+  const text = region().textContent ?? "";
+  expect(text).toContain("下限 −¥100");
+  expect(text).toContain("赤字");
+  expect(text).toContain("運送費に見合いません");
+});
+
+test("手取りが送料より少なくても、黒字なら注意は出ない", () => {
+  // 下限 3,000 円 → 3000 − 300 − 1900 = 800 円（送料より少ないが黒字）
   render(
     <Proceeds
       amountKg="2.5"
@@ -33,10 +50,11 @@ test("出品者負担で、下限価格の手取りが送料を下回ると注�
       payer="seller"
     />,
   );
-  expect(region().textContent).toContain("運送費に見合いません");
+  expect(region().textContent).toContain("下限 ¥800");
+  expect(region().textContent).not.toContain("運送費に見合いません");
 });
 
-test("手取りが送料以上なら注意は出ない", () => {
+test("手取りが十分あれば注意は出ない", () => {
   render(
     <Proceeds
       amountKg="2.5"
@@ -85,17 +103,17 @@ test("価格がまだ入っていなければ何も出さない", () => {
   expect(container.innerHTML).toBe("");
 });
 
-test("下限の手取りが送料とちょうど同じなら注意は出ない（下回るときだけ出す）", () => {
-  // 2.5 kg・関東 → 送料 1,900 円。下限 4,222 円 → 手数料 422 円 → 手取り 1,900 円
+test("下限の手取りがちょうど 0 円なら注意は出ない（マイナスのときだけ出す）", () => {
+  // 2.5 kg・関東 → 送料 1,900 円。下限 2,111 円 → 手数料 211 円 → 手取り 0 円
   render(
     <Proceeds
       amountKg="2.5"
       startPrice="9000"
-      floorPrice="4222"
+      floorPrice="2111"
       payer="seller"
     />,
   );
   const text = region().textContent ?? "";
-  expect(text).toContain("下限 ¥1,900");
+  expect(text).toContain("下限 ¥0");
   expect(text).not.toContain("運送費に見合いません");
 });
