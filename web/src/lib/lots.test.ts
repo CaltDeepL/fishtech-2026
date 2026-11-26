@@ -26,6 +26,7 @@ const row: LotInsert = {
   duration_sec: 900,
   decline_sec: 600,
   description: "脂がのったノドグロです。",
+  shipping_payer: "seller",
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）

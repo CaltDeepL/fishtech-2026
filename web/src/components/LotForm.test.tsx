@@ -54,6 +54,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     duration_sec: 900,
     decline_sec: 600,
     description: null,
+    shipping_payer: "seller",
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",
@@ -125,9 +126,9 @@ test("保存に失敗したらメッセージを出し、入力は消えない",
   expect(
     await screen.findByText("出品できませんでした（テスト）"),
   ).toBeTruthy();
-  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
-    "ノドグロ",
-  );
+  expect(
+    (screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value,
+  ).toBe("ノドグロ");
 });
 
 test("送信中はボタンが無効で、二重送信されない", async () => {
@@ -154,7 +155,9 @@ test("「続けて出品」で空のフォームに戻る", async () => {
   fillValid();
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
-  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe("");
+  expect(
+    (screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value,
+  ).toBe("");
 });
 
 test("説明文を入れて出品すると、前後の空白を除いた本文が保存される", async () => {
@@ -244,4 +247,16 @@ test("目安は入力欄に自動では入らない（#13）", () => {
   type("水揚げ時刻", "2026-03-10T09:00");
   expect(screen.getByLabelText("開始価格（円）")).toHaveProperty("value", "");
   expect(screen.getByLabelText("下限価格（円）")).toHaveProperty("value", "");
+});
+
+test("送料の負担を購入者にして出品すると、shipping_payer が buyer で保存され、手取りから送料を引かない", async () => {
+  const onSubmit = setup();
+  fillValid();
+  const proceeds = screen.getByRole("region", { name: "手取りの目安" });
+  expect(proceeds.textContent).toContain("を出品者が払います");
+  type("送料の負担", "buyer");
+  expect(proceeds.textContent).toContain("送料は購入者が払います");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ shipping_payer: "buyer" });
 });

@@ -24,6 +24,7 @@ const valid: LotFormValues = {
   declineMin: "10",
   startInMin: "0",
   description: "",
+  shippingPayer: "seller",
 };
 
 test("出品者は必須で、前後の空白を除いて 30 文字まで", () => {
@@ -171,12 +172,15 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     duration_sec: 900,
     decline_sec: 600,
     description: null,
+    shipping_payer: "seller",
   });
   expect(Object.keys(row)).not.toContain("buyer");
 });
 
 test("説明文は任意で、前後の空白を除いて 300 文字まで", () => {
-  expect(validateLotForm({ ...valid, description: "" }, NOW).description).toBeUndefined();
+  expect(
+    validateLotForm({ ...valid, description: "" }, NOW).description,
+  ).toBeUndefined();
   expect(
     validateLotForm(
       { ...valid, description: "あ".repeat(DESCRIPTION_MAX_LENGTH) },
@@ -196,7 +200,9 @@ test("toLotInsert は説明文の前後の空白を除き、空なら null に�
     toLotInsert({ ...valid, description: "  朝獲れの一本です。 " }, NOW)
       .description,
   ).toBe("朝獲れの一本です。");
-  expect(toLotInsert({ ...valid, description: "   " }, NOW).description).toBeNull();
+  expect(
+    toLotInsert({ ...valid, description: "   " }, NOW).description,
+  ).toBeNull();
 });
 
 test("初期値の説明文は空", () => {
@@ -209,4 +215,18 @@ test("開始を選ぶと starts_at がその分だけ後になる", () => {
     new Date(NOW.getTime() + 30 * 60_000).toISOString(),
   );
   expect(row.decline_sec).toBe(600);
+});
+
+test("送料の負担者は出品者か購入者。既定は出品者で、ほかの値は通さない", () => {
+  expect(initialValues(NOW).shippingPayer).toBe("seller");
+  expect(
+    validateLotForm({ ...valid, shippingPayer: "buyer" }, NOW).shippingPayer,
+  ).toBeUndefined();
+  expect(
+    validateLotForm({ ...valid, shippingPayer: "x" }, NOW).shippingPayer,
+  ).toBeTruthy();
+  expect(
+    toLotInsert({ ...valid, shippingPayer: "buyer" }, NOW).shipping_payer,
+  ).toBe("buyer");
+  expect(toLotInsert(valid, NOW).shipping_payer).toBe("seller");
 });
