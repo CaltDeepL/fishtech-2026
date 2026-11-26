@@ -39,6 +39,8 @@ const OUT = fileURLToPath(
 const WAIT_MS = 4000; // 無料枠の毎分の上限に当たらないよう間をあける
 const TIMEOUT_MS = 30_000; // 事前生成は急がないので、実行時（5 秒）より長く待つ
 const ATTEMPTS = 3;
+// 連続でこの件数だけ失敗したら止める（429＝無料枠の上限のとき、続けても上限を使い切るだけ）
+const MAX_CONSECUTIVE_FAILURES = 2;
 const RETRY_WAIT_MS = 8000; // 503（混雑）やタイムアウトは、少し置けば通ることが多い
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -83,6 +85,7 @@ async function main() {
   }
 
   const failed: string[] = [];
+  let streak = 0;
   for (const input of todo) {
     const key = draftKey(input.species, input.method, input.origin);
     // 同梱するのは Gemini の下書きだけ。groq や定型文に落ちたものは入れない（groq のキーは渡さない）
@@ -98,13 +101,23 @@ async function main() {
     );
     if (result.source === "gemini") {
       existing[key] = result.text;
+      streak = 0;
       console.log(`OK   ${key}`);
     } else {
       failed.push(key);
+      streak++;
       console.log(`失敗 ${key}`);
     }
     // 途中で止めても、できた分は残す
     writeFileSync(OUT, JSON.stringify(existing, null, 2) + "\n");
+    if (streak >= MAX_CONSECUTIVE_FAILURES) {
+      console.log(
+        `${streak} 件続けて失敗したので止めます。上のログが HTTP 429 なら無料枠の上限です。` +
+          "時間をおいて（毎分の上限なら数分、1 日の上限なら翌日）もう一度実行してください。できた分は保存済みです",
+      );
+      process.exitCode = 1;
+      return;
+    }
     await sleep(WAIT_MS);
   }
   if (failed.length > 0) {
