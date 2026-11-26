@@ -8,7 +8,7 @@ vi.mock("@/lib/lots", () => ({
   insertLot: vi.fn(),
   buyLot: vi.fn(),
   fetchLot: vi.fn(),
-  fetchFishList: vi.fn(),
+  fetchFishCards: vi.fn(),
   addWant: vi.fn(),
 }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
@@ -16,7 +16,7 @@ vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 import { Root } from "./Root";
 import {
   buyLot,
-  fetchFishList,
+  fetchFishCards,
   fetchLot,
   fetchLots,
   insertLot,
@@ -50,7 +50,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(fetchLots).mockResolvedValue({ lots: [lot] });
   vi.mocked(fetchLot).mockResolvedValue({ lot });
-  vi.mocked(fetchFishList).mockResolvedValue({ lots: [lot] });
+  vi.mocked(fetchFishCards).mockResolvedValue({ lots: [lot] });
 });
 afterEach(() => {
   cleanup();
@@ -70,7 +70,7 @@ test("何も無ければ入口。業者版・消費者版へのリンクと、�
   ).toBeTruthy();
   expect(screen.getByText(/会員登録し、ログインして使います/)).toBeTruthy();
   expect(fetchLots).not.toHaveBeenCalled(); // 入口では何も取得しない
-  expect(fetchFishList).not.toHaveBeenCalled();
+  expect(fetchFishCards).not.toHaveBeenCalled();
 });
 
 test("?view=consumer なら消費者版の魚の一覧。値段・購入の部品は無く、魚のページへのリンクが出る", async () => {

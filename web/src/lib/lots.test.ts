@@ -4,6 +4,7 @@ import type { LotInsert } from "./lot";
 import {
   addWant,
   buyLot,
+  fetchFishCards,
   fetchFishList,
   fetchLot,
   FISH_COLUMNS,
@@ -396,4 +397,41 @@ test("fetchFishList：通信が失敗（reject）したときも { lots: [], err
   const result = await fetchFishList({ from } as unknown as SupabaseClient);
   expect(result.lots).toEqual([]);
   expect(result.error).toContain("通信に失敗しました");
+});
+
+test("fetchFishCards は魚の情報・出品時刻・食べたいの件数だけを取り、件数を wants_count にする（値段・購入者の列は選ばない）", async () => {
+  const fish = {
+    id: stored.id,
+    seller: "山田水産",
+    species: "ノドグロ",
+    created_at: stored.created_at,
+  };
+  const { client, select, order, limit } = stubSelect({
+    data: [
+      { ...fish, wants: [{ count: 4 }] },
+      { ...fish, id: "b", wants: [] },
+    ],
+    error: null,
+  });
+  expect(await fetchFishCards(client)).toEqual({
+    lots: [
+      { ...fish, wants_count: 4 },
+      { ...fish, id: "b", wants_count: 0 },
+    ],
+  });
+  const columns = String(vi.mocked(select).mock.calls[0][0]);
+  expect(columns).toBe(`${FISH_COLUMNS}, created_at, wants(count)`);
+  expect(columns).not.toMatch(/price|buyer|sold/);
+  expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
+  expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
+});
+
+test("fetchFishCards：サーバーのエラーは固定文にする", async () => {
+  const detail = { message: 'permission denied for table "lots"' };
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client } = stubSelect({ data: null, error: detail });
+  const result = await fetchFishCards(client);
+  expect(result.lots).toEqual([]);
+  expect(result.error).toBeTruthy();
+  expect(result.error).not.toContain(detail.message);
 });

@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { LOTS_LIMIT, currentPrice, type FishInfo, type Lot } from "./auction.ts";
+import {
+  LOTS_LIMIT,
+  currentPrice,
+  type FishCard,
+  type FishInfo,
+  type Lot,
+} from "./auction.ts";
 import type { LotInsert } from "./lot.ts";
 
 export type SaveResult = { error?: string };
@@ -50,12 +56,10 @@ export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
         error: "一覧を読み込めませんでした。もう一度試してください",
       };
     }
-    const lots = ((data ?? []) as LotRow[]).map(
-      ({ wants, ...lot }): Lot => ({
-        ...lot,
-        wants_count: wants?.[0]?.count ?? 0,
-      }),
-    );
+    const lots = ((data ?? []) as LotRow[]).map(({ wants, ...lot }): Lot => ({
+      ...lot,
+      wants_count: wants?.[0]?.count ?? 0,
+    }));
     return { lots };
   } catch (e) {
     console.error("lots の取得で通信に失敗", e);
@@ -88,6 +92,43 @@ export async function fetchFishList(
     return { lots: (data ?? []) as FishInfo[] };
   } catch (e) {
     console.error("lots の一覧（魚の情報だけ）の取得で通信に失敗", e);
+    return {
+      lots: [],
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+export type FetchFishCardsResult = { lots: FishCard[]; error?: string };
+
+// 消費者版の魚の一覧（画面）。魚の情報に「食べたい」の件数（人気順に使う）と出品時刻を足す。
+// 値段・購入者・購入の状態の列は選ばない。対話（API）の材料は fetchFishList のまま
+export async function fetchFishCards(
+  client: SupabaseClient,
+): Promise<FetchFishCardsResult> {
+  try {
+    const { data, error } = await client
+      .from("lots")
+      .select(`${FISH_COLUMNS}, created_at, wants(count)`)
+      .order("created_at", { ascending: false })
+      .limit(LOTS_LIMIT);
+    if (error) {
+      console.error("lots の一覧（消費者版）の取得に失敗", error);
+      return {
+        lots: [],
+        error: "一覧を読み込めませんでした。もう一度試してください",
+      };
+    }
+    type Row = Omit<FishCard, "wants_count"> & { wants?: { count: number }[] };
+    const lots = ((data ?? []) as unknown as Row[]).map(
+      ({ wants, ...fish }): FishCard => ({
+        ...fish,
+        wants_count: wants?.[0]?.count ?? 0,
+      }),
+    );
+    return { lots };
+  } catch (e) {
+    console.error("lots の一覧（消費者版）の取得で通信に失敗", e);
     return {
       lots: [],
       error: "通信に失敗しました。電波の良い所でもう一度試してください",
