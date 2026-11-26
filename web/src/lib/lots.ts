@@ -4,6 +4,7 @@ import {
   currentPrice,
   type FishCard,
   type FishInfo,
+  type FishOffer,
   type Lot,
   type WantedFish,
 } from "./auction.ts";
@@ -137,14 +138,15 @@ export async function fetchFishList(
 export type FetchFishCardsResult = { lots: FishCard[]; error?: string };
 
 // 消費者版の魚の一覧（画面）。魚の情報に「食べたい」の件数（人気順に使う）と出品時刻を足す。
-// 値段・購入者・購入の状態の列は選ばない。対話（API）の材料は fetchFishList のまま
+// 「いま買える」の印（#49）に、開始時刻・長さ・売れたかどうか（sold_at）も足す。値段・購入者の列は選ばない。
+// 対話（API）の材料は fetchFishList のまま
 export async function fetchFishCards(
   client: SupabaseClient,
 ): Promise<FetchFishCardsResult> {
   try {
     const { data, error } = await client
       .from("lots")
-      .select(`${FISH_COLUMNS}, created_at, wants(count)`)
+      .select(`${FISH_CARD_COLUMNS}, wants(count)`)
       .order("created_at", { ascending: false })
       .limit(LOTS_LIMIT);
     if (error) {
@@ -182,27 +184,28 @@ type BuyTarget = Pick<
   "id" | "start_price" | "floor_price" | "starts_at" | "decline_sec"
 >;
 
-// 「売れていない行だけを更新する」1 回の更新で買う。届け先の地域（region）も一緒に記録する（#48）。（先着 1 人は DB が守る：RLS の lots_buy）。
-// 値段は押した瞬間（now）の currentPrice を記録する。
-// 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける
-export async function buyLot(
+// 購入の更新に書く列。業者は buyer・buyer_region・sold_price・sold_at、消費者はそれに buyer_kind: "consumer" を足す
+type BuyPatch = {
+  buyer: string;
+  buyer_region: Region;
+  sold_price: number;
+  sold_at: string;
+  buyer_kind?: "consumer";
+};
+
+// 「売れていない行だけを更新する」1 回の更新で買い、結果を見分ける（先着 1 人は DB が守る：RLS の lots_buy・lots_buy_consumer）。
+// 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける。
+// 業者の購入（buyLot）と消費者の購入（buyLotAsConsumer）が共有する
+async function settleBuy(
   client: SupabaseClient,
-  lot: BuyTarget,
-  buyer: string,
-  now: Date,
-  region: Region,
+  lotId: string,
+  patch: BuyPatch,
 ): Promise<BuyResult> {
-  const price = currentPrice(lot, now);
   try {
     const { data, error } = await client
       .from("lots")
-      .update({
-        buyer,
-        buyer_region: region,
-        sold_price: price,
-        sold_at: now.toISOString(),
-      })
-      .eq("id", lot.id)
+      .update(patch)
+      .eq("id", lotId)
       .is("sold_at", null)
       .select("id");
     if (error) {
@@ -212,12 +215,13 @@ export async function buyLot(
         error: "購入できませんでした。もう一度試してください",
       };
     }
-    if (data && data.length > 0) return { status: "bought", price };
+    if (data && data.length > 0)
+      return { status: "bought", price: patch.sold_price };
 
     const { data: row, error: readError } = await client
       .from("lots")
       .select("sold_at")
-      .eq("id", lot.id)
+      .eq("id", lotId)
       .maybeSingle();
     if (readError) {
       console.error("lots の購入後の読み直しに失敗", readError);
@@ -238,11 +242,53 @@ export async function buyLot(
   }
 }
 
-export type FetchLotResult = { lot: FishInfo | null; error?: string };
+// 業者の購入（競り中）。届け先の地域（region）も一緒に記録する（#48）。
+// 値段は押した瞬間（now）の currentPrice を記録する。buyer_kind は送らない（列の既定 business のまま）
+export function buyLot(
+  client: SupabaseClient,
+  lot: BuyTarget,
+  buyer: string,
+  now: Date,
+  region: Region,
+): Promise<BuyResult> {
+  return settleBuy(client, lot.id, {
+    buyer,
+    buyer_region: region,
+    sold_price: currentPrice(lot, now),
+    sold_at: now.toISOString(),
+  });
+}
+
+// 消費者の購入（競りが終わって売れ残ったロットを、終了後 30 分のあいだ。#49）。
+// 値段は下限価格（floor_price）に固定。DB の lots_buy_guard が、時間帯・buyer_kind・下限価格を now() で検査する
+export function buyLotAsConsumer(
+  client: SupabaseClient,
+  lot: Pick<Lot, "id" | "floor_price">,
+  buyer: string,
+  now: Date,
+  region: Region,
+): Promise<BuyResult> {
+  return settleBuy(client, lot.id, {
+    buyer,
+    buyer_kind: "consumer",
+    buyer_region: region,
+    sold_price: lot.floor_price,
+    sold_at: now.toISOString(),
+  });
+}
+
+export type FetchLotResult = { lot: FishOffer | null; error?: string };
 
 // 消費者ページに要る列だけ読む（buyer・sold_price などは取らない）
 export const FISH_COLUMNS =
   "id, seller, species, method, origin, landed_at, description, photo_url";
+
+// 消費者の魚のページ（#49）の列。魚の情報に、売れ残りを買うのに要る列を足す。
+// 買い手（buyer）と売れた値段（sold_price）は取らない。floor_price を取るが、画面は consumerOffer が "open" のときしか出さない
+export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer`;
+
+// 消費者の一覧（#49）の列。魚の情報に出品時刻と、「いま買える」の判定に要る列を足す（値段は含めない）
+export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, created_at, starts_at, duration_sec, sold_at`;
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(
@@ -252,7 +298,7 @@ export async function fetchLot(
   try {
     const { data, error } = await client
       .from("lots")
-      .select(FISH_COLUMNS)
+      .select(FISH_OFFER_COLUMNS)
       .eq("id", id)
       .maybeSingle();
     if (error) {
@@ -262,7 +308,7 @@ export async function fetchLot(
         error: "読み込めませんでした。もう一度試してください",
       };
     }
-    return { lot: (data as FishInfo | null) ?? null };
+    return { lot: (data as FishOffer | null) ?? null };
   } catch (e) {
     console.error("lots の 1 件取得で通信に失敗", e);
     return {
@@ -273,8 +319,10 @@ export async function fetchLot(
 }
 
 // 「食べたい」を押した魚に出す列（#48）。魚の情報に、売れ先（buyer・buyer_region）と売れた時刻だけを足す。
-// 値段の列は選ばない。FISH_COLUMNS（対話の材料の取得に使う。購入者を含めない）は変えない
-export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_region, sold_at`;
+// buyer_kind（#49）は、消費者が買った魚の名前を出さないために読む。starts_at・duration_sec（#49）は、
+// 売れ残りを買える残り時間を出すため。値段の列は選ばない。
+// FISH_COLUMNS（対話の材料の取得に使う。購入者を含めない）は変えない
+export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_kind, buyer_region, sold_at, starts_at, duration_sec`;
 
 export type FetchWantedResult = { lots: WantedFish[]; error?: string };
 

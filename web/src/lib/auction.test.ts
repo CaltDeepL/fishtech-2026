@@ -1,11 +1,14 @@
 import { expect, test } from "vitest";
 import {
+  CONSUMER_WINDOW_SEC,
+  consumerOffer,
   currentPrice,
   formatCountdown,
   groupLots,
   lotStatus,
   reachedFloor,
   secondsUntilEnd,
+  secondsUntilOfferEnd,
   secondsUntilStart,
   type Lot,
 } from "./auction";
@@ -31,6 +34,7 @@ function lot(overrides: Partial<Lot> = {}): Lot {
     description: null,
     buyer: null,
     buyer_region: null,
+    buyer_kind: "business",
     sold_price: null,
     sold_at: null,
     created_at: at(-60).toISOString(),
@@ -156,4 +160,48 @@ test("時間が進むと、競り中のロットが終了へ移る", () => {
   const lots = [lot({ id: "a" })];
   expect(groupLots(lots, at(899)).active).toHaveLength(1);
   expect(groupLots(lots, at(900)).ended).toHaveLength(1);
+});
+
+// 消費者が買える窓（#49）。lot() は 0 秒開始・900 秒で終了なので、終了は at(900)
+const END = 900;
+const WINDOW = CONSUMER_WINDOW_SEC;
+
+test("窓は 30 分（DB の interval '30 minutes' と同じ）", () => {
+  expect(CONSUMER_WINDOW_SEC).toBe(1800);
+});
+
+test("consumerOffer：待機中と競り中は before（終了の 1 ミリ秒前まで）", () => {
+  expect(consumerOffer(lot(), at(-10))).toBe("before");
+  expect(consumerOffer(lot(), at(0))).toBe("before");
+  expect(consumerOffer(lot(), new Date(at(END).getTime() - 1))).toBe("before");
+});
+
+test("consumerOffer：終了ちょうどから窓の終わりの 1 ミリ秒前までが open", () => {
+  expect(consumerOffer(lot(), at(END))).toBe("open");
+  expect(consumerOffer(lot(), at(END + 1))).toBe("open");
+  expect(
+    consumerOffer(lot(), new Date(at(END + WINDOW).getTime() - 1)),
+  ).toBe("open");
+});
+
+test("consumerOffer：窓の終わりちょうど以降は closed", () => {
+  expect(consumerOffer(lot(), at(END + WINDOW))).toBe("closed");
+  expect(consumerOffer(lot(), at(END + WINDOW + 1))).toBe("closed");
+});
+
+test("consumerOffer：売れていれば、いつでも sold（業者が買った分も）", () => {
+  const sold = lot({ sold_at: at(100).toISOString() });
+  expect(consumerOffer(sold, at(50))).toBe("sold");
+  expect(consumerOffer(sold, at(END + 10))).toBe("sold");
+  expect(consumerOffer(sold, at(END + WINDOW + 10))).toBe("sold");
+});
+
+test("secondsUntilOfferEnd：窓の終わりまでの秒数。切り上げ、0 未満にならない", () => {
+  expect(secondsUntilOfferEnd(lot(), at(END))).toBe(WINDOW);
+  expect(secondsUntilOfferEnd(lot(), at(END + WINDOW - 1))).toBe(1);
+  expect(
+    secondsUntilOfferEnd(lot(), new Date(at(END + WINDOW).getTime() - 1)),
+  ).toBe(1);
+  expect(secondsUntilOfferEnd(lot(), at(END + WINDOW))).toBe(0);
+  expect(secondsUntilOfferEnd(lot(), at(END + WINDOW + 60))).toBe(0);
 });

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, Heart, MapPin, Search } from "lucide-react";
+import { ChevronRight, Heart, MapPin, Search, ShoppingBag } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { LotPhoto } from "@/components/LotPhoto";
 import { WantedList } from "@/components/WantedList";
 import { Button } from "@/components/ui/button";
-import type { FishCard } from "@/lib/auction";
+import {
+  consumerOffer,
+  formatCountdown,
+  secondsUntilOfferEnd,
+  type FishCard,
+} from "@/lib/auction";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { fetchFishCards } from "@/lib/lots";
@@ -16,14 +21,16 @@ import {
 } from "@/lib/search";
 import { lotUrl } from "@/lib/route";
 import { supabase } from "@/lib/supabase";
+import { useNow } from "@/lib/useNow";
 
 type Load =
   | { state: "loading" }
   | { state: "error"; error: string }
   | { state: "ready"; lots: FishCard[] };
 
-// 消費者版の入口。出品された魚の一覧（魚の情報と「食べたい」の件数だけ。値段・購入者・購入の状態は取らない）
-// 検索と並べ替え（新しい順・人気順）は、読み込み済みの一覧を画面の中で行う
+// 消費者版の入口。出品された魚の一覧（魚の情報と「食べたい」の件数だけ。値段・購入者は取らない）
+// 検索と並べ替え（新しい順・人気順）は、読み込み済みの一覧を画面の中で行う。
+// 競りが終わって売れ残った魚には、30 分のあいだ「いま買える」の印を出す（#49。値段は魚のページで見せる）
 export function FishList() {
   const client = supabase;
   const [load, setLoad] = useState<Load>(
@@ -34,6 +41,7 @@ export function FishList() {
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<FishSort>("new");
+  const now = useNow();
 
   const reload = useCallback(async () => {
     if (!client) return;
@@ -61,7 +69,7 @@ export function FishList() {
       }
     >
       <section aria-label="魚の一覧" className="-mt-10 flex flex-col gap-3">
-        <WantedList />
+        <WantedList now={now} />
         {load.state === "loading" && (
           <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground shadow-sm">
             読み込み中…
@@ -89,6 +97,7 @@ export function FishList() {
         {load.state === "ready" && (
           <ReadyList
             lots={load.lots}
+            now={now}
             query={query}
             onQuery={setQuery}
             sort={sort}
@@ -102,12 +111,14 @@ export function FishList() {
 
 function ReadyList({
   lots,
+  now,
   query,
   onQuery,
   sort,
   onSort,
 }: {
   lots: FishCard[];
+  now: Date;
   query: string;
   onQuery: (q: string) => void;
   sort: FishSort;
@@ -209,6 +220,13 @@ function ReadyList({
                       {formatDateTime(lot.landed_at)}
                     </span>
                   </span>
+                  {consumerOffer(lot, now) === "open" && (
+                    <span className="flex w-fit items-center gap-1 rounded-lg bg-shu/10 px-2 py-0.5 text-xs font-bold text-shu tabular-nums">
+                      <ShoppingBag className="size-3.5" aria-hidden />
+                      いま買える・あと{" "}
+                      {formatCountdown(secondsUntilOfferEnd(lot, now))}
+                    </span>
+                  )}
                 </div>
                 <ChevronRight
                   className="size-5 shrink-0 text-muted-foreground"

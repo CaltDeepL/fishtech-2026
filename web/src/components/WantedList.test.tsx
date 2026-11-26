@@ -25,9 +25,17 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   photo_url: null,
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_at: null,
+  starts_at: "2026-11-27T09:00:00+09:00",
+  duration_sec: 900,
   ...o,
 });
+
+// fish() は 2026-11-27 09:00 JST 開始・900 秒（終了 09:15）。NOW は窓（〜09:45）が閉じたあと
+const END_MS = new Date("2026-11-27T09:00:00+09:00").getTime() + 900 * 1000;
+const nowAt = (msAfterEnd: number) => new Date(END_MS + msAfterEnd);
+const NOW = nowAt(60 * 60 * 1000);
 
 const unsubscribe = vi.fn();
 let onChange: () => void = () => {};
@@ -46,7 +54,7 @@ afterEach(() => {
 });
 
 test("「食べたい」を押した魚がなければ、何も出さず、取得も購読もしない", () => {
-  const { container } = render(<WantedList />);
+  const { container } = render(<WantedList now={NOW} />);
   expect(container.innerHTML).toBe("");
   expect(fetchWantedFish).not.toHaveBeenCalled();
   expect(subscribeLotChanges).not.toHaveBeenCalled();
@@ -56,12 +64,9 @@ test("この端末で押した魚だけを取り、魚種・水揚げした港�
   markWanted(A);
   markWanted(B);
   vi.mocked(fetchWantedFish).mockResolvedValue({
-    lots: [
-      fish({}),
-      fish({ id: B, species: "甘エビ", origin: "石川県金沢" }),
-    ],
+    lots: [fish({}), fish({ id: B, species: "甘エビ", origin: "石川県金沢" })],
   });
-  render(<WantedList />);
+  render(<WantedList now={NOW} />);
   await screen.findByText("ノドグロ");
   expect(fetchWantedFish).toHaveBeenCalledWith(expect.anything(), [A, B]);
   expect(screen.getByText(/石川県輪島/)).toBeTruthy();
@@ -77,11 +82,12 @@ test("売れた魚には「地域の屋号に届きます」が出る", async ()
       fish({
         buyer: "銀座の寿司店",
         buyer_region: "関東",
+        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       }),
     ],
   });
-  render(<WantedList />);
+  render(<WantedList now={NOW} />);
   expect(await screen.findByText("関東の銀座の寿司店に届きます")).toBeTruthy();
   expect(screen.queryByText("まだ売れていません")).toBeNull();
 });
@@ -95,11 +101,12 @@ test("変更の合図が来ると取り直し、売れたら表示が変わる�
         fish({
           buyer: "銀座の寿司店",
           buyer_region: "関東",
+          buyer_kind: "business",
           sold_at: "2026-11-27T09:00:00+09:00",
         }),
       ],
     });
-  render(<WantedList />);
+  render(<WantedList now={NOW} />);
   await screen.findByText("まだ売れていません");
   expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
 
@@ -114,7 +121,7 @@ test("取り直しに失敗しても、出ている一覧は消さない", async
   vi.mocked(fetchWantedFish)
     .mockResolvedValueOnce({ lots: [fish({})] })
     .mockResolvedValueOnce({ lots: [], error: "通信に失敗しました。" });
-  render(<WantedList />);
+  render(<WantedList now={NOW} />);
   await screen.findByText("ノドグロ");
   await act(async () => onChange());
   expect(screen.getByText("ノドグロ")).toBeTruthy();
@@ -126,7 +133,7 @@ test("最初の取得に失敗したら、エラーを出す", async () => {
     lots: [],
     error: "一覧を読み込めませんでした。もう一度試してください",
   });
-  render(<WantedList />);
+  render(<WantedList now={NOW} />);
   expect((await screen.findByRole("alert")).textContent).toContain(
     "読み込めませんでした",
   );
@@ -135,8 +142,41 @@ test("最初の取得に失敗したら、エラーを出す", async () => {
 test("画面を離れると購読を解除する", async () => {
   markWanted(A);
   vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [fish({})] });
-  const { unmount } = render(<WantedList />);
+  const { unmount } = render(<WantedList now={NOW} />);
   await screen.findByText("ノドグロ");
   unmount();
   expect(unsubscribe).toHaveBeenCalled();
+});
+
+test("売れ残って終了したあとの 30 分は「いま買える・あと mm:ss」を出す。窓の前後・売れた魚には出さない（#49）", async () => {
+  markWanted(A);
+  const cases: [string, Date, Partial<WantedFish>, string | null][] = [
+    ["終了の 1 ミリ秒前（競り中）", nowAt(-1), {}, null],
+    ["終了ちょうど", nowAt(0), {}, "いま買える・あと 30:00"],
+    [
+      "30 分の 1 ミリ秒前",
+      nowAt(30 * 60 * 1000 - 1),
+      {},
+      "いま買える・あと 00:01",
+    ],
+    ["30 分ちょうど", nowAt(30 * 60 * 1000), {}, null],
+    [
+      "窓の中でも売れた魚",
+      nowAt(60 * 1000),
+      { buyer: "銀座の寿司店", sold_at: "2026-11-27T09:10:00+09:00" },
+      null,
+    ],
+  ];
+  for (const [label, now, o, expected] of cases) {
+    vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [fish(o)] });
+    const { unmount } = render(<WantedList now={now} />);
+    await screen.findByText("ノドグロ");
+    if (expected === null) {
+      expect(screen.queryByText(/いま買える/), label).toBeNull();
+    } else {
+      expect(screen.getByText(expected), label).toBeTruthy();
+    }
+    expect(document.body.textContent).not.toContain("¥");
+    unmount();
+  }
 });

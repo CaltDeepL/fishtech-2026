@@ -22,6 +22,7 @@ const base: Lot = {
   description: "刺身でどうぞ",
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_price: null,
   sold_at: null,
   created_at: ago(10),
@@ -104,6 +105,9 @@ test("sortFish：消費者版は新しい順と人気順だけ", () => {
     photo_url: null,
     created_at: ago(min),
     wants_count: wants,
+    starts_at: ago(min),
+    duration_sec: 900,
+    sold_at: null,
   });
   const fish = [card("a", 30, 2), card("b", 20, 9), card("c", 10, 2)];
   expect(sortFish(fish, "new").map((f) => f.id)).toEqual(["c", "b", "a"]);

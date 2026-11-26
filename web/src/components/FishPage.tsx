@@ -3,14 +3,16 @@ import { AskPanel } from "@/components/AskPanel";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import { Heart, MapPin } from "lucide-react";
+import { ConsumerOffer } from "@/components/ConsumerOffer";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { LotPhoto } from "@/components/LotPhoto";
-import type { FishInfo } from "@/lib/auction";
+import type { FishOffer } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
 import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
 import { supabase } from "@/lib/supabase";
+import { useNow } from "@/lib/useNow";
 
 type Props = {
   lotId: string | null; // QR の URL（?lot=）から取った id。uuid でなければ null
@@ -20,12 +22,14 @@ type Load =
   | { state: "loading" }
   | { state: "error"; error: string }
   | { state: "notFound" }
-  | { state: "ready"; lot: FishInfo };
+  | { state: "ready"; lot: FishOffer };
 
-// 消費者版。魚の情報と「食べたい」だけ。購入・値段・購入者は出さない（業者版の部品も使わない）
+// 消費者版。魚の情報と「食べたい」。値段と「買う」は、競りが終わって売れ残ったあとの 30 分だけ出す（#49。ConsumerOffer）。
+// 競りのあいだは出さない。購入者は出さない（業者版の部品も使わない）
 export function FishPage({ lotId }: Props) {
   // import した値はコールバックの中で null の絞り込みが効かないので、ローカルの const に取る
   const client = supabase;
+  const now = useNow(); // 売れ残りを買える 30 分の、開始・終了・残り時間を画面が切り替えるための時計
   const [load, setLoad] = useState<Load>(
     lotId && client ? { state: "loading" } : { state: "notFound" },
   );
@@ -163,6 +167,12 @@ export function FishPage({ lotId }: Props) {
           </p>
         </section>
       )}
+      <ConsumerOffer
+        lot={lot}
+        now={now}
+        client={client}
+        onSettled={() => void reload()}
+      />
       <div className="flex flex-col gap-3">
         <Button
           variant={wanted ? "outline" : "shu"}

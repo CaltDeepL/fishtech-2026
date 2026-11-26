@@ -40,6 +40,7 @@ const active: Lot = {
   description: "脂がのったノドグロです。",
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_price: null,
   sold_at: null,
   created_at: "2026-11-15T02:50:00.000Z",

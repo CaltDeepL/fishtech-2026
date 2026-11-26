@@ -35,6 +35,43 @@ export function saveBuyer(buyer: string): void {
   }
 }
 
+// 消費者が売れ残りを買うときの名前（#49）。ニックネームでよい。業者の屋号（上）とは別に覚える
+// （同じ端末を業者版と消費者版の両方で触っても、取り違えない）
+const CONSUMER_NAME_KEY = "fishtech:consumer-name";
+
+export function validateConsumerName(raw: string): BuyerCheck {
+  const buyer = raw.trim();
+  if (buyer === "") {
+    return {
+      ok: false,
+      error: "名前（ニックネームでも構いません）を入力してください",
+    };
+  }
+  if (buyer.length > BUYER_MAX_LENGTH) {
+    return {
+      ok: false,
+      error: `名前は ${BUYER_MAX_LENGTH} 文字以内で入力してください`,
+    };
+  }
+  return { ok: true, buyer };
+}
+
+export function loadConsumerName(): string {
+  try {
+    return localStorage.getItem(CONSUMER_NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveConsumerName(name: string): void {
+  try {
+    localStorage.setItem(CONSUMER_NAME_KEY, name);
+  } catch {
+    // 覚えられないだけなので無視する
+  }
+}
+
 // 届け先の地域（#44）。送料の目安に使う。ログインが無いので端末に覚えるだけ
 const REGION_KEY = "fishtech:region";
 

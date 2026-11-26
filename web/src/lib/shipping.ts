@@ -1,3 +1,4 @@
+import { yen } from "./format.ts";
 // 送料と手取りの目安（#44）。運賃表と手数料率は仮の値で、実在の運送会社の料金そのものではない。
 // DAY2 の聞き取りで直すときは、このファイルの値だけを直す。画面の文言もこの値から作る
 
@@ -99,4 +100,25 @@ export function netProceeds(
   const fee = Math.round(price * FEE_RATE);
   const paid = payer === "seller" ? shipping : 0;
   return { fee, shipping: paid, net: price - fee - paid };
+}
+
+type ShippingTarget = { shipping_payer: ShippingPayer; amount_kg: number };
+
+// 購入者が別に払う送料の目安。出品者負担（送料込み）と、目安が出せないときは null（#44。請求も記録もしない）
+export function buyerFee(lot: ShippingTarget, region: Region): number | null {
+  return lot.shipping_payer === "buyer"
+    ? shippingFee(lot.amount_kg, region)
+    : null;
+}
+
+// 購入者負担なら「＋送料 ¥X（箱数・購入者負担・地域まで・仮）」、出品者負担なら「送料込み」。運賃は仮の値。
+// 業者版の一覧（LotList）と消費者版の魚のページ（FishPage）で同じ文言を使う
+export function shippingLabel(lot: ShippingTarget, region: Region): string {
+  if (lot.shipping_payer !== "buyer") return "送料込み（出品者負担）";
+  const fee = shippingFee(lot.amount_kg, region);
+  const count = boxesOf(lot.amount_kg)?.length ?? 0;
+  const boxes = count > 1 ? `${count} 箱・` : ""; // 25 kg を超えると箱を分ける
+  return fee === null
+    ? `＋送料（購入者負担・${region}までの目安なし）`
+    : `＋送料 ${yen(fee)}（${boxes}購入者負担・${region}まで・仮）`;
 }

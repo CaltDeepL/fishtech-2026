@@ -35,6 +35,7 @@ function lot(overrides: Partial<Lot>): Lot {
     description: null,
     buyer: null,
     buyer_region: null,
+    buyer_kind: "business",
     sold_price: null,
     sold_at: null,
     created_at: at(-400).toISOString(),
@@ -130,10 +131,46 @@ test("終了タブに、終了したロットと売約済み（売約価格）�
   render(<LotList lots={lots} now={NOW} />);
   fireEvent.click(tab("終了（2）"));
   expect(screen.getByText("カニ")).toBeTruthy();
-  expect(screen.getByText("終了")).toBeTruthy(); // タブとは別に、カードの「終了」
+  // 終了して 100 秒。売れ残りは、消費者が買える 30 分のあいだ（#49）の残り時間を出す
+  expect(screen.getByText("終了・消費者に開放中（あと 28:20）")).toBeTruthy();
   expect(screen.getByText("サバ")).toBeTruthy();
-  expect(screen.getByText("売約済み")).toBeTruthy();
+  expect(screen.getByText("売約済み")).toBeTruthy(); // 業者が買った分は、これまでどおり
   expect(screen.getByText("¥4,800")).toBeTruthy();
+});
+
+test("消費者が買った分は、「消費者が購入」と区別して出る（業者の購入は「売約済み」のまま。#49）", () => {
+  const consumerSold = lot({
+    id: "c",
+    species: "カレイ",
+    starts_at: at(-1000).toISOString(),
+    buyer: "はなこ",
+    buyer_kind: "consumer",
+    sold_price: 3000,
+    sold_at: at(-50).toISOString(),
+  });
+  render(<LotList lots={[consumerSold, lots[4]]} now={NOW} />);
+  fireEvent.click(tab("終了（2）"));
+  expect(screen.getByText("売約済み・消費者が購入")).toBeTruthy();
+  expect(screen.getByText("売約済み")).toBeTruthy();
+  expect(screen.getAllByText(/消費者が購入/)).toHaveLength(1);
+});
+
+test("売れ残りの「消費者に開放中」は、終了ちょうどから 30 分の直前まで。30 分ちょうどで「終了」に戻る（#49）", () => {
+  // 開始 -900 秒・900 秒で、終了は NOW ちょうど
+  const unsold = lot({ id: "u", starts_at: at(-900).toISOString() });
+  const { rerender } = render(<LotList lots={[unsold]} now={at(-1)} />);
+  expect(screen.queryByText(/消費者に開放中/)).toBeNull(); // 終了の 1 秒前は競り中
+
+  rerender(<LotList lots={[unsold]} now={at(0)} />);
+  fireEvent.click(tab("終了（1）"));
+  expect(screen.getByText("終了・消費者に開放中（あと 30:00）")).toBeTruthy();
+
+  rerender(<LotList lots={[unsold]} now={at(1799)} />);
+  expect(screen.getByText("終了・消費者に開放中（あと 00:01）")).toBeTruthy();
+
+  rerender(<LotList lots={[unsold]} now={at(1800)} />);
+  expect(screen.queryByText(/消費者に開放中/)).toBeNull();
+  expect(screen.getByText("終了")).toBeTruthy();
 });
 
 test("時間が進むと、競り中のロットが終了タブへ移る", () => {

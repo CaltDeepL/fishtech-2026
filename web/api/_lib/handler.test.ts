@@ -27,6 +27,7 @@ const lot: Lot = {
   description: null,
   buyer: "銀座の寿司店",
   buyer_region: null,
+  buyer_kind: "business",
   sold_price: null,
   sold_at: null,
   created_at: "2026-11-15T02:50:00.000Z",
