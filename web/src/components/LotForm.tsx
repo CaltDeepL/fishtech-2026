@@ -7,6 +7,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
+import type { Lot } from "@/lib/auction";
 import { loadSeller, saveSeller } from "@/lib/seller";
 import {
   DECLINES_MIN,
@@ -25,6 +27,9 @@ import { cn } from "cn";
 type Props = {
   onSubmit: (row: LotInsert) => Promise<{ error?: string }>;
   now?: () => Date; // テストで時刻を固定するため
+  // 需給ボード用。lots を渡したときだけボードを出す。boardNow は 1 秒ごとに進む表示用の時刻（値段が下がるため）
+  lots?: Lot[];
+  boardNow?: Date;
 };
 
 // iOS は 16px 未満の入力欄に触れると拡大するので text-base にする
@@ -61,7 +66,12 @@ function Field({
   );
 }
 
-export function LotForm({ onSubmit, now = () => new Date() }: Props) {
+export function LotForm({
+  onSubmit,
+  now = () => new Date(),
+  lots,
+  boardNow,
+}: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
     initialValues(now(), loadSeller()),
   );
@@ -82,6 +92,12 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
     "aria-invalid": errors[key] ? true : undefined,
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
   });
+
+  // 需給ボードが過去の水揚げを引く月。水揚げ時刻の月（未入力・不正なら今月）
+  const landed = new Date(values.landedAt);
+  const boardMonth = (
+    Number.isNaN(landed.getTime()) ? now() : landed
+  ).getMonth() + 1;
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -140,6 +156,14 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
           autoComplete="off"
         />
       </Field>
+      {lots && (
+        <SupplyDemandBoard
+          species={values.species}
+          month={boardMonth}
+          lots={lots}
+          now={boardNow ?? now()}
+        />
+      )}
       <Field id="amountKg" label="量（kg）" error={errors.amountKg}>
         <Input
           {...bind("amountKg")}

@@ -26,6 +26,9 @@ export type FishInfo = Pick<
   "id" | "seller" | "species" | "method" | "origin" | "landed_at" | "description"
 >;
 
+// 画面に取り込む lots の件数（新しい順）。需給ボードの「直近 N 件」もこの値
+export const LOTS_LIMIT = 50;
+
 export type LotStatus = "waiting" | "active" | "ended" | "sold";
 export type Tab = "active" | "waiting" | "ended";
 

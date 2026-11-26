@@ -102,6 +102,8 @@ function App() {
         <h2 className="text-lg font-semibold">出品する</h2>
         {client ? (
           <LotForm
+            lots={lots}
+            boardNow={now}
             onSubmit={async (row) => {
               const result = await insertLot(client, row);
               if (!result.error) void reload(); // 出品できたら一覧を取り直す

@@ -16,6 +16,10 @@ from load import RAW_DIR, load
 from price_volume import YEARS
 
 OUT_PATH = RAW_DIR.parent / "prices.json"
+# 画面（Vercel の Root Directory は web）が読めるよう、同じ内容を web/src/data/ にも置く。
+# 2 つが食い違わないよう、書き出しは必ず両方に行う（tests/test_build_prices.py が一致を見張る）
+WEB_COPY_PATH = RAW_DIR.parent.parent / "web" / "src" / "data" / "prices.json"
+OUT_PATHS = [OUT_PATH, WEB_COPY_PATH]
 # 少量・珍しい魚が対象なので、しきい値は緩めにした（500kg にすると、さらに 122 組が外れる）
 MIN_TOTAL_KG = 100  # 4 年合計の数量（kg）がこれ未満の組み合わせは外す
 MIN_YEARS = 2  # 水揚げがあった年がこれ未満の組み合わせは外す
@@ -66,11 +70,13 @@ def main() -> None:
         },
         "prices": prices,
     }
-    OUT_PATH.write_text(
-        json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    text = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    for out_path in OUT_PATHS:
+        out_path.write_text(text, encoding="utf-8")
     n = sum(len(v) for v in prices.values())
     print(f"{OUT_PATH.name}: {len(prices)} 種、{n} 組（{path.name}）")
+    for out_path in OUT_PATHS:
+        print(f"  → {out_path.relative_to(OUT_PATH.parent.parent)}")
 
 
 if __name__ == "__main__":

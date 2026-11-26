@@ -1,6 +1,6 @@
 import pandas as pd
 
-from build_prices import build_prices
+from build_prices import OUT_PATH, OUT_PATHS, WEB_COPY_PATH, build_prices
 
 
 def make(rows):
@@ -73,3 +73,14 @@ def test_同じ年の複数行は水揚げ年数を1と数える():
     long = make([(2022, 3, "マダイ", 60, 6_000), (2022, 3, "マダイ", 40, 4_000)])
     p = build_prices(long, years=[2022], min_total_kg=0, min_years=1)
     assert p["マダイ"]["3"]["years"] == 1
+
+
+def test_画面用のコピーは元の_prices_json_と一致する():
+    # web/src/data/prices.json は画面（Vercel の Root Directory = web）が読むコピー。
+    # 食い違ったら、uv run python scripts/build_prices.py で作り直す
+    assert WEB_COPY_PATH.exists()
+    assert WEB_COPY_PATH.read_bytes() == OUT_PATH.read_bytes()
+
+
+def test_書き出し先は元とコピーの2か所():
+    assert OUT_PATHS == [OUT_PATH, WEB_COPY_PATH]

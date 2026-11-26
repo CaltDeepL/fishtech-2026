@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
@@ -155,4 +156,29 @@ test("出品に成功すると、一覧を取り直す", async () => {
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(insertLot).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
+});
+
+test("出品画面で魚種を入れると需給ボードが出て、ほかの端末の変更で数が変わる（#31）", async () => {
+  render(<App />);
+  await screen.findByText("食べたい 0");
+  fireEvent.change(screen.getByLabelText("魚種"), {
+    target: { value: "のどぐろ" }, // 表記ゆれでも同じ魚種として数える
+  });
+  const board = await screen.findByRole("region", { name: "需給ボード" });
+  expect(within(board).getByText("0 件")).toBeTruthy(); // 食べたい
+  expect(within(board).getByText(/出品中 1 件/)).toBeTruthy();
+
+  // ほかの端末で「食べたい」が押され、別の出品も増えた
+  vi.mocked(fetchLots).mockResolvedValue({
+    lots: [
+      { ...running, wants_count: 4 },
+      { ...running, id: "b", amount_kg: 1.5 },
+    ],
+  });
+  emitChange();
+  await waitFor(() =>
+    expect(within(board).getByText("4 件")).toBeTruthy(),
+  );
+  expect(within(board).getByText(/出品中 2 件/)).toBeTruthy();
+  expect(within(board).getByText(/合計 4 kg/)).toBeTruthy();
 });

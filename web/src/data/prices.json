@@ -1,0 +1,5832 @@
+{
+  "meta": {
+    "period": [
+      2022,
+      2025
+    ],
+    "unit": "円/kg",
+    "method": "金額合計 ÷ 数量合計（数量加重平均）",
+    "min_total_kg": 100,
+    "min_years": 2,
+    "source": "石川県水揚げ（fish）",
+    "source_file": "fish_latest.xlsx"
+  },
+  "prices": {
+    "その他": {
+      "1": {
+        "yen_per_kg": 424,
+        "total_kg": 18643.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 187,
+        "total_kg": 36356.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 124,
+        "total_kg": 78118.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 143,
+        "total_kg": 71475.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 285,
+        "total_kg": 33898.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 491,
+        "total_kg": 21733.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 115,
+        "total_kg": 84745.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 197,
+        "total_kg": 39928.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 742,
+        "total_kg": 7840.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 321,
+        "total_kg": 30007.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 655,
+        "total_kg": 15303.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 360,
+        "total_kg": 30327.8,
+        "years": 4
+      }
+    },
+    "その他のカレイ科": {
+      "1": {
+        "yen_per_kg": 355,
+        "total_kg": 8783.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 252,
+        "total_kg": 15130.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 295,
+        "total_kg": 15700.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 270,
+        "total_kg": 14523.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 293,
+        "total_kg": 6849.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 494,
+        "total_kg": 2231.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 436,
+        "total_kg": 5463.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 739,
+        "total_kg": 3506.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 710,
+        "total_kg": 2513.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 578,
+        "total_kg": 1899.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 610,
+        "total_kg": 748.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 447,
+        "total_kg": 3319.1,
+        "years": 4
+      }
+    },
+    "その他フグ類": {
+      "1": {
+        "yen_per_kg": 304,
+        "total_kg": 69449.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 290,
+        "total_kg": 84831.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 261,
+        "total_kg": 361134.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 240,
+        "total_kg": 586254.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 167,
+        "total_kg": 725798.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 153,
+        "total_kg": 294222.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 230,
+        "total_kg": 41834.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 228,
+        "total_kg": 18756.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 205,
+        "total_kg": 29421.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 304,
+        "total_kg": 29188.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 261,
+        "total_kg": 71164.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 262,
+        "total_kg": 67281.3,
+        "years": 4
+      }
+    },
+    "アイナメ": {
+      "2": {
+        "yen_per_kg": 995,
+        "total_kg": 119.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1031,
+        "total_kg": 516.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1251,
+        "total_kg": 878.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1117,
+        "total_kg": 962.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 970,
+        "total_kg": 498.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 842,
+        "total_kg": 197.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 889,
+        "total_kg": 108.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 918,
+        "total_kg": 198.3,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 895,
+        "total_kg": 365.8,
+        "years": 4
+      }
+    },
+    "アオリイカ": {
+      "1": {
+        "yen_per_kg": 1789,
+        "total_kg": 15159.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1831,
+        "total_kg": 538.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1831,
+        "total_kg": 2760.9,
+        "years": 3
+      },
+      "4": {
+        "yen_per_kg": 1982,
+        "total_kg": 390.4,
+        "years": 3
+      },
+      "5": {
+        "yen_per_kg": 1607,
+        "total_kg": 8010.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1798,
+        "total_kg": 1446.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 2030,
+        "total_kg": 547.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 981,
+        "total_kg": 5756.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1287,
+        "total_kg": 52807.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1764,
+        "total_kg": 71915.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1715,
+        "total_kg": 162799.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1747,
+        "total_kg": 123878.9,
+        "years": 4
+      }
+    },
+    "アカアマダイ": {
+      "1": {
+        "yen_per_kg": 3488,
+        "total_kg": 1137.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 3431,
+        "total_kg": 639.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 2816,
+        "total_kg": 1583.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 2458,
+        "total_kg": 3518.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2166,
+        "total_kg": 10703.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1872,
+        "total_kg": 23316.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1515,
+        "total_kg": 41407.6,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1861,
+        "total_kg": 26087.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2167,
+        "total_kg": 19338.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 2411,
+        "total_kg": 14920.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 2495,
+        "total_kg": 10247.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 3648,
+        "total_kg": 4146.2,
+        "years": 4
+      }
+    },
+    "アカカマス": {
+      "1": {
+        "yen_per_kg": 479,
+        "total_kg": 7700.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 479,
+        "total_kg": 5118.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 946,
+        "total_kg": 1255.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 691,
+        "total_kg": 2059.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 622,
+        "total_kg": 6746.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 636,
+        "total_kg": 23226.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 843,
+        "total_kg": 19607.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 415,
+        "total_kg": 26597.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 188,
+        "total_kg": 163897.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 218,
+        "total_kg": 230180.4,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 313,
+        "total_kg": 74949.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 313,
+        "total_kg": 44027.5,
+        "years": 4
+      }
+    },
+    "アカガイ": {
+      "4": {
+        "yen_per_kg": 2602,
+        "total_kg": 414.1,
+        "years": 2
+      },
+      "5": {
+        "yen_per_kg": 2074,
+        "total_kg": 173.1,
+        "years": 2
+      }
+    },
+    "アカガレイ": {
+      "1": {
+        "yen_per_kg": 656,
+        "total_kg": 186349.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 507,
+        "total_kg": 343695.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 411,
+        "total_kg": 476624.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 470,
+        "total_kg": 296670.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 564,
+        "total_kg": 179789.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 912,
+        "total_kg": 62068.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1041,
+        "total_kg": 20512.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1041,
+        "total_kg": 20228.5,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 987,
+        "total_kg": 55168.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 965,
+        "total_kg": 47399.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 910,
+        "total_kg": 61155.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 921,
+        "total_kg": 56297.9,
+        "years": 4
+      }
+    },
+    "アカラバチメ(ハツメ)": {
+      "1": {
+        "yen_per_kg": 789,
+        "total_kg": 3157.7,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 618,
+        "total_kg": 16099.8,
+        "years": 3
+      },
+      "3": {
+        "yen_per_kg": 518,
+        "total_kg": 30097.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 601,
+        "total_kg": 14560.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 440,
+        "total_kg": 40957.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 629,
+        "total_kg": 12915.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 769,
+        "total_kg": 11680.5,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 742,
+        "total_kg": 11299.8,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 752,
+        "total_kg": 13045.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 791,
+        "total_kg": 10786.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 762,
+        "total_kg": 6435.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 768,
+        "total_kg": 2031.3,
+        "years": 4
+      }
+    },
+    "アマエビ(ホッコクアカエビ)": {
+      "1": {
+        "yen_per_kg": 1504,
+        "total_kg": 215123.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 2094,
+        "total_kg": 126808.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 2010,
+        "total_kg": 154199.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1523,
+        "total_kg": 243051.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1333,
+        "total_kg": 338329.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1365,
+        "total_kg": 404794.9,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1763,
+        "total_kg": 166387.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 2582,
+        "total_kg": 21585.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1486,
+        "total_kg": 281616.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1467,
+        "total_kg": 310281.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 2780,
+        "total_kg": 42034.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2623,
+        "total_kg": 113414.9,
+        "years": 4
+      }
+    },
+    "アワビ類": {
+      "1": {
+        "yen_per_kg": 7959,
+        "total_kg": 735.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 8490,
+        "total_kg": 687.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 9038,
+        "total_kg": 1159.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 8685,
+        "total_kg": 1521.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 9030,
+        "total_kg": 1149.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 10730,
+        "total_kg": 3196.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 10220,
+        "total_kg": 5925.6,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 10573,
+        "total_kg": 3725.5,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 12644,
+        "total_kg": 1909.0,
+        "years": 4
+      }
+    },
+    "アンコウ": {
+      "1": {
+        "yen_per_kg": 948,
+        "total_kg": 19124.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 751,
+        "total_kg": 16492.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 419,
+        "total_kg": 29183.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 341,
+        "total_kg": 24224.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 308,
+        "total_kg": 18117.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 335,
+        "total_kg": 11336.9,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 134,
+        "total_kg": 297.5,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 19,
+        "total_kg": 1112.1,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 298,
+        "total_kg": 25753.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 448,
+        "total_kg": 30358.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 675,
+        "total_kg": 5476.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1251,
+        "total_kg": 5978.1,
+        "years": 4
+      }
+    },
+    "イイダコ": {
+      "1": {
+        "yen_per_kg": 1282,
+        "total_kg": 143.6,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 1550,
+        "total_kg": 263.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 2143,
+        "total_kg": 2540.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 3673,
+        "total_kg": 2211.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2931,
+        "total_kg": 927.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1647,
+        "total_kg": 129.4,
+        "years": 3
+      },
+      "10": {
+        "yen_per_kg": 1821,
+        "total_kg": 104.0,
+        "years": 3
+      },
+      "11": {
+        "yen_per_kg": 1456,
+        "total_kg": 142.3,
+        "years": 3
+      },
+      "12": {
+        "yen_per_kg": 1369,
+        "total_kg": 112.0,
+        "years": 3
+      }
+    },
+    "イカ類": {
+      "1": {
+        "yen_per_kg": 687,
+        "total_kg": 3671.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 567,
+        "total_kg": 1122.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 710,
+        "total_kg": 6403.9,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 722,
+        "total_kg": 52900.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 695,
+        "total_kg": 22031.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 528,
+        "total_kg": 3991.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 611,
+        "total_kg": 2013.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 428,
+        "total_kg": 856.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 636,
+        "total_kg": 5793.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 654,
+        "total_kg": 19027.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 776,
+        "total_kg": 3470.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 685,
+        "total_kg": 5149.7,
+        "years": 4
+      }
+    },
+    "イシダイ": {
+      "1": {
+        "yen_per_kg": 1279,
+        "total_kg": 2036.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1537,
+        "total_kg": 521.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1521,
+        "total_kg": 952.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1278,
+        "total_kg": 7032.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 884,
+        "total_kg": 19005.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 903,
+        "total_kg": 15201.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 910,
+        "total_kg": 15350.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 987,
+        "total_kg": 14085.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1230,
+        "total_kg": 4654.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 996,
+        "total_kg": 7364.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 870,
+        "total_kg": 9362.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1368,
+        "total_kg": 8245.5,
+        "years": 4
+      }
+    },
+    "イワガキ": {
+      "2": {
+        "yen_per_kg": 584,
+        "total_kg": 129.0,
+        "years": 3
+      },
+      "3": {
+        "yen_per_kg": 697,
+        "total_kg": 218.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 828,
+        "total_kg": 12669.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 816,
+        "total_kg": 54409.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 795,
+        "total_kg": 83273.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 539,
+        "total_kg": 96416.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 603,
+        "total_kg": 75515.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1131,
+        "total_kg": 848.5,
+        "years": 4
+      }
+    },
+    "ウマヅラハギ": {
+      "1": {
+        "yen_per_kg": 547,
+        "total_kg": 146135.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 592,
+        "total_kg": 86689.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 584,
+        "total_kg": 92492.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 502,
+        "total_kg": 119925.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 385,
+        "total_kg": 111963.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 518,
+        "total_kg": 53662.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 587,
+        "total_kg": 41065.8,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 777,
+        "total_kg": 21580.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 735,
+        "total_kg": 26971.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 703,
+        "total_kg": 33413.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 599,
+        "total_kg": 34841.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 696,
+        "total_kg": 28173.0,
+        "years": 4
+      }
+    },
+    "ウミタナゴ": {
+      "3": {
+        "yen_per_kg": 236,
+        "total_kg": 309.0,
+        "years": 2
+      },
+      "4": {
+        "yen_per_kg": 456,
+        "total_kg": 311.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 282,
+        "total_kg": 205.4,
+        "years": 3
+      },
+      "7": {
+        "yen_per_kg": 474,
+        "total_kg": 188.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 558,
+        "total_kg": 123.5,
+        "years": 4
+      }
+    },
+    "ウルメイワシ": {
+      "1": {
+        "yen_per_kg": 132,
+        "total_kg": 26376.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 46,
+        "total_kg": 42521.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 43,
+        "total_kg": 2510.4,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 32,
+        "total_kg": 54313.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 83,
+        "total_kg": 229336.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 47,
+        "total_kg": 378825.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 34,
+        "total_kg": 339576.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 17,
+        "total_kg": 75042.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 20,
+        "total_kg": 19890.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 40,
+        "total_kg": 35303.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 54,
+        "total_kg": 38285.1,
+        "years": 3
+      },
+      "12": {
+        "yen_per_kg": 61,
+        "total_kg": 2855.6,
+        "years": 3
+      }
+    },
+    "エイ類": {
+      "1": {
+        "yen_per_kg": 529,
+        "total_kg": 1171.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 568,
+        "total_kg": 1045.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 364,
+        "total_kg": 3379.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 368,
+        "total_kg": 3493.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 327,
+        "total_kg": 4139.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 374,
+        "total_kg": 3296.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 423,
+        "total_kg": 3452.5,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 448,
+        "total_kg": 2922.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 411,
+        "total_kg": 5832.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 433,
+        "total_kg": 6223.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 345,
+        "total_kg": 2036.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 466,
+        "total_kg": 1159.9,
+        "years": 4
+      }
+    },
+    "エゾボラモトキ": {
+      "1": {
+        "yen_per_kg": 992,
+        "total_kg": 10400.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 944,
+        "total_kg": 9426.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1069,
+        "total_kg": 11130.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1329,
+        "total_kg": 11460.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1190,
+        "total_kg": 12307.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1293,
+        "total_kg": 10644.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 855,
+        "total_kg": 1601.8,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1050,
+        "total_kg": 695.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1502,
+        "total_kg": 3379.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1567,
+        "total_kg": 4997.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 765,
+        "total_kg": 21305.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 923,
+        "total_kg": 13202.0,
+        "years": 4
+      }
+    },
+    "エッチュウバイ": {
+      "1": {
+        "yen_per_kg": 1153,
+        "total_kg": 11563.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1099,
+        "total_kg": 12083.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 960,
+        "total_kg": 17404.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 916,
+        "total_kg": 19513.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1028,
+        "total_kg": 13720.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1016,
+        "total_kg": 8471.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 711,
+        "total_kg": 5539.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 817,
+        "total_kg": 2940.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1527,
+        "total_kg": 3968.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1514,
+        "total_kg": 4296.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 989,
+        "total_kg": 19742.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1372,
+        "total_kg": 14551.3,
+        "years": 4
+      }
+    },
+    "エビ類": {
+      "1": {
+        "yen_per_kg": 1593,
+        "total_kg": 241.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1350,
+        "total_kg": 458.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1668,
+        "total_kg": 670.9,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1280,
+        "total_kg": 954.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1678,
+        "total_kg": 1171.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1592,
+        "total_kg": 2005.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 5875,
+        "total_kg": 428.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 5692,
+        "total_kg": 319.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2354,
+        "total_kg": 1002.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1921,
+        "total_kg": 4853.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 3168,
+        "total_kg": 2776.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2688,
+        "total_kg": 793.8,
+        "years": 4
+      }
+    },
+    "カイソウ(海藻)": {
+      "1": {
+        "yen_per_kg": 393,
+        "total_kg": 19590.4,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 356,
+        "total_kg": 22217.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 440,
+        "total_kg": 15977.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1210,
+        "total_kg": 10858.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1325,
+        "total_kg": 10610.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1130,
+        "total_kg": 23852.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1005,
+        "total_kg": 110166.8,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 943,
+        "total_kg": 1582.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 3584,
+        "total_kg": 779.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 2350,
+        "total_kg": 1572.9,
+        "years": 2
+      },
+      "12": {
+        "yen_per_kg": 1665,
+        "total_kg": 199.3,
+        "years": 3
+      }
+    },
+    "カサゴ": {
+      "1": {
+        "yen_per_kg": 954,
+        "total_kg": 667.6,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 1045,
+        "total_kg": 986.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 980,
+        "total_kg": 3969.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 860,
+        "total_kg": 6440.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 845,
+        "total_kg": 8559.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 969,
+        "total_kg": 6390.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1128,
+        "total_kg": 2811.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1320,
+        "total_kg": 2027.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1378,
+        "total_kg": 1549.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1252,
+        "total_kg": 1411.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1321,
+        "total_kg": 510.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1024,
+        "total_kg": 421.7,
+        "years": 4
+      }
+    },
+    "カジキ類": {
+      "6": {
+        "yen_per_kg": 1414,
+        "total_kg": 682.7,
+        "years": 3
+      },
+      "7": {
+        "yen_per_kg": 1373,
+        "total_kg": 2788.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1286,
+        "total_kg": 11912.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 540,
+        "total_kg": 49239.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 465,
+        "total_kg": 27434.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 673,
+        "total_kg": 3607.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 934,
+        "total_kg": 339.6,
+        "years": 3
+      }
+    },
+    "カタクチイワシ": {
+      "1": {
+        "yen_per_kg": 30,
+        "total_kg": 807335.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 25,
+        "total_kg": 230510.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 11,
+        "total_kg": 208096.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 25,
+        "total_kg": 440321.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 33,
+        "total_kg": 39243.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 38,
+        "total_kg": 29916.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 17,
+        "total_kg": 25246.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 13,
+        "total_kg": 70288.0,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 18,
+        "total_kg": 2590.0,
+        "years": 2
+      },
+      "11": {
+        "yen_per_kg": 33,
+        "total_kg": 167554.3,
+        "years": 2
+      },
+      "12": {
+        "yen_per_kg": 38,
+        "total_kg": 397873.7,
+        "years": 2
+      }
+    },
+    "カツオ": {
+      "1": {
+        "yen_per_kg": 1660,
+        "total_kg": 124.0,
+        "years": 3
+      },
+      "7": {
+        "yen_per_kg": 1510,
+        "total_kg": 245.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1668,
+        "total_kg": 598.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1196,
+        "total_kg": 1872.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1464,
+        "total_kg": 1266.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 985,
+        "total_kg": 6959.4,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2604,
+        "total_kg": 4352.6,
+        "years": 4
+      }
+    },
+    "カナガシラ": {
+      "1": {
+        "yen_per_kg": 242,
+        "total_kg": 457.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 225,
+        "total_kg": 915.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 160,
+        "total_kg": 2702.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 150,
+        "total_kg": 3525.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 85,
+        "total_kg": 4291.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 141,
+        "total_kg": 1565.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 150,
+        "total_kg": 652.3,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 148,
+        "total_kg": 1095.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 201,
+        "total_kg": 19064.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 150,
+        "total_kg": 14548.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 154,
+        "total_kg": 873.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 260,
+        "total_kg": 242.7,
+        "years": 4
+      }
+    },
+    "カニ類": {
+      "1": {
+        "yen_per_kg": 3696,
+        "total_kg": 13290.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 3526,
+        "total_kg": 12685.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 3274,
+        "total_kg": 16399.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 2788,
+        "total_kg": 25780.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 4035,
+        "total_kg": 16446.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 5111,
+        "total_kg": 21599.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 879,
+        "total_kg": 2813.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 877,
+        "total_kg": 3812.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2454,
+        "total_kg": 22578.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 2165,
+        "total_kg": 20680.4,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 3702,
+        "total_kg": 16771.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 5494,
+        "total_kg": 13076.3,
+        "years": 4
+      }
+    },
+    "ガザミ": {
+      "9": {
+        "yen_per_kg": 856,
+        "total_kg": 124.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 652,
+        "total_kg": 303.3,
+        "years": 4
+      }
+    },
+    "ガスエビ(トゲザコエビ)": {
+      "1": {
+        "yen_per_kg": 638,
+        "total_kg": 49647.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 683,
+        "total_kg": 27811.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1143,
+        "total_kg": 35136.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1174,
+        "total_kg": 54329.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1110,
+        "total_kg": 61948.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1167,
+        "total_kg": 58521.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1148,
+        "total_kg": 1905.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1481,
+        "total_kg": 528.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1284,
+        "total_kg": 38725.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1353,
+        "total_kg": 37439.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1937,
+        "total_kg": 6733.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1079,
+        "total_kg": 24912.8,
+        "years": 4
+      }
+    },
+    "ガンド(ブリ)": {
+      "1": {
+        "yen_per_kg": 416,
+        "total_kg": 32634.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 447,
+        "total_kg": 47193.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 365,
+        "total_kg": 84393.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 302,
+        "total_kg": 115988.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 260,
+        "total_kg": 657281.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 393,
+        "total_kg": 290739.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 477,
+        "total_kg": 101679.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 218,
+        "total_kg": 1157164.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 275,
+        "total_kg": 914570.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 243,
+        "total_kg": 1004718.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 334,
+        "total_kg": 310849.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 496,
+        "total_kg": 43450.5,
+        "years": 4
+      }
+    },
+    "キダイ": {
+      "1": {
+        "yen_per_kg": 489,
+        "total_kg": 3294.5,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 498,
+        "total_kg": 4863.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 466,
+        "total_kg": 23887.4,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 396,
+        "total_kg": 27785.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 358,
+        "total_kg": 34226.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 383,
+        "total_kg": 33077.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 371,
+        "total_kg": 28640.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 440,
+        "total_kg": 22445.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 438,
+        "total_kg": 69412.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 398,
+        "total_kg": 42421.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 383,
+        "total_kg": 13609.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 495,
+        "total_kg": 5112.1,
+        "years": 4
+      }
+    },
+    "ギョルイ(魚類)": {
+      "1": {
+        "yen_per_kg": 784,
+        "total_kg": 29428.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 277,
+        "total_kg": 85647.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 839,
+        "total_kg": 80258.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 729,
+        "total_kg": 99599.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 900,
+        "total_kg": 98108.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1040,
+        "total_kg": 117899.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1295,
+        "total_kg": 105780.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1111,
+        "total_kg": 101283.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1170,
+        "total_kg": 110653.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 891,
+        "total_kg": 170926.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 859,
+        "total_kg": 110629.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 717,
+        "total_kg": 72989.1,
+        "years": 4
+      }
+    },
+    "クジラ類": {
+      "1": {
+        "yen_per_kg": 1582,
+        "total_kg": 10552.4,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 1699,
+        "total_kg": 2328.7,
+        "years": 3
+      },
+      "4": {
+        "yen_per_kg": 1984,
+        "total_kg": 3305.9,
+        "years": 2
+      },
+      "5": {
+        "yen_per_kg": 1195,
+        "total_kg": 1066.5,
+        "years": 2
+      },
+      "7": {
+        "yen_per_kg": 1762,
+        "total_kg": 4277.8,
+        "years": 3
+      },
+      "11": {
+        "yen_per_kg": 2230,
+        "total_kg": 1380.7,
+        "years": 2
+      },
+      "12": {
+        "yen_per_kg": 1506,
+        "total_kg": 10329.7,
+        "years": 4
+      }
+    },
+    "クロダイ": {
+      "1": {
+        "yen_per_kg": 487,
+        "total_kg": 7595.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 679,
+        "total_kg": 3704.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 606,
+        "total_kg": 6771.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 390,
+        "total_kg": 22420.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 254,
+        "total_kg": 41097.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 288,
+        "total_kg": 22837.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 359,
+        "total_kg": 30077.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 616,
+        "total_kg": 13537.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 718,
+        "total_kg": 4068.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 552,
+        "total_kg": 6123.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 479,
+        "total_kg": 4771.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 420,
+        "total_kg": 6985.6,
+        "years": 4
+      }
+    },
+    "クロマグロ": {
+      "1": {
+        "yen_per_kg": 3026,
+        "total_kg": 5550.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 3419,
+        "total_kg": 1364.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 2129,
+        "total_kg": 8158.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 2449,
+        "total_kg": 10580.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1590,
+        "total_kg": 10865.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 2031,
+        "total_kg": 54863.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 2235,
+        "total_kg": 18921.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1483,
+        "total_kg": 361.9,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 2427,
+        "total_kg": 244.4,
+        "years": 2
+      },
+      "11": {
+        "yen_per_kg": 1289,
+        "total_kg": 151.0,
+        "years": 2
+      },
+      "12": {
+        "yen_per_kg": 3162,
+        "total_kg": 2613.0,
+        "years": 4
+      }
+    },
+    "ケンサキイカ": {
+      "1": {
+        "yen_per_kg": 815,
+        "total_kg": 119.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1267,
+        "total_kg": 150.1,
+        "years": 3
+      },
+      "3": {
+        "yen_per_kg": 1014,
+        "total_kg": 2376.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 819,
+        "total_kg": 4150.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1351,
+        "total_kg": 7213.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1761,
+        "total_kg": 19088.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1822,
+        "total_kg": 38672.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 2262,
+        "total_kg": 23765.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1951,
+        "total_kg": 10978.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 846,
+        "total_kg": 2063.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 879,
+        "total_kg": 476.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1261,
+        "total_kg": 107.0,
+        "years": 4
+      }
+    },
+    "コゾクラ(ブリ)": {
+      "1": {
+        "yen_per_kg": 277,
+        "total_kg": 12026.0,
+        "years": 3
+      },
+      "4": {
+        "yen_per_kg": 401,
+        "total_kg": 176.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 168,
+        "total_kg": 1856.5,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 289,
+        "total_kg": 1380.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 187,
+        "total_kg": 63082.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 171,
+        "total_kg": 330992.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 169,
+        "total_kg": 986779.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 172,
+        "total_kg": 102663.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 200,
+        "total_kg": 22555.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 156,
+        "total_kg": 8972.5,
+        "years": 4
+      }
+    },
+    "コタマガイ": {
+      "6": {
+        "yen_per_kg": 1053,
+        "total_kg": 1556.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 973,
+        "total_kg": 1917.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 806,
+        "total_kg": 780.4,
+        "years": 4
+      }
+    },
+    "コノシロ": {
+      "1": {
+        "yen_per_kg": 171,
+        "total_kg": 176.2,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 208,
+        "total_kg": 206.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 133,
+        "total_kg": 3708.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 77,
+        "total_kg": 15148.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 64,
+        "total_kg": 14185.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 56,
+        "total_kg": 18651.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 80,
+        "total_kg": 7153.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 120,
+        "total_kg": 4998.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 235,
+        "total_kg": 4385.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 335,
+        "total_kg": 1059.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 474,
+        "total_kg": 421.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 261,
+        "total_kg": 1336.7,
+        "years": 4
+      }
+    },
+    "コブダイ": {
+      "1": {
+        "yen_per_kg": 1036,
+        "total_kg": 328.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1303,
+        "total_kg": 372.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 979,
+        "total_kg": 437.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 713,
+        "total_kg": 346.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 415,
+        "total_kg": 953.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 443,
+        "total_kg": 1405.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 392,
+        "total_kg": 557.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 639,
+        "total_kg": 154.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 790,
+        "total_kg": 106.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 524,
+        "total_kg": 152.4,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 984,
+        "total_kg": 101.1,
+        "years": 4
+      }
+    },
+    "ゴマサバ": {
+      "1": {
+        "yen_per_kg": 268,
+        "total_kg": 2979.0,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 52,
+        "total_kg": 1205.0,
+        "years": 2
+      },
+      "4": {
+        "yen_per_kg": 56,
+        "total_kg": 2283.5,
+        "years": 3
+      },
+      "5": {
+        "yen_per_kg": 213,
+        "total_kg": 1639.9,
+        "years": 3
+      },
+      "6": {
+        "yen_per_kg": 150,
+        "total_kg": 5290.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 227,
+        "total_kg": 6633.4,
+        "years": 2
+      },
+      "8": {
+        "yen_per_kg": 254,
+        "total_kg": 1141.0,
+        "years": 2
+      },
+      "9": {
+        "yen_per_kg": 197,
+        "total_kg": 202.5,
+        "years": 2
+      },
+      "10": {
+        "yen_per_kg": 266,
+        "total_kg": 1152.1,
+        "years": 2
+      },
+      "11": {
+        "yen_per_kg": 297,
+        "total_kg": 853.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 199,
+        "total_kg": 1070.0,
+        "years": 4
+      }
+    },
+    "サクラマス": {
+      "2": {
+        "yen_per_kg": 7154,
+        "total_kg": 237.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 7726,
+        "total_kg": 1313.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 4561,
+        "total_kg": 4724.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2663,
+        "total_kg": 2804.5,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 2414,
+        "total_kg": 111.1,
+        "years": 4
+      }
+    },
+    "サケ": {
+      "10": {
+        "yen_per_kg": 913,
+        "total_kg": 1616.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 857,
+        "total_kg": 5596.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 849,
+        "total_kg": 342.2,
+        "years": 4
+      }
+    },
+    "サザエ": {
+      "1": {
+        "yen_per_kg": 727,
+        "total_kg": 4909.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 710,
+        "total_kg": 5236.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 687,
+        "total_kg": 15655.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 891,
+        "total_kg": 31119.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 727,
+        "total_kg": 89449.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 693,
+        "total_kg": 109226.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 715,
+        "total_kg": 232154.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 758,
+        "total_kg": 180689.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 706,
+        "total_kg": 128285.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 817,
+        "total_kg": 15584.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 800,
+        "total_kg": 14234.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 970,
+        "total_kg": 6549.7,
+        "years": 4
+      }
+    },
+    "サメ類": {
+      "1": {
+        "yen_per_kg": 117,
+        "total_kg": 424.0,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 28,
+        "total_kg": 594.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 33,
+        "total_kg": 327.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 20,
+        "total_kg": 100.8,
+        "years": 3
+      },
+      "5": {
+        "yen_per_kg": 20,
+        "total_kg": 739.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 86,
+        "total_kg": 372.8,
+        "years": 4
+      }
+    },
+    "サヨリ": {
+      "1": {
+        "yen_per_kg": 1070,
+        "total_kg": 145.5,
+        "years": 3
+      },
+      "3": {
+        "yen_per_kg": 1232,
+        "total_kg": 14126.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1439,
+        "total_kg": 19511.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1067,
+        "total_kg": 14874.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1058,
+        "total_kg": 838.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 487,
+        "total_kg": 128.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 417,
+        "total_kg": 397.1,
+        "years": 4
+      }
+    },
+    "サワラ": {
+      "1": {
+        "yen_per_kg": 1004,
+        "total_kg": 154519.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 672,
+        "total_kg": 30109.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1127,
+        "total_kg": 55192.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 847,
+        "total_kg": 410997.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 725,
+        "total_kg": 484404.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 898,
+        "total_kg": 195190.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 690,
+        "total_kg": 298717.8,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 953,
+        "total_kg": 95241.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 525,
+        "total_kg": 374159.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 544,
+        "total_kg": 651693.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 589,
+        "total_kg": 595277.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1054,
+        "total_kg": 254245.4,
+        "years": 4
+      }
+    },
+    "サーモントラウト": {
+      "4": {
+        "yen_per_kg": 1383,
+        "total_kg": 26337.1,
+        "years": 3
+      },
+      "5": {
+        "yen_per_kg": 1110,
+        "total_kg": 49261.2,
+        "years": 3
+      }
+    },
+    "シイラ": {
+      "1": {
+        "yen_per_kg": 103,
+        "total_kg": 4697.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 191,
+        "total_kg": 12908.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 184,
+        "total_kg": 63595.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 166,
+        "total_kg": 253644.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 163,
+        "total_kg": 306670.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 161,
+        "total_kg": 554838.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 114,
+        "total_kg": 460939.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 94,
+        "total_kg": 310264.1,
+        "years": 4
+      }
+    },
+    "シマエビ(モロトゲアカエビ)": {
+      "2": {
+        "yen_per_kg": 4094,
+        "total_kg": 187.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 3079,
+        "total_kg": 781.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 3159,
+        "total_kg": 1249.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 3347,
+        "total_kg": 599.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 4159,
+        "total_kg": 678.9,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 5645,
+        "total_kg": 3751.7,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 8130,
+        "total_kg": 1692.4,
+        "years": 3
+      }
+    },
+    "シロガス(クロザコエビ)": {
+      "1": {
+        "yen_per_kg": 1908,
+        "total_kg": 5559.5,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1926,
+        "total_kg": 7733.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1998,
+        "total_kg": 11842.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1844,
+        "total_kg": 15529.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2154,
+        "total_kg": 9609.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 2513,
+        "total_kg": 8740.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2569,
+        "total_kg": 5853.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 2770,
+        "total_kg": 9300.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 2663,
+        "total_kg": 916.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 4550,
+        "total_kg": 714.9,
+        "years": 4
+      }
+    },
+    "シロギス": {
+      "4": {
+        "yen_per_kg": 2561,
+        "total_kg": 133.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2339,
+        "total_kg": 1591.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 2214,
+        "total_kg": 4326.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 2396,
+        "total_kg": 4065.6,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 2712,
+        "total_kg": 2110.5,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2254,
+        "total_kg": 1186.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1823,
+        "total_kg": 375.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1484,
+        "total_kg": 133.3,
+        "years": 4
+      }
+    },
+    "スケトウダラ": {
+      "5": {
+        "yen_per_kg": 310,
+        "total_kg": 122.3,
+        "years": 3
+      }
+    },
+    "スズキ": {
+      "1": {
+        "yen_per_kg": 565,
+        "total_kg": 61453.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 829,
+        "total_kg": 11342.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 691,
+        "total_kg": 31093.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 542,
+        "total_kg": 59817.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 593,
+        "total_kg": 48382.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 918,
+        "total_kg": 33203.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1134,
+        "total_kg": 33812.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1653,
+        "total_kg": 14206.2,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1423,
+        "total_kg": 8376.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 892,
+        "total_kg": 28375.3,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 760,
+        "total_kg": 31501.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 507,
+        "total_kg": 132670.1,
+        "years": 4
+      }
+    },
+    "スルメイカ": {
+      "1": {
+        "yen_per_kg": 910,
+        "total_kg": 321413.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 943,
+        "total_kg": 198501.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 773,
+        "total_kg": 475051.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 784,
+        "total_kg": 413588.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 986,
+        "total_kg": 368943.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 900,
+        "total_kg": 1418625.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 820,
+        "total_kg": 1410428.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1053,
+        "total_kg": 1252466.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1053,
+        "total_kg": 1118496.3,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1202,
+        "total_kg": 938616.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1484,
+        "total_kg": 532328.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1369,
+        "total_kg": 955866.7,
+        "years": 4
+      }
+    },
+    "ソウハチ": {
+      "1": {
+        "yen_per_kg": 419,
+        "total_kg": 25404.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 373,
+        "total_kg": 42338.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 297,
+        "total_kg": 69733.8,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 274,
+        "total_kg": 69962.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 285,
+        "total_kg": 43045.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 385,
+        "total_kg": 51453.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 530,
+        "total_kg": 2841.5,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 592,
+        "total_kg": 1832.9,
+        "years": 2
+      },
+      "9": {
+        "yen_per_kg": 415,
+        "total_kg": 10778.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 426,
+        "total_kg": 10085.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 404,
+        "total_kg": 5752.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 353,
+        "total_kg": 5908.4,
+        "years": 4
+      }
+    },
+    "ソデイカ": {
+      "1": {
+        "yen_per_kg": 838,
+        "total_kg": 378.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 706,
+        "total_kg": 171.2,
+        "years": 3
+      },
+      "10": {
+        "yen_per_kg": 900,
+        "total_kg": 232.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 956,
+        "total_kg": 939.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 954,
+        "total_kg": 1547.4,
+        "years": 4
+      }
+    },
+    "タコ類": {
+      "1": {
+        "yen_per_kg": 565,
+        "total_kg": 474.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 478,
+        "total_kg": 329.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 603,
+        "total_kg": 561.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 668,
+        "total_kg": 802.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1046,
+        "total_kg": 1479.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1007,
+        "total_kg": 2306.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 874,
+        "total_kg": 1189.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1061,
+        "total_kg": 1180.4,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 912,
+        "total_kg": 597.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 724,
+        "total_kg": 345.6,
+        "years": 4
+      }
+    },
+    "タチウオ": {
+      "1": {
+        "yen_per_kg": 405,
+        "total_kg": 246.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 430,
+        "total_kg": 138.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 411,
+        "total_kg": 559.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 468,
+        "total_kg": 371.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 547,
+        "total_kg": 906.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 885,
+        "total_kg": 14224.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 951,
+        "total_kg": 11065.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1204,
+        "total_kg": 2027.6,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 817,
+        "total_kg": 1927.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 799,
+        "total_kg": 1195.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 735,
+        "total_kg": 818.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 509,
+        "total_kg": 735.5,
+        "years": 4
+      }
+    },
+    "チカメキントキ": {
+      "1": {
+        "yen_per_kg": 1289,
+        "total_kg": 1136.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1209,
+        "total_kg": 404.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1359,
+        "total_kg": 956.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1340,
+        "total_kg": 860.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1242,
+        "total_kg": 742.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1394,
+        "total_kg": 1041.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1215,
+        "total_kg": 3904.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1534,
+        "total_kg": 3940.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1496,
+        "total_kg": 3193.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1407,
+        "total_kg": 2989.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1323,
+        "total_kg": 1473.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1591,
+        "total_kg": 364.7,
+        "years": 4
+      }
+    },
+    "チダイ": {
+      "1": {
+        "yen_per_kg": 569,
+        "total_kg": 2373.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 585,
+        "total_kg": 5784.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 421,
+        "total_kg": 25529.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 354,
+        "total_kg": 32153.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 339,
+        "total_kg": 32912.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 346,
+        "total_kg": 21329.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 376,
+        "total_kg": 10222.8,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 499,
+        "total_kg": 8153.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 422,
+        "total_kg": 27037.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 373,
+        "total_kg": 24369.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 473,
+        "total_kg": 3569.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 557,
+        "total_kg": 2063.2,
+        "years": 4
+      }
+    },
+    "トビウオ類": {
+      "5": {
+        "yen_per_kg": 301,
+        "total_kg": 18034.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 215,
+        "total_kg": 128387.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 234,
+        "total_kg": 182260.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 478,
+        "total_kg": 5759.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 456,
+        "total_kg": 156.8,
+        "years": 4
+      }
+    },
+    "トラフグ": {
+      "1": {
+        "yen_per_kg": 8676,
+        "total_kg": 281.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 6233,
+        "total_kg": 111.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 3977,
+        "total_kg": 463.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 4207,
+        "total_kg": 4365.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 2643,
+        "total_kg": 6065.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1712,
+        "total_kg": 539.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1911,
+        "total_kg": 166.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1346,
+        "total_kg": 113.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 4553,
+        "total_kg": 1834.4,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 11849,
+        "total_kg": 247.8,
+        "years": 4
+      }
+    },
+    "トリガイ": {
+      "4": {
+        "yen_per_kg": 13219,
+        "total_kg": 220.2,
+        "years": 2
+      },
+      "5": {
+        "yen_per_kg": 11219,
+        "total_kg": 1173.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 8936,
+        "total_kg": 1239.0,
+        "years": 4
+      }
+    },
+    "ナメラバチメ(キジハタ)": {
+      "1": {
+        "yen_per_kg": 1645,
+        "total_kg": 799.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 2136,
+        "total_kg": 470.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1624,
+        "total_kg": 1051.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1507,
+        "total_kg": 1551.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1626,
+        "total_kg": 5536.5,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1651,
+        "total_kg": 12424.5,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1673,
+        "total_kg": 18942.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1913,
+        "total_kg": 16247.2,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2085,
+        "total_kg": 14493.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1838,
+        "total_kg": 13028.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1943,
+        "total_kg": 9242.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2300,
+        "total_kg": 2362.3,
+        "years": 4
+      }
+    },
+    "ニギス": {
+      "1": {
+        "yen_per_kg": 463,
+        "total_kg": 138030.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 470,
+        "total_kg": 184313.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 406,
+        "total_kg": 338449.9,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 389,
+        "total_kg": 340324.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 350,
+        "total_kg": 452995.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 364,
+        "total_kg": 553119.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 685,
+        "total_kg": 2346.0,
+        "years": 2
+      },
+      "9": {
+        "yen_per_kg": 386,
+        "total_kg": 413237.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 344,
+        "total_kg": 398244.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 443,
+        "total_kg": 112271.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 604,
+        "total_kg": 74961.6,
+        "years": 4
+      }
+    },
+    "ノドグロ(アカムツ)": {
+      "1": {
+        "yen_per_kg": 4081,
+        "total_kg": 8562.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 3819,
+        "total_kg": 8177.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 3321,
+        "total_kg": 20892.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 3167,
+        "total_kg": 15791.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 3806,
+        "total_kg": 34058.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 4400,
+        "total_kg": 22890.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 6664,
+        "total_kg": 15307.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 6733,
+        "total_kg": 15277.3,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 3237,
+        "total_kg": 40181.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 3005,
+        "total_kg": 36647.4,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 6950,
+        "total_kg": 14290.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 8163,
+        "total_kg": 3736.3,
+        "years": 4
+      }
+    },
+    "ノリ": {
+      "1": {
+        "yen_per_kg": 2852,
+        "total_kg": 1127.0,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 8676,
+        "total_kg": 209.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1069,
+        "total_kg": 145.6,
+        "years": 3
+      },
+      "12": {
+        "yen_per_kg": 6227,
+        "total_kg": 488.1,
+        "years": 4
+      }
+    },
+    "ノロゲンゲ": {
+      "1": {
+        "yen_per_kg": 284,
+        "total_kg": 19384.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 327,
+        "total_kg": 19633.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 227,
+        "total_kg": 36036.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 308,
+        "total_kg": 17935.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 273,
+        "total_kg": 19239.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 188,
+        "total_kg": 31393.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 260,
+        "total_kg": 28665.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 243,
+        "total_kg": 41954.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 407,
+        "total_kg": 6413.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 351,
+        "total_kg": 14131.2,
+        "years": 4
+      }
+    },
+    "ハタハタ": {
+      "1": {
+        "yen_per_kg": 1017,
+        "total_kg": 1896.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 956,
+        "total_kg": 9960.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 667,
+        "total_kg": 56143.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 627,
+        "total_kg": 84362.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 578,
+        "total_kg": 151901.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 771,
+        "total_kg": 140588.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 816,
+        "total_kg": 1300.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1034,
+        "total_kg": 141.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1103,
+        "total_kg": 36545.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1298,
+        "total_kg": 2762.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1061,
+        "total_kg": 240.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1298,
+        "total_kg": 404.7,
+        "years": 4
+      }
+    },
+    "バイ類": {
+      "1": {
+        "yen_per_kg": 1122,
+        "total_kg": 984.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1028,
+        "total_kg": 966.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 946,
+        "total_kg": 1580.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 696,
+        "total_kg": 4797.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 522,
+        "total_kg": 22628.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 458,
+        "total_kg": 33392.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 434,
+        "total_kg": 35003.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 517,
+        "total_kg": 14999.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 602,
+        "total_kg": 11886.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 620,
+        "total_kg": 7900.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 859,
+        "total_kg": 3741.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1332,
+        "total_kg": 2079.1,
+        "years": 4
+      }
+    },
+    "ババガレイ": {
+      "1": {
+        "yen_per_kg": 392,
+        "total_kg": 1579.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 386,
+        "total_kg": 2092.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 383,
+        "total_kg": 5990.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 311,
+        "total_kg": 6285.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 285,
+        "total_kg": 8265.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 322,
+        "total_kg": 5308.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 382,
+        "total_kg": 225.7,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 411,
+        "total_kg": 114.7,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 577,
+        "total_kg": 2111.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 595,
+        "total_kg": 1192.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 503,
+        "total_kg": 205.6,
+        "years": 2
+      }
+    },
+    "ヒラマサ": {
+      "1": {
+        "yen_per_kg": 697,
+        "total_kg": 32202.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1204,
+        "total_kg": 4063.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1033,
+        "total_kg": 4814.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 857,
+        "total_kg": 21548.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 614,
+        "total_kg": 75815.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 766,
+        "total_kg": 38468.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 840,
+        "total_kg": 44304.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1062,
+        "total_kg": 36462.6,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1010,
+        "total_kg": 19383.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 764,
+        "total_kg": 19548.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 554,
+        "total_kg": 47359.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 571,
+        "total_kg": 57527.1,
+        "years": 4
+      }
+    },
+    "ヒラメ": {
+      "1": {
+        "yen_per_kg": 1697,
+        "total_kg": 9200.7,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1826,
+        "total_kg": 7017.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1679,
+        "total_kg": 24321.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1352,
+        "total_kg": 36574.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1092,
+        "total_kg": 36837.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1247,
+        "total_kg": 14412.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1484,
+        "total_kg": 7139.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1736,
+        "total_kg": 4937.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1917,
+        "total_kg": 5906.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1850,
+        "total_kg": 7627.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1788,
+        "total_kg": 7410.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2129,
+        "total_kg": 5536.9,
+        "years": 4
+      }
+    },
+    "ヒレグロ": {
+      "1": {
+        "yen_per_kg": 471,
+        "total_kg": 10526.5,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 398,
+        "total_kg": 15896.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 314,
+        "total_kg": 29303.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 325,
+        "total_kg": 30812.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 380,
+        "total_kg": 18938.6,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 450,
+        "total_kg": 18590.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 669,
+        "total_kg": 1380.5,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 634,
+        "total_kg": 561.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 563,
+        "total_kg": 11539.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 503,
+        "total_kg": 11952.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 495,
+        "total_kg": 12545.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 560,
+        "total_kg": 7000.0,
+        "years": 4
+      }
+    },
+    "フクラギ(ブリ)": {
+      "1": {
+        "yen_per_kg": 324,
+        "total_kg": 535794.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 414,
+        "total_kg": 214764.9,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 520,
+        "total_kg": 57954.0,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 256,
+        "total_kg": 93606.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 209,
+        "total_kg": 1016989.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 389,
+        "total_kg": 492361.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 527,
+        "total_kg": 296820.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 399,
+        "total_kg": 304296.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 287,
+        "total_kg": 522680.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 329,
+        "total_kg": 654582.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 348,
+        "total_kg": 192455.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 332,
+        "total_kg": 304330.3,
+        "years": 4
+      }
+    },
+    "ブリ": {
+      "1": {
+        "yen_per_kg": 1329,
+        "total_kg": 1060207.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1023,
+        "total_kg": 407155.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 518,
+        "total_kg": 765533.4,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 328,
+        "total_kg": 576051.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 278,
+        "total_kg": 975072.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 201,
+        "total_kg": 1521031.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 357,
+        "total_kg": 519392.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 373,
+        "total_kg": 325656.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 354,
+        "total_kg": 206056.2,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 278,
+        "total_kg": 569428.1,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1150,
+        "total_kg": 568916.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1576,
+        "total_kg": 1517380.3,
+        "years": 4
+      }
+    },
+    "ベニズワイ": {
+      "1": {
+        "yen_per_kg": 516,
+        "total_kg": 289618.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 480,
+        "total_kg": 251172.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 452,
+        "total_kg": 410984.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 466,
+        "total_kg": 459299.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 428,
+        "total_kg": 432269.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 406,
+        "total_kg": 473151.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 419,
+        "total_kg": 492820.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 385,
+        "total_kg": 259884.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 382,
+        "total_kg": 215581.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 464,
+        "total_kg": 447547.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 494,
+        "total_kg": 514367.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 514,
+        "total_kg": 407810.1,
+        "years": 4
+      }
+    },
+    "ホウボウ": {
+      "1": {
+        "yen_per_kg": 917,
+        "total_kg": 697.7,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1192,
+        "total_kg": 1130.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 787,
+        "total_kg": 10973.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 553,
+        "total_kg": 16340.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 652,
+        "total_kg": 7784.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 756,
+        "total_kg": 5598.2,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 948,
+        "total_kg": 1002.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1177,
+        "total_kg": 713.5,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1117,
+        "total_kg": 8460.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1025,
+        "total_kg": 5730.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1071,
+        "total_kg": 2289.4,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1230,
+        "total_kg": 1714.0,
+        "years": 4
+      }
+    },
+    "ホタルイカ": {
+      "1": {
+        "yen_per_kg": 582,
+        "total_kg": 380.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 454,
+        "total_kg": 3535.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 210,
+        "total_kg": 1168.0,
+        "years": 3
+      },
+      "4": {
+        "yen_per_kg": 47,
+        "total_kg": 9229.3,
+        "years": 4
+      }
+    },
+    "ホッケ": {
+      "1": {
+        "yen_per_kg": 163,
+        "total_kg": 4244.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 178,
+        "total_kg": 13935.7,
+        "years": 3
+      },
+      "3": {
+        "yen_per_kg": 125,
+        "total_kg": 32466.6,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 124,
+        "total_kg": 75005.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 115,
+        "total_kg": 183074.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 158,
+        "total_kg": 137958.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 392,
+        "total_kg": 6433.5,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 365,
+        "total_kg": 5914.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 168,
+        "total_kg": 63184.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 227,
+        "total_kg": 24701.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 182,
+        "total_kg": 14566.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 225,
+        "total_kg": 1354.0,
+        "years": 4
+      }
+    },
+    "ボタンエビ(トヤマエビ)": {
+      "1": {
+        "yen_per_kg": 3277,
+        "total_kg": 166.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 4648,
+        "total_kg": 272.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 4127,
+        "total_kg": 1220.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 5035,
+        "total_kg": 852.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 5303,
+        "total_kg": 341.7,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 5546,
+        "total_kg": 255.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 5243,
+        "total_kg": 260.0,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 6485,
+        "total_kg": 114.6,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 4400,
+        "total_kg": 2182.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 4762,
+        "total_kg": 3038.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 3968,
+        "total_kg": 658.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 5820,
+        "total_kg": 165.2,
+        "years": 4
+      }
+    },
+    "マアジ": {
+      "1": {
+        "yen_per_kg": 349,
+        "total_kg": 185316.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 322,
+        "total_kg": 106055.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 551,
+        "total_kg": 71844.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 517,
+        "total_kg": 172885.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 363,
+        "total_kg": 732812.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 441,
+        "total_kg": 1140224.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 480,
+        "total_kg": 765855.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 514,
+        "total_kg": 384927.2,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 316,
+        "total_kg": 618854.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 299,
+        "total_kg": 949390.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 386,
+        "total_kg": 366636.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 436,
+        "total_kg": 206089.7,
+        "years": 4
+      }
+    },
+    "マイワシ": {
+      "1": {
+        "yen_per_kg": 211,
+        "total_kg": 11660.5,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 51,
+        "total_kg": 16935443.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 47,
+        "total_kg": 21854817.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 70,
+        "total_kg": 8477206.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 68,
+        "total_kg": 2368776.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 47,
+        "total_kg": 1827378.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 60,
+        "total_kg": 1797064.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 83,
+        "total_kg": 110497.9,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 122,
+        "total_kg": 2865.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 106,
+        "total_kg": 16276.3,
+        "years": 3
+      },
+      "11": {
+        "yen_per_kg": 21,
+        "total_kg": 3517.3,
+        "years": 2
+      },
+      "12": {
+        "yen_per_kg": 109,
+        "total_kg": 1625.6,
+        "years": 3
+      }
+    },
+    "マガキ": {
+      "1": {
+        "yen_per_kg": 1929,
+        "total_kg": 2113.7,
+        "years": 3
+      },
+      "2": {
+        "yen_per_kg": 1827,
+        "total_kg": 3448.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1628,
+        "total_kg": 3510.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1789,
+        "total_kg": 2154.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 853,
+        "total_kg": 2595.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1008,
+        "total_kg": 411.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1046,
+        "total_kg": 121.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 737,
+        "total_kg": 226.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 2293,
+        "total_kg": 624.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2257,
+        "total_kg": 3301.2,
+        "years": 4
+      }
+    },
+    "マガレイ": {
+      "1": {
+        "yen_per_kg": 837,
+        "total_kg": 6498.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 795,
+        "total_kg": 4432.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 707,
+        "total_kg": 10535.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 677,
+        "total_kg": 8149.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 579,
+        "total_kg": 25761.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 651,
+        "total_kg": 24464.6,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 782,
+        "total_kg": 19510.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 722,
+        "total_kg": 16558.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 831,
+        "total_kg": 2336.7,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1006,
+        "total_kg": 1651.4,
+        "years": 4
+      }
+    },
+    "マコガレイ": {
+      "1": {
+        "yen_per_kg": 545,
+        "total_kg": 2122.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 466,
+        "total_kg": 4071.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 311,
+        "total_kg": 6660.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 338,
+        "total_kg": 9849.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 296,
+        "total_kg": 14697.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 517,
+        "total_kg": 11389.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 425,
+        "total_kg": 136.0,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 764,
+        "total_kg": 6076.1,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1111,
+        "total_kg": 1305.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 546,
+        "total_kg": 3205.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 617,
+        "total_kg": 919.4,
+        "years": 4
+      }
+    },
+    "マサバ": {
+      "1": {
+        "yen_per_kg": 160,
+        "total_kg": 677478.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 154,
+        "total_kg": 1235093.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 126,
+        "total_kg": 1933565.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 119,
+        "total_kg": 2157017.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 110,
+        "total_kg": 3031094.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 91,
+        "total_kg": 6733575.0,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 80,
+        "total_kg": 5711007.4,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 86,
+        "total_kg": 2749451.2,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 83,
+        "total_kg": 3235321.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 96,
+        "total_kg": 2029421.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 132,
+        "total_kg": 1185517.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 218,
+        "total_kg": 392722.0,
+        "years": 4
+      }
+    },
+    "マダイ": {
+      "1": {
+        "yen_per_kg": 774,
+        "total_kg": 39218.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 985,
+        "total_kg": 25062.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 895,
+        "total_kg": 56054.7,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 629,
+        "total_kg": 186475.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 435,
+        "total_kg": 277577.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 629,
+        "total_kg": 103745.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 594,
+        "total_kg": 124235.9,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 851,
+        "total_kg": 75049.6,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 954,
+        "total_kg": 49508.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 932,
+        "total_kg": 56792.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 857,
+        "total_kg": 44002.4,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 794,
+        "total_kg": 44632.7,
+        "years": 4
+      }
+    },
+    "マダコ": {
+      "1": {
+        "yen_per_kg": 1306,
+        "total_kg": 20398.5,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1412,
+        "total_kg": 12066.0,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1756,
+        "total_kg": 11162.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1764,
+        "total_kg": 15097.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1295,
+        "total_kg": 35370.3,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1163,
+        "total_kg": 75880.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1045,
+        "total_kg": 99532.6,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1123,
+        "total_kg": 35697.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1243,
+        "total_kg": 6800.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1286,
+        "total_kg": 7460.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1410,
+        "total_kg": 14464.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1509,
+        "total_kg": 23078.2,
+        "years": 4
+      }
+    },
+    "マダラ": {
+      "1": {
+        "yen_per_kg": 321,
+        "total_kg": 193701.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 265,
+        "total_kg": 247505.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 280,
+        "total_kg": 120163.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 208,
+        "total_kg": 106405.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 227,
+        "total_kg": 75700.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 321,
+        "total_kg": 44933.3,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 406,
+        "total_kg": 1010.2,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 617,
+        "total_kg": 730.8,
+        "years": 3
+      },
+      "9": {
+        "yen_per_kg": 425,
+        "total_kg": 10364.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 543,
+        "total_kg": 7648.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 465,
+        "total_kg": 145099.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 473,
+        "total_kg": 65284.3,
+        "years": 4
+      }
+    },
+    "マトウダイ": {
+      "1": {
+        "yen_per_kg": 974,
+        "total_kg": 2759.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1007,
+        "total_kg": 2442.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 692,
+        "total_kg": 5220.9,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 685,
+        "total_kg": 2837.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 669,
+        "total_kg": 2409.4,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 978,
+        "total_kg": 2980.9,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 862,
+        "total_kg": 1925.6,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1049,
+        "total_kg": 1376.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1055,
+        "total_kg": 4727.0,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1051,
+        "total_kg": 4416.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1076,
+        "total_kg": 1518.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1215,
+        "total_kg": 849.2,
+        "years": 4
+      }
+    },
+    "マナマコ": {
+      "1": {
+        "yen_per_kg": 840,
+        "total_kg": 22423.5,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 838,
+        "total_kg": 38852.8,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 790,
+        "total_kg": 94471.7,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 715,
+        "total_kg": 60292.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 993,
+        "total_kg": 465.9,
+        "years": 2
+      },
+      "11": {
+        "yen_per_kg": 2916,
+        "total_kg": 328.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1169,
+        "total_kg": 6277.7,
+        "years": 4
+      }
+    },
+    "マナマコ科": {
+      "2": {
+        "yen_per_kg": 1401,
+        "total_kg": 132.1,
+        "years": 2
+      }
+    },
+    "マルソウダ": {
+      "1": {
+        "yen_per_kg": 92,
+        "total_kg": 111833.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 57,
+        "total_kg": 7388.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 71,
+        "total_kg": 10281.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 73,
+        "total_kg": 81874.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 176,
+        "total_kg": 16498.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 198,
+        "total_kg": 28534.8,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 90,
+        "total_kg": 138821.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 106,
+        "total_kg": 239763.8,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 113,
+        "total_kg": 271304.3,
+        "years": 4
+      }
+    },
+    "ミズダコ": {
+      "1": {
+        "yen_per_kg": 726,
+        "total_kg": 12816.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 701,
+        "total_kg": 14100.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 734,
+        "total_kg": 25013.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 756,
+        "total_kg": 31004.7,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 717,
+        "total_kg": 35380.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 744,
+        "total_kg": 35938.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 923,
+        "total_kg": 2991.5,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1060,
+        "total_kg": 1464.1,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 677,
+        "total_kg": 14384.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 744,
+        "total_kg": 13674.0,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 678,
+        "total_kg": 4714.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 761,
+        "total_kg": 6459.5,
+        "years": 4
+      }
+    },
+    "ムシガレイ": {
+      "1": {
+        "yen_per_kg": 575,
+        "total_kg": 2440.2,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 517,
+        "total_kg": 4376.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 413,
+        "total_kg": 15319.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 360,
+        "total_kg": 15634.1,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 360,
+        "total_kg": 13410.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 503,
+        "total_kg": 12218.6,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 633,
+        "total_kg": 3830.3,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 711,
+        "total_kg": 2363.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 609,
+        "total_kg": 28572.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 544,
+        "total_kg": 27919.7,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 602,
+        "total_kg": 2967.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 736,
+        "total_kg": 1752.5,
+        "years": 4
+      }
+    },
+    "メジ(クロマグロ)": {
+      "1": {
+        "yen_per_kg": 1824,
+        "total_kg": 32400.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1449,
+        "total_kg": 49364.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1502,
+        "total_kg": 70042.7,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1498,
+        "total_kg": 96181.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1132,
+        "total_kg": 58752.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1237,
+        "total_kg": 47600.7,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1444,
+        "total_kg": 2687.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1734,
+        "total_kg": 864.6,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 864,
+        "total_kg": 2023.7,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1081,
+        "total_kg": 2198.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1480,
+        "total_kg": 2232.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1995,
+        "total_kg": 9030.8,
+        "years": 4
+      }
+    },
+    "メジナ": {
+      "1": {
+        "yen_per_kg": 341,
+        "total_kg": 9738.0,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 529,
+        "total_kg": 1558.3,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 419,
+        "total_kg": 1595.5,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 260,
+        "total_kg": 3858.2,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 140,
+        "total_kg": 15602.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 211,
+        "total_kg": 17256.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 299,
+        "total_kg": 16713.0,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 396,
+        "total_kg": 7124.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 479,
+        "total_kg": 3330.9,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 351,
+        "total_kg": 12892.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 327,
+        "total_kg": 59016.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 257,
+        "total_kg": 79463.6,
+        "years": 4
+      }
+    },
+    "メダイ": {
+      "1": {
+        "yen_per_kg": 1762,
+        "total_kg": 1714.9,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1714,
+        "total_kg": 1284.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1401,
+        "total_kg": 2379.4,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1315,
+        "total_kg": 1029.3,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 874,
+        "total_kg": 547.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 838,
+        "total_kg": 154.9,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 874,
+        "total_kg": 979.1,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1844,
+        "total_kg": 408.4,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1743,
+        "total_kg": 546.3,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1611,
+        "total_kg": 949.2,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1538,
+        "total_kg": 584.3,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2117,
+        "total_kg": 629.4,
+        "years": 4
+      }
+    },
+    "メバル": {
+      "1": {
+        "yen_per_kg": 1101,
+        "total_kg": 2004.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1119,
+        "total_kg": 4647.6,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 788,
+        "total_kg": 12457.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 778,
+        "total_kg": 11606.9,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 788,
+        "total_kg": 8619.9,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 967,
+        "total_kg": 4240.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1134,
+        "total_kg": 3264.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1573,
+        "total_kg": 1391.5,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1310,
+        "total_kg": 1161.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1272,
+        "total_kg": 1240.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1780,
+        "total_kg": 709.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1738,
+        "total_kg": 777.6,
+        "years": 4
+      }
+    },
+    "ヤナギバチメ(ウスメバル)": {
+      "1": {
+        "yen_per_kg": 1231,
+        "total_kg": 6342.8,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1216,
+        "total_kg": 10998.2,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1034,
+        "total_kg": 52311.2,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 899,
+        "total_kg": 126753.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 831,
+        "total_kg": 103534.1,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 900,
+        "total_kg": 60527.4,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1035,
+        "total_kg": 42239.7,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1340,
+        "total_kg": 21265.8,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1302,
+        "total_kg": 23408.3,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1151,
+        "total_kg": 40745.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1204,
+        "total_kg": 27766.0,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1604,
+        "total_kg": 2121.9,
+        "years": 4
+      }
+    },
+    "ヤナギムシガレイ": {
+      "1": {
+        "yen_per_kg": 1163,
+        "total_kg": 1633.6,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1217,
+        "total_kg": 1543.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1040,
+        "total_kg": 3441.4,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 923,
+        "total_kg": 2975.4,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1059,
+        "total_kg": 3103.2,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1191,
+        "total_kg": 3264.0,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 1180,
+        "total_kg": 11950.4,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1133,
+        "total_kg": 10028.8,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1015,
+        "total_kg": 1414.2,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1189,
+        "total_kg": 452.3,
+        "years": 4
+      }
+    },
+    "ヤリイカ": {
+      "1": {
+        "yen_per_kg": 1252,
+        "total_kg": 14135.4,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1373,
+        "total_kg": 12952.7,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1355,
+        "total_kg": 22779.3,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1348,
+        "total_kg": 8983.8,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1260,
+        "total_kg": 1320.8,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1406,
+        "total_kg": 338.2,
+        "years": 2
+      },
+      "8": {
+        "yen_per_kg": 1430,
+        "total_kg": 14460.0,
+        "years": 2
+      },
+      "9": {
+        "yen_per_kg": 1418,
+        "total_kg": 42014.6,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 1184,
+        "total_kg": 51253.9,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1039,
+        "total_kg": 4292.9,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1271,
+        "total_kg": 4103.3,
+        "years": 4
+      }
+    },
+    "ワカメ": {
+      "1": {
+        "yen_per_kg": 475,
+        "total_kg": 197.6,
+        "years": 2
+      },
+      "2": {
+        "yen_per_kg": 358,
+        "total_kg": 3070.1,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 210,
+        "total_kg": 17314.9,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 449,
+        "total_kg": 22266.5,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 839,
+        "total_kg": 9971.0,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 928,
+        "total_kg": 3890.0,
+        "years": 3
+      },
+      "8": {
+        "yen_per_kg": 965,
+        "total_kg": 450.0,
+        "years": 2
+      },
+      "9": {
+        "yen_per_kg": 965,
+        "total_kg": 570.0,
+        "years": 2
+      },
+      "10": {
+        "yen_per_kg": 965,
+        "total_kg": 5345.3,
+        "years": 2
+      }
+    },
+    "ワカメ(乾)": {
+      "4": {
+        "yen_per_kg": 7903,
+        "total_kg": 586.0,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 6793,
+        "total_kg": 310.9,
+        "years": 4
+      }
+    },
+    "加能ガニ(ズワイガニ雄)": {
+      "1": {
+        "yen_per_kg": 4570,
+        "total_kg": 107083.1,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 4763,
+        "total_kg": 97410.4,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 3303,
+        "total_kg": 73636.6,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 5265,
+        "total_kg": 354896.6,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 7301,
+        "total_kg": 193225.9,
+        "years": 4
+      }
+    },
+    "貝類": {
+      "1": {
+        "yen_per_kg": 1129,
+        "total_kg": 3423.3,
+        "years": 4
+      },
+      "2": {
+        "yen_per_kg": 1149,
+        "total_kg": 2751.5,
+        "years": 4
+      },
+      "3": {
+        "yen_per_kg": 1293,
+        "total_kg": 2259.1,
+        "years": 4
+      },
+      "4": {
+        "yen_per_kg": 1046,
+        "total_kg": 4461.6,
+        "years": 4
+      },
+      "5": {
+        "yen_per_kg": 1385,
+        "total_kg": 3254.8,
+        "years": 4
+      },
+      "6": {
+        "yen_per_kg": 1496,
+        "total_kg": 2617.1,
+        "years": 4
+      },
+      "7": {
+        "yen_per_kg": 1571,
+        "total_kg": 2850.2,
+        "years": 4
+      },
+      "8": {
+        "yen_per_kg": 1784,
+        "total_kg": 1986.7,
+        "years": 4
+      },
+      "9": {
+        "yen_per_kg": 2453,
+        "total_kg": 1118.5,
+        "years": 4
+      },
+      "10": {
+        "yen_per_kg": 2599,
+        "total_kg": 1938.5,
+        "years": 4
+      },
+      "11": {
+        "yen_per_kg": 1104,
+        "total_kg": 2694.5,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 1412,
+        "total_kg": 2850.8,
+        "years": 4
+      }
+    },
+    "香箱ガニ(ズワイガニ雌)": {
+      "11": {
+        "yen_per_kg": 2323,
+        "total_kg": 504775.1,
+        "years": 4
+      },
+      "12": {
+        "yen_per_kg": 2205,
+        "total_kg": 212906.6,
+        "years": 4
+      }
+    }
+  }
+}
