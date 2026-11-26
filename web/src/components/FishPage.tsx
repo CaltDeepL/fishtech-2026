@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AskPanel } from "@/components/AskPanel";
 import { Button } from "@/components/ui/button";
 import type { FishInfo } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
@@ -159,6 +160,7 @@ export function FishPage({ lotId }: Props) {
           </p>
         )}
       </div>
+      <AskPanel audience="consumer" lotId={lot.id} />
     </Shell>
   );
 }

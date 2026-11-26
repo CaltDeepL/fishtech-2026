@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { LOTS_LIMIT, currentPrice, type FishInfo, type Lot } from "./auction";
-import type { LotInsert } from "./lot";
+import { LOTS_LIMIT, currentPrice, type FishInfo, type Lot } from "./auction.ts";
+import type { LotInsert } from "./lot.ts";
 
 export type SaveResult = { error?: string };
 export type FetchResult = { lots: Lot[]; error?: string };
@@ -59,6 +59,35 @@ export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
     return { lots };
   } catch (e) {
     console.error("lots の取得で通信に失敗", e);
+    return {
+      lots: [],
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+export type FetchFishListResult = { lots: FishInfo[]; error?: string };
+
+// 購入者向けの対話（#32）の消費者版が使う、魚の情報だけの一覧。値段・購入者・購入の状態の列は選ばない
+export async function fetchFishList(
+  client: SupabaseClient,
+): Promise<FetchFishListResult> {
+  try {
+    const { data, error } = await client
+      .from("lots")
+      .select(FISH_COLUMNS)
+      .order("created_at", { ascending: false })
+      .limit(LOTS_LIMIT);
+    if (error) {
+      console.error("lots の一覧（魚の情報だけ）の取得に失敗", error);
+      return {
+        lots: [],
+        error: "一覧を読み込めませんでした。もう一度試してください",
+      };
+    }
+    return { lots: (data ?? []) as FishInfo[] };
+  } catch (e) {
+    console.error("lots の一覧（魚の情報だけ）の取得で通信に失敗", e);
     return {
       lots: [],
       error: "通信に失敗しました。電波の良い所でもう一度試してください",

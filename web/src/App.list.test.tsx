@@ -16,9 +16,11 @@ vi.mock("@/lib/lots", () => ({
   buyLot: vi.fn(),
 }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
+vi.mock("@/lib/ask", () => ({ requestAnswer: vi.fn() }));
 
 import App from "./App";
 import { fetchLots, insertLot } from "@/lib/lots";
+import { requestAnswer } from "@/lib/ask";
 import { subscribeLotChanges } from "@/lib/realtime";
 
 const running: Lot = {
@@ -181,4 +183,23 @@ test("出品画面で魚種を入れると需給ボードが出て、ほかの�
   );
   expect(within(board).getByText(/出品中 2 件/)).toBeTruthy();
   expect(within(board).getByText(/合計 4 kg/)).toBeTruthy();
+});
+
+test("業者版に質問欄があり、送ると audience: buyer で聞いて、答えが出る（#32）", async () => {
+  vi.mocked(requestAnswer).mockResolvedValue({
+    ok: true,
+    text: "ノドグロは石川県です。",
+    source: "gemini",
+  });
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("魚について質問する"), {
+    target: { value: "ノドグロの産地は？" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "聞く" }));
+  expect(await screen.findByText("ノドグロは石川県です。")).toBeTruthy();
+  expect(requestAnswer).toHaveBeenCalledWith({
+    audience: "buyer",
+    question: "ノドグロの産地は？",
+    lotId: null,
+  });
 });
