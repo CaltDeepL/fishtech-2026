@@ -98,3 +98,20 @@ test("今日売れた分の件数と量を数える。前日に出して今日�
   expect(s.soldKg).toBe(3.5);
   expect(s.listed).toBe(3); // a・c・d は今日の出品。b は前日の出品なので数えない
 });
+
+test("日本時間 0:00:00.000 ちょうどの出品・売れた分は今日に入る", () => {
+  const edge = JST_MIDNIGHT.toISOString();
+  const s = summarizeToday(
+    [
+      lot({
+        created_at: edge,
+        sold_at: edge,
+        buyer: "A",
+        sold_price: 4000,
+        wants_count: 2,
+      }),
+    ],
+    NOW,
+  );
+  expect(s).toEqual({ listed: 1, soldCount: 1, soldKg: 2, wants: 2 });
+});

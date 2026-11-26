@@ -32,8 +32,8 @@ export function TodaySummary({ lots, now }: Props) {
         ))}
       </dl>
       <p className="text-xs text-muted-foreground">
-        今日は日本時間の 0 時から。「食べたい」は今日出品した分（直近 50
-        件の範囲）
+        今日は日本時間の 0 時から。「食べたい」は今日出品した分。数字は直近 50
+        件の範囲
       </p>
     </section>
   );

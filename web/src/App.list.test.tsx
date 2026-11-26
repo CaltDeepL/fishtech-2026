@@ -178,7 +178,9 @@ test("出品画面で魚種を入れると需給ボードが出て、ほかの�
     ],
   });
   emitChange();
-  await waitFor(() => expect(within(board).getByText("4 件")).toBeTruthy());
+  await waitFor(() =>
+    expect(within(board).getByText("4 件")).toBeTruthy(),
+  );
   expect(within(board).getByText(/出品中 2 件/)).toBeTruthy();
   expect(within(board).getByText(/合計 4 kg/)).toBeTruthy();
 });
