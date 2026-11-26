@@ -203,3 +203,22 @@ test("業者版に質問欄があり、送ると audience: buyer で聞いて、
     lotId: null,
   });
 });
+
+test("ほかの端末の変更で一覧が取り直されると、今日の成果の数字も変わる", async () => {
+  render(<App />);
+  const region = await screen.findByRole("region", { name: "今日の成果" });
+  await waitFor(() =>
+    expect(within(region).getByText("1 件", { selector: "dd" })).toBeTruthy(),
+  ); // 出品 1 件
+  vi.mocked(fetchLots).mockResolvedValue({
+    lots: [
+      { ...running, wants_count: 7 },
+      { ...running, id: "b", wants_count: 0 },
+    ],
+  });
+  emitChange();
+  await waitFor(() =>
+    expect(within(region).getByText("2 件", { selector: "dd" })).toBeTruthy(),
+  );
+  expect(within(region).getByText("7", { selector: "dd" })).toBeTruthy();
+});

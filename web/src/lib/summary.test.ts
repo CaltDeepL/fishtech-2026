@@ -1,0 +1,117 @@
+import { expect, test } from "vitest";
+import type { Lot } from "./auction";
+import { startOfTodayJst, summarizeToday } from "./summary";
+
+// 日本時間 2026-11-26 15:00 = UTC 06:00
+const NOW = new Date("2026-11-26T06:00:00.000Z");
+const JST_MIDNIGHT = new Date("2026-11-25T15:00:00.000Z"); // 日本時間 11/26 0:00
+
+function lot(overrides: Partial<Lot>): Lot {
+  return {
+    id: "x",
+    seller: "山田水産",
+    species: "ノドグロ",
+    amount_kg: 2,
+    method: "神経締め",
+    origin: "石川県",
+    landed_at: NOW.toISOString(),
+    start_price: 5000,
+    floor_price: 3000,
+    starts_at: NOW.toISOString(),
+    duration_sec: 900,
+    decline_sec: 600,
+    description: null,
+    buyer: null,
+    sold_price: null,
+    sold_at: null,
+    created_at: NOW.toISOString(),
+    wants_count: 0,
+    ...overrides,
+  };
+}
+
+test("今日の始まりは日本時間の 0 時（端末のタイムゾーンに依存しない）", () => {
+  expect(startOfTodayJst(NOW)).toEqual(JST_MIDNIGHT);
+});
+
+test("日本時間 0:00 ちょうどは今日、その 1 ミリ秒前は前日", () => {
+  const justAfter = new Date(JST_MIDNIGHT.getTime());
+  const justBefore = new Date(JST_MIDNIGHT.getTime() - 1);
+  expect(startOfTodayJst(justAfter)).toEqual(JST_MIDNIGHT);
+  expect(startOfTodayJst(justBefore).getTime()).toBe(
+    JST_MIDNIGHT.getTime() - 24 * 3600 * 1000,
+  );
+});
+
+test("ロットが無ければ、すべて 0", () => {
+  expect(summarizeToday([], NOW)).toEqual({
+    listed: 0,
+    soldCount: 0,
+    soldKg: 0,
+    wants: 0,
+  });
+});
+
+test("今日出品した分の出品数と「食べたい」を数える。前日に出した分は数えない", () => {
+  const lots = [
+    lot({ id: "a", wants_count: 3 }),
+    lot({ id: "b", wants_count: 2 }),
+    lot({
+      id: "old",
+      created_at: new Date(JST_MIDNIGHT.getTime() - 1).toISOString(),
+      wants_count: 10,
+    }),
+  ];
+  const s = summarizeToday(lots, NOW);
+  expect(s.listed).toBe(2);
+  expect(s.wants).toBe(5);
+});
+
+test("今日売れた分の件数と量を数える。前日に出して今日売れたものも入り、前日に売れたものは入らない", () => {
+  const lots = [
+    lot({
+      id: "a",
+      amount_kg: 2.5,
+      sold_at: NOW.toISOString(),
+      buyer: "A",
+      sold_price: 4000,
+    }),
+    lot({
+      id: "b",
+      amount_kg: 1,
+      created_at: new Date(JST_MIDNIGHT.getTime() - 3600_000).toISOString(),
+      sold_at: NOW.toISOString(),
+      buyer: "B",
+      sold_price: 3500,
+    }),
+    lot({
+      id: "c",
+      amount_kg: 9,
+      sold_at: new Date(JST_MIDNIGHT.getTime() - 1).toISOString(),
+      buyer: "C",
+      sold_price: 3000,
+    }),
+    lot({ id: "d", amount_kg: 4 }), // 売れていない
+  ];
+  const s = summarizeToday(lots, NOW);
+  expect(s.soldCount).toBe(2);
+  expect(s.soldKg).toBe(3.5);
+  expect(s.listed).toBe(3); // a・c・d は今日の出品。b は前日の出品なので数えない
+});
+
+test("日本時間 0:00:00.000 ちょうどの出品・売れた分は今日に入る", () => {
+  const edge = JST_MIDNIGHT.toISOString();
+  const s = summarizeToday(
+    [
+      lot({
+        created_at: edge,
+        sold_at: edge,
+        buyer: "A",
+        sold_price: 4000,
+        wants_count: 2,
+      }),
+    ],
+    NOW,
+  );
+  expect(s).toEqual({ listed: 1, soldCount: 1, soldKg: 2, wants: 2 });
+});
