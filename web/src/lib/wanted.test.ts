@@ -13,6 +13,7 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   photo_url: null,
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_at: null,
   ...o,
 });
@@ -30,6 +31,7 @@ test("売れたら「地域の屋号に届きます」", () => {
       fish({
         buyer: "銀座の寿司店",
         buyer_region: "関東",
+        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       }),
     ),
@@ -46,4 +48,32 @@ test("売れたが地域が無い（0009 より前の購入）ときは、屋号
 
 test("sold_at が無ければ、buyer が入っていても売れた扱いにしない", () => {
   expect(deliveryNote(fish({ buyer: "銀座の寿司店" })).sold).toBe(false);
+});
+
+test("消費者が買った魚は、名前を出さず、地域だけ出す（#49）", () => {
+  const note = deliveryNote(
+    fish({
+      buyer: "はなこ",
+      buyer_kind: "consumer",
+      buyer_region: "九州",
+      sold_at: "2026-11-27T09:00:00+09:00",
+    }),
+  );
+  expect(note).toEqual({
+    sold: true,
+    text: "売れました（九州の個人の方に届きます）",
+  });
+  expect(note.text).not.toContain("はなこ");
+});
+
+test("消費者が買ったが地域が無いときは、「売れました」だけ", () => {
+  expect(
+    deliveryNote(
+      fish({
+        buyer: "はなこ",
+        buyer_kind: "consumer",
+        sold_at: "2026-11-27T09:00:00+09:00",
+      }),
+    ),
+  ).toEqual({ sold: true, text: "売れました" });
 });

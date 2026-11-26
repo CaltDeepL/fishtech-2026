@@ -25,6 +25,7 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   photo_url: null,
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_at: null,
   ...o,
 });
@@ -77,6 +78,7 @@ test("売れた魚には「地域の屋号に届きます」が出る", async ()
       fish({
         buyer: "銀座の寿司店",
         buyer_region: "関東",
+        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       }),
     ],
@@ -95,6 +97,7 @@ test("変更の合図が来ると取り直し、売れたら表示が変わる�
         fish({
           buyer: "銀座の寿司店",
           buyer_region: "関東",
+          buyer_kind: "business",
           sold_at: "2026-11-27T09:00:00+09:00",
         }),
       ],

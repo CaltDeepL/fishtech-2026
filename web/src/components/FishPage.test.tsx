@@ -9,12 +9,19 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} })); // 接続先がある状態
-vi.mock("@/lib/lots", () => ({ fetchLot: vi.fn(), addWant: vi.fn() }));
+vi.mock("@/lib/lots", () => ({
+  fetchLot: vi.fn(),
+  addWant: vi.fn(),
+  buyLotAsConsumer: vi.fn(),
+}));
 vi.mock("@/lib/ask", () => ({ requestAnswer: vi.fn() }));
+vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 
 import { FishPage } from "./FishPage";
 import { requestAnswer } from "@/lib/ask";
-import { addWant, fetchLot } from "@/lib/lots";
+import { addWant, buyLotAsConsumer, fetchLot } from "@/lib/lots";
+import { shippingFee } from "@/lib/shipping";
+import { useNow } from "@/lib/useNow";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -34,6 +41,7 @@ const lot: Lot = {
   description: "脂がのったノドグロです。",
   buyer: null,
   buyer_region: null,
+  buyer_kind: "business",
   sold_price: null,
   sold_at: null,
   created_at: new Date().toISOString(),
@@ -50,8 +58,14 @@ const sold: Lot = {
   sold_at: new Date(2026, 10, 15, 6, 5).toISOString(),
 };
 
+// lot の終了（開始 + 900 秒）からの経過で、画面の時計を決める。窓（売れ残りを買える 30 分）は終了から 1800 秒
+const END_MS = new Date(lot.starts_at).getTime() + lot.duration_sec * 1000;
+const nowAt = (msAfterEnd: number) => new Date(END_MS + msAfterEnd);
+const WINDOW_MS = 30 * 60 * 1000;
+
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(useNow).mockReturnValue(nowAt(2 * WINDOW_MS)); // 窓が閉じたあと
   vi.mocked(fetchLot).mockResolvedValue({ lot });
 });
 afterEach(() => {
@@ -231,4 +245,188 @@ test("写真があれば魚のページに出し、無ければ何も出さな�
   await screen.findByRole("heading", { name: "ノドグロ" });
   expect(screen.queryByRole("img", { name: "ノドグロ" })).toBeNull();
   vi.unstubAllEnvs();
+});
+
+const buyButton = () => screen.getByRole("button", { name: "ノドグロを買う" });
+
+test("競り中と待機中は、値段も「買う」も名前欄も出さない（#49）", async () => {
+  for (const msAfterEnd of [-1, -(lot.duration_sec * 1000) - 1]) {
+    vi.mocked(useNow).mockReturnValue(nowAt(msAfterEnd)); // 終了の 1 ミリ秒前／開始前
+    const { unmount } = render(<FishPage lotId={ID} />);
+    await screen.findByRole("heading", { name: "ノドグロ" });
+    expect(document.body.textContent).not.toContain("¥");
+    expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+    expect(screen.queryByLabelText(/名前/)).toBeNull();
+    unmount();
+  }
+});
+
+test("売れ残って終了したあとの 30 分は、下限価格・残り時間・名前欄・「買う」が出る（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0)); // 終了ちょうど
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText("¥3,000")).toBeTruthy();
+  expect(screen.getByText(/あと 30:00/)).toBeTruthy();
+  expect(screen.getByText("送料込み（出品者負担）")).toBeTruthy();
+  expect(screen.getByLabelText(/名前/)).toBeTruthy();
+  expect(buyButton()).toBeTruthy();
+  expect(document.body.textContent).not.toContain("¥5,000"); // 開始価格は出さない
+});
+
+test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ちょうどで「買う」は消える（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(WINDOW_MS - 1));
+  const { unmount } = render(<FishPage lotId={ID} />);
+  expect(await screen.findByText(/あと 00:01/)).toBeTruthy();
+  expect(buyButton()).toBeTruthy();
+  unmount();
+
+  vi.mocked(useNow).mockReturnValue(nowAt(WINDOW_MS));
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText("この魚の受付は終わりました")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
+test("すでに売れた魚は、窓の中でも「売れました」で、買えない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...lot, sold_at: new Date(END_MS - 1000).toISOString() },
+  });
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText("この魚は売れました")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
+test("名前を入れずに買おうとすると、エラーを出して送らない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  fireEvent.click(buyButton());
+  expect(await screen.findByText(/を入力してください/)).toBeTruthy();
+  expect(buyLotAsConsumer).not.toHaveBeenCalled();
+});
+
+test("名前を入れて買うと、下限価格で購入し、名前を端末に覚えて、結果だけを出す（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(buyLotAsConsumer).mockResolvedValue({
+    status: "bought",
+    price: 3000,
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  fireEvent.change(screen.getByLabelText(/名前/), {
+    target: { value: "  はなこ  " },
+  });
+  fireEvent.click(buyButton());
+  expect(
+    await screen.findByText("ノドグロを ¥3,000 で購入しました"),
+  ).toBeTruthy();
+  expect(buyLotAsConsumer).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: ID, floor_price: 3000 }),
+    "はなこ",
+    expect.any(Date),
+    "関東",
+  );
+  expect(localStorage.getItem("fishtech:consumer-name")).toBe("はなこ");
+  expect(screen.queryByRole("button", { name: /買う/ })).toBeNull(); // 買えたあとは出さない
+});
+
+test("端末に覚えた名前と地域が、次に開いたとき入っている", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:consumer-name", "はなこ");
+  localStorage.setItem("fishtech:region", "九州");
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  expect((screen.getByLabelText(/名前/) as HTMLInputElement).value).toBe(
+    "はなこ",
+  );
+  expect(
+    (screen.getByLabelText(/届け先の地域/) as HTMLSelectElement).value,
+  ).toBe("九州");
+});
+
+test("購入者負担の魚は、地域ごとの送料の目安と合計を出し、地域を変えると記録して購入にも渡す（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...lot, shipping_payer: "buyer" },
+  });
+  vi.mocked(buyLotAsConsumer).mockResolvedValue({
+    status: "bought",
+    price: 3000,
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  const kanto = shippingFee(lot.amount_kg, "関東") as number;
+  const kyushu = shippingFee(lot.amount_kg, "九州") as number;
+  expect(
+    screen.getByText(`合計 ¥${(3000 + kanto).toLocaleString("ja-JP")}`),
+  ).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText(/届け先の地域/), {
+    target: { value: "九州" },
+  });
+  expect(localStorage.getItem("fishtech:region")).toBe("九州");
+  expect(
+    screen.getByText(`合計 ¥${(3000 + kyushu).toLocaleString("ja-JP")}`),
+  ).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText(/名前/), {
+    target: { value: "はなこ" },
+  });
+  fireEvent.click(buyButton());
+  expect(
+    await screen.findByText(
+      `ノドグロを ¥3,000 で購入しました（別に送料 ¥${kyushu.toLocaleString("ja-JP")} の目安）`,
+    ),
+  ).toBeTruthy();
+  expect(buyLotAsConsumer).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.anything(),
+    "はなこ",
+    expect.any(Date),
+    "九州",
+  );
+});
+
+test("先に売れていたら「売り切れ」を出し、魚を取り直して「売れました」に変わる", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(buyLotAsConsumer).mockResolvedValue({ status: "sold_out" });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  fireEvent.change(screen.getByLabelText(/名前/), {
+    target: { value: "はなこ" },
+  });
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...lot, sold_at: new Date(END_MS).toISOString() },
+  });
+  fireEvent.click(buyButton());
+  expect(await screen.findByText("この魚は売れました")).toBeTruthy();
+  expect(screen.getByText("ノドグロは売り切れです")).toBeTruthy();
+  expect(fetchLot).toHaveBeenCalledTimes(2);
+});
+
+test("受付時間外・エラーは文言を出し、買えていなければ押し直せる。重ねて押しても 1 回だけ送る", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  let finish: (r: { status: "closed" }) => void = () => {};
+  vi.mocked(buyLotAsConsumer)
+    .mockReturnValueOnce(new Promise((r) => (finish = r)))
+    .mockResolvedValueOnce({
+      status: "error",
+      error: "購入できません（テスト）",
+    });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  fireEvent.change(screen.getByLabelText(/名前/), {
+    target: { value: "はなこ" },
+  });
+  fireEvent.click(buyButton());
+  fireEvent.click(buyButton());
+  await waitFor(() => expect(buyLotAsConsumer).toHaveBeenCalledTimes(1));
+  finish({ status: "closed" });
+  expect(await screen.findByText("ノドグロは受付時間外です")).toBeTruthy();
+
+  fireEvent.click(buyButton());
+  expect(await screen.findByText("購入できません（テスト）")).toBeTruthy();
+  expect(buyLotAsConsumer).toHaveBeenCalledTimes(2);
 });

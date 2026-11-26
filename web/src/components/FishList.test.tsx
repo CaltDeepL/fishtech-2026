@@ -8,10 +8,17 @@ vi.mock("@/lib/lots", () => ({
   fetchWantedFish: vi.fn(),
 }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
+vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 
 import { FishList } from "./FishList";
 import { markWanted } from "@/lib/device";
 import { fetchFishCards, fetchWantedFish } from "@/lib/lots";
+import { useNow } from "@/lib/useNow";
+
+// 開始 2026-11-27 09:00 JST・900 秒で終了（09:15）。窓は 09:45 まで（30 分）
+const START = "2026-11-27T09:00:00+09:00";
+const END_MS = new Date(START).getTime() + 900 * 1000;
+const nowAt = (msAfterEnd: number) => new Date(END_MS + msAfterEnd);
 
 const card = (o: Partial<FishCard>): FishCard => ({
   id: "11111111-1111-4111-8111-111111111111",
@@ -24,6 +31,9 @@ const card = (o: Partial<FishCard>): FishCard => ({
   created_at: "2026-11-27T08:00:00+09:00",
   wants_count: 0,
   photo_url: null,
+  starts_at: START,
+  duration_sec: 900,
+  sold_at: null,
   ...o,
 });
 
@@ -53,6 +63,7 @@ const fish = [
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 60 * 1000)); // 窓が閉じたあと
   vi.mocked(fetchFishCards).mockResolvedValue({ lots: fish });
 });
 afterEach(() => {
@@ -125,6 +136,7 @@ test("「食べたい」を押した魚があれば、一覧の上にその魚�
         ...card({ id: "a", species: "ノドグロ" }),
         buyer: "銀座の寿司店",
         buyer_region: "関東",
+        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       },
     ],
@@ -139,4 +151,48 @@ test("押した魚が無いときは、その欄を出さない", async () => {
   await screen.findByText("ノドグロ");
   expect(screen.queryByRole("region", { name: "食べたい した魚" })).toBeNull();
   expect(fetchWantedFish).not.toHaveBeenCalled();
+});
+
+test("売れ残って終了した魚には、30 分のあいだ「いま買える」と残り時間を出す。値段は出さない（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0)); // 終了ちょうど
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getAllByText("いま買える・あと 30:00")).toHaveLength(3);
+  expect(document.body.textContent).not.toContain("¥");
+});
+
+test("「いま買える」は、窓の終わりの 1 ミリ秒前まで出て、30 分ちょうどで消える（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(30 * 60 * 1000 - 1));
+  const { unmount } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getAllByText("いま買える・あと 00:01")).toHaveLength(3);
+  unmount();
+
+  vi.mocked(useNow).mockReturnValue(nowAt(30 * 60 * 1000));
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByText(/いま買える/)).toBeNull();
+});
+
+test("競り中・待機中・売れた魚には「いま買える」を出さない（#49）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(-1)); // 終了の 1 ミリ秒前
+  const { unmount } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByText(/いま買える/)).toBeNull();
+  unmount();
+
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "a",
+        species: "ノドグロ",
+        sold_at: "2026-11-27T09:10:00+09:00",
+      }),
+      card({ id: "b", species: "甘エビ" }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getAllByText(/いま買える/)).toHaveLength(1); // 甘エビだけ
 });

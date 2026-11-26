@@ -2,11 +2,13 @@ import { expect, test } from "vitest";
 import {
   DEFAULT_REGION,
   boxesOf,
+  buyerFee,
   FEE_RATE,
   REGIONS,
   isRegion,
   netProceeds,
   shippingFee,
+  shippingLabel,
   sizeOf,
 } from "./shipping";
 
@@ -76,4 +78,26 @@ test("手取り＝価格−手数料（10%、1 円未満は四捨五入）−送
 
 test("出品者負担で送料が価格を上回ると、手取りはマイナスになる（赤字を隠さない）", () => {
   expect(netProceeds(1000, 1500, "seller").net).toBe(-600);
+});
+
+test("buyerFee：購入者負担のときだけ送料の目安を返す。出品者負担は null", () => {
+  expect(buyerFee({ shipping_payer: "buyer", amount_kg: 2 }, "関東")).toBe(
+    shippingFee(2, "関東"),
+  );
+  expect(
+    buyerFee({ shipping_payer: "seller", amount_kg: 2 }, "関東"),
+  ).toBeNull();
+});
+
+test("shippingLabel：出品者負担は送料込み、購入者負担は金額・箱数・地域つき", () => {
+  expect(
+    shippingLabel({ shipping_payer: "seller", amount_kg: 2 }, "関東"),
+  ).toBe("送料込み（出品者負担）");
+  const one = shippingLabel({ shipping_payer: "buyer", amount_kg: 2 }, "関東");
+  expect(one).toContain("＋送料");
+  expect(one).toContain("購入者負担・関東まで・仮");
+  expect(one).not.toContain("箱・"); // 1 箱なら箱数は出さない
+  expect(
+    shippingLabel({ shipping_payer: "buyer", amount_kg: 40 }, "関東"),
+  ).toContain("2 箱・購入者負担");
 });

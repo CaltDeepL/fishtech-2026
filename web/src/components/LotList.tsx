@@ -13,12 +13,14 @@ import { Input } from "@/components/ui/input";
 import { LOT_SORTS, matchesQuery, sortLots, type LotSort } from "@/lib/search";
 import { Button } from "@/components/ui/button";
 import {
+  consumerOffer,
   currentPrice,
   formatCountdown,
   groupLots,
   lotStatus,
   reachedFloor,
   secondsUntilEnd,
+  secondsUntilOfferEnd,
   secondsUntilStart,
   type Lot,
   type Tab,
@@ -26,8 +28,8 @@ import {
 import { formatDateTime } from "@/lib/format";
 import {
   DEFAULT_REGION,
-  boxesOf,
-  shippingFee,
+  buyerFee,
+  shippingLabel,
   type Region,
 } from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
@@ -58,10 +60,7 @@ function noticeOf(lot: Lot, result: BuyResult, region: Region): Notice {
   switch (result.status) {
     case "bought": {
       // 購入者負担なら、送料の目安も添える（送料は記録しない。#44 の範囲外）
-      const fee =
-        lot.shipping_payer === "buyer"
-          ? shippingFee(lot.amount_kg, region)
-          : null;
+      const fee = buyerFee(lot, region);
       return {
         tone: "ok",
         text:
@@ -76,17 +75,6 @@ function noticeOf(lot: Lot, result: BuyResult, region: Region): Notice {
     case "error":
       return { tone: "ng", text: result.error };
   }
-}
-
-// 購入者負担なら「＋送料 ¥X（地域まで）」、出品者負担なら「送料込み」。運賃は仮の値（lib/shipping.ts）
-function shippingLabel(lot: Lot, region: Region): string {
-  if (lot.shipping_payer !== "buyer") return "送料込み（出品者負担）";
-  const fee = shippingFee(lot.amount_kg, region);
-  const count = boxesOf(lot.amount_kg)?.length ?? 0;
-  const boxes = count > 1 ? `${count} 箱・` : ""; // 25 kg を超えると箱を分ける
-  return fee === null
-    ? `＋送料（購入者負担・${region}までの目安なし）`
-    : `＋送料 ${yen(fee)}（${boxes}購入者負担・${region}まで・仮）`;
 }
 
 function LotCard({
@@ -110,9 +98,10 @@ function LotCard({
       : currentPrice(lot, now);
 
   const closed = status === "ended" || status === "sold";
+  // 売れ残って終了したあと 30 分は、消費者が下限価格で買える（#49）。業者には「消費者に開放中」と残り時間を出す
+  const offerOpen = status === "ended" && consumerOffer(lot, now) === "open";
   // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
-  const fee =
-    lot.shipping_payer === "buyer" ? shippingFee(lot.amount_kg, region) : null;
+  const fee = buyerFee(lot, region);
   const buyerTotal = fee === null ? null : price + fee;
   // 開始価格から下限価格まで、どこまで下がったか（0〜1）。見た目だけなので読み上げない
   const range = lot.start_price - lot.floor_price;
@@ -218,6 +207,7 @@ function LotCard({
           status === "active" && "bg-shu/10 text-shu",
           status === "waiting" && "bg-ai-soft text-primary",
           closed && "bg-muted text-muted-foreground",
+          offerOpen && "bg-shu/10 text-shu",
         )}
       >
         {status === "active" && <TrendingDown className="size-4" aria-hidden />}
@@ -228,8 +218,14 @@ function LotCard({
             `開始まで ${formatCountdown(secondsUntilStart(lot, now))}`}
           {status === "active" &&
             `${reachedFloor(lot, now) ? "下限価格で止まっています" : "値下げ中"}・終了まで ${formatCountdown(secondsUntilEnd(lot, now))}`}
-          {status === "ended" && "終了"}
-          {status === "sold" && "売約済み"}
+          {status === "ended" &&
+            (offerOpen
+              ? `終了・消費者に開放中（あと ${formatCountdown(secondsUntilOfferEnd(lot, now))}）`
+              : "終了")}
+          {status === "sold" &&
+            (lot.buyer_kind === "consumer"
+              ? "売約済み・消費者が購入"
+              : "売約済み")}
         </span>
       </p>
 

@@ -40,6 +40,7 @@ const lot: Lot = {
   decline_sec: 600,
   description: null,
   buyer: null,
+  buyer_kind: "business",
   buyer_region: null,
   sold_price: null,
   sold_at: null,

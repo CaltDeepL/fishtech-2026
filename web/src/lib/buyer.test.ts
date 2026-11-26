@@ -2,10 +2,13 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   BUYER_MAX_LENGTH,
   loadBuyer,
+  loadConsumerName,
   loadRegion,
   saveBuyer,
+  saveConsumerName,
   saveRegion,
   validateBuyer,
+  validateConsumerName,
 } from "./buyer";
 
 afterEach(() => {
@@ -68,4 +71,40 @@ test("localStorage が使えなくても、届け先は既定で動く", () => {
   });
   expect(loadRegion()).toBe("関東");
   expect(() => saveRegion("九州")).not.toThrow();
+});
+
+test("消費者の名前：前後の空白を取る。空と上限超えはエラー、ちょうどなら通る", () => {
+  expect(validateConsumerName("  はなこ  ")).toEqual({
+    ok: true,
+    buyer: "はなこ",
+  });
+  expect(validateConsumerName("   ")).toMatchObject({ ok: false });
+  expect(validateConsumerName("あ".repeat(BUYER_MAX_LENGTH))).toMatchObject({
+    ok: true,
+  });
+  expect(validateConsumerName("あ".repeat(BUYER_MAX_LENGTH + 1))).toMatchObject(
+    {
+      ok: false,
+    },
+  );
+});
+
+test("消費者の名前は、業者の屋号とは別に端末に覚える", () => {
+  expect(loadConsumerName()).toBe("");
+  saveConsumerName("はなこ");
+  expect(loadConsumerName()).toBe("はなこ");
+  expect(loadBuyer()).toBe(""); // 屋号は混ざらない
+  saveBuyer("山田鮮魚");
+  expect(loadConsumerName()).toBe("はなこ");
+});
+
+test("localStorage が使えなくても、消費者の名前の読み書きは落ちない", () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  expect(loadConsumerName()).toBe("");
+  expect(() => saveConsumerName("はなこ")).not.toThrow();
 });
