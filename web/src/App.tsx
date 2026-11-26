@@ -26,7 +26,13 @@ import {
   validateBuyer,
 } from "@/lib/buyer";
 import { REGIONS, isRegion } from "@/lib/shipping";
-import { buyLot, fetchLots, insertLot, type BuyResult } from "@/lib/lots";
+import {
+  buyLot,
+  fetchLots,
+  insertLot,
+  uploadPhoto,
+  type BuyResult,
+} from "@/lib/lots";
 import { subscribeLotChanges } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
@@ -180,6 +186,7 @@ function App() {
               <LotForm
                 lots={lots}
                 boardNow={now}
+                onUploadPhoto={(blob) => uploadPhoto(client, blob)}
                 onSubmit={async (row) => {
                   const result = await insertLot(client, row);
                   if (!result.error) void reload(); // 出品できたら一覧を取り直す

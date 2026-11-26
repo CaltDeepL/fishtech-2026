@@ -173,8 +173,17 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     decline_sec: 600,
     description: null,
     shipping_payer: "seller",
+    photo_url: null,
   });
   expect(Object.keys(row)).not.toContain("buyer");
+});
+
+test("toLotInsert は渡された写真の URL を photo_url に入れる（無ければ null）", () => {
+  const url =
+    "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg";
+  expect(toLotInsert(valid, NOW, url).photo_url).toBe(url);
+  expect(toLotInsert(valid, NOW, null).photo_url).toBeNull();
+  expect(toLotInsert(valid, NOW).photo_url).toBeNull();
 });
 
 test("説明文は任意で、前後の空白を除いて 300 文字まで", () => {

@@ -46,6 +46,7 @@ export type LotInsert = {
   decline_sec: number;
   description: string | null;
   shipping_payer: ShippingPayer;
+  photo_url: string | null; // 写真（任意）。縮めて Storage に置いた公開 URL（#47）
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -148,7 +149,12 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
 }
 
 // validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）から startInMin 分後
-export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
+// photoUrl は、写真を選んで Storage に置けたときだけ渡す
+export function toLotInsert(
+  v: LotFormValues,
+  now: Date,
+  photoUrl: string | null = null,
+): LotInsert {
   return {
     seller: v.seller.trim(),
     species: v.species.trim(),
@@ -165,5 +171,6 @@ export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
     decline_sec: Number(v.declineMin) * 60,
     description: v.description.trim() === "" ? null : v.description.trim(),
     shipping_payer: v.shippingPayer === "buyer" ? "buyer" : "seller",
+    photo_url: photoUrl,
   };
 }

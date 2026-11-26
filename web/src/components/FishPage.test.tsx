@@ -38,6 +38,7 @@ const lot: Lot = {
   created_at: new Date().toISOString(),
   wants_count: 0,
   shipping_payer: "seller",
+  photo_url: null,
 };
 
 // QR を読むのは買われたあとなので、売約済みでも開ける
@@ -211,4 +212,22 @@ test("見つからない魚・読み込み中・失敗のページには、質�
   render(<FishPage lotId={ID} />);
   await screen.findByText("魚が見つかりません");
   expect(screen.queryByLabelText("魚について質問する")).toBeNull();
+});
+
+test("写真があれば魚のページに出し、無ければ何も出さない（#47）", async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  const url =
+    "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg";
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, photo_url: url } });
+  const { unmount } = render(<FishPage lotId={ID} />);
+  expect(
+    (await screen.findByRole("img", { name: "ノドグロ" })).getAttribute("src"),
+  ).toBe(url);
+  unmount();
+
+  vi.mocked(fetchLot).mockResolvedValue({ lot });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.queryByRole("img", { name: "ノドグロ" })).toBeNull();
+  vi.unstubAllEnvs();
 });

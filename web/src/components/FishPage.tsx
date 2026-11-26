@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AskPanel } from "@/components/AskPanel";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import { Heart, MapPin } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
+import { LotPhoto } from "@/components/LotPhoto";
 import type { FishInfo } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
+import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
 import { supabase } from "@/lib/supabase";
 
@@ -110,6 +113,7 @@ export function FishPage({ lotId }: Props) {
   }
 
   const { lot } = load;
+  const hasPhoto = isPhotoUrl(lot.photo_url, import.meta.env.VITE_SUPABASE_URL);
   const rows: [string, string][] = [
     ["産地", lot.origin],
     ["締め方", lot.method],
@@ -129,8 +133,19 @@ export function FishPage({ lotId }: Props) {
         </div>
       }
     >
+      {/* 写真があれば、ヒーローの下に重ねて出す（無いときは、項目の札を重ねる） */}
+      <LotPhoto
+        url={lot.photo_url}
+        alt={lot.species}
+        className="-mt-10 aspect-[4/3] w-full rounded-2xl shadow-sm"
+      />
       {/* 市場の札のように、項目ごとに区切って並べる */}
-      <dl className="-mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-sm">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-sm",
+          !hasPhoto && "-mt-10",
+        )}
+      >
         {rows.map(([label, value]) => (
           <div key={label} className="flex flex-col gap-1 bg-card p-3">
             <dt className="text-xs font-bold text-muted-foreground">{label}</dt>

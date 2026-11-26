@@ -44,6 +44,7 @@ const active: Lot = {
   created_at: "2026-11-15T02:50:00.000Z",
   wants_count: 4,
   shipping_payer: "seller",
+  photo_url: null,
 };
 
 const sold: Lot = {
@@ -56,6 +57,7 @@ const sold: Lot = {
   sold_price: 4200,
   sold_at: "2026-11-15T03:02:00.000Z",
   wants_count: 0,
+  photo_url: null,
 };
 
 const fish: FishInfo = {
@@ -66,6 +68,7 @@ const fish: FishInfo = {
   origin: "石川県輪島",
   landed_at: "2026-11-14T20:30:00.000Z",
   description: "脂がのったノドグロです。",
+  photo_url: null,
 };
 
 // ---- 入力の検査 ----

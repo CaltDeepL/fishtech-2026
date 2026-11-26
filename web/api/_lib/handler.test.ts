@@ -31,6 +31,7 @@ const lot: Lot = {
   created_at: "2026-11-15T02:50:00.000Z",
   wants_count: 4,
   shipping_payer: "seller",
+  photo_url: null,
 };
 const fish: FishInfo = {
   id: ID,
@@ -40,6 +41,7 @@ const fish: FishInfo = {
   origin: lot.origin,
   landed_at: lot.landed_at,
   description: null,
+  photo_url: null,
 };
 
 const post = (b: unknown) =>

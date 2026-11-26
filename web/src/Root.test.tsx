@@ -45,6 +45,7 @@ const lot: Lot = {
   created_at: new Date().toISOString(),
   wants_count: 0,
   shipping_payer: "seller",
+  photo_url: null,
 };
 
 beforeEach(() => {

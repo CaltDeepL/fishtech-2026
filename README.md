@@ -98,7 +98,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別）。画面用に同じ内容を `web/src/data/prices.json` にも置く（下記） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
 | `web/api/` | Vercel Functions。`ask.ts` が購入者向けの対話（#32）。LLM のキーはここだけが読む（`web/.env.example` の下半分） |
-| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）の順に流す |
+| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）→ `0007_shipping_payer.sql`（送料の負担者）→ `0008_lot_photo.sql`（写真の列と Storage のバケット。[ADR 0004](docs/adr/0004-photo-storage.md)）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。

@@ -31,6 +31,7 @@ function lot(overrides: Partial<Lot>): Lot {
     created_at: at(-400).toISOString(),
     wants_count: 0,
     shipping_payer: "seller",
+    photo_url: null,
     ...overrides,
   };
 }

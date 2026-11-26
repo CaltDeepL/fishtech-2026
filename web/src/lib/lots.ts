@@ -7,6 +7,7 @@ import {
   type Lot,
 } from "./auction.ts";
 import type { LotInsert } from "./lot.ts";
+import { PHOTO_BUCKET, photoPath } from "./photo.ts";
 
 export type SaveResult = { error?: string };
 export type FetchResult = { lots: Lot[]; error?: string };
@@ -31,6 +32,38 @@ export async function insertLot(
     return {};
   } catch (e) {
     console.error("lots の insert で通信に失敗", e);
+    return {
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+export type UploadPhotoResult = { url: string } | { error: string };
+
+// 縮めた JPEG（photo.ts の resizeToJpeg）を公開バケットに置き、公開 URL を返す（#47）。
+// 名前は毎回新しい uuid（上書きしない）。出品に失敗しても置いた写真は残る：消す権限を持たせない（ADR 0004）
+export async function uploadPhoto(
+  client: SupabaseClient,
+  blob: Blob,
+  id: string = crypto.randomUUID(),
+): Promise<UploadPhotoResult> {
+  const path = photoPath(id);
+  try {
+    const bucket = client.storage.from(PHOTO_BUCKET);
+    const { error } = await bucket.upload(path, blob, {
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+    if (error) {
+      console.error("写真のアップロードに失敗", error);
+      return {
+        error:
+          "写真を送れませんでした。写真を外すか、もう一度試してください",
+      };
+    }
+    return { url: bucket.getPublicUrl(path).data.publicUrl };
+  } catch (e) {
+    console.error("写真のアップロードで通信に失敗", e);
     return {
       error: "通信に失敗しました。電波の良い所でもう一度試してください",
     };
@@ -201,7 +234,7 @@ export type FetchLotResult = { lot: FishInfo | null; error?: string };
 
 // 消費者ページに要る列だけ読む（buyer・sold_price などは取らない）
 export const FISH_COLUMNS =
-  "id, seller, species, method, origin, landed_at, description";
+  "id, seller, species, method, origin, landed_at, description, photo_url";
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(

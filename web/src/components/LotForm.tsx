@@ -1,4 +1,6 @@
 import {
+  useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -11,6 +13,8 @@ import { PriceSuggestion } from "@/components/PriceSuggestion";
 import { Proceeds } from "@/components/Proceeds";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
 import type { Lot } from "@/lib/auction";
+import { resizeToJpeg, type ResizeResult } from "@/lib/photo";
+import { browserDeps } from "@/lib/photoBrowser";
 import { SHIPPING_PAYERS, isShippingPayer } from "@/lib/shipping";
 import { loadSeller, saveSeller } from "@/lib/seller";
 import {
@@ -33,7 +37,15 @@ type Props = {
   // 需給ボード用。lots を渡したときだけボードを出す。boardNow は 1 秒ごとに進む表示用の時刻（値段が下がるため）
   lots?: Lot[];
   boardNow?: Date;
+  // 写真（#47）。渡したときだけ、写真の欄を出す。縮めた JPEG を Storage に置き、公開 URL かエラーを返す
+  onUploadPhoto?: (blob: Blob) => Promise<{ url: string } | { error: string }>;
+  resizePhoto?: (file: File) => Promise<ResizeResult>; // テストで差し替える
 };
+
+// 選んだ写真（縮め済み）。previewUrl は表示用の blob: URL
+type Photo = { blob: Blob; previewUrl: string };
+
+const defaultResize = (file: File) => resizeToJpeg(file, browserDeps);
 
 // iOS は 16px 未満の入力欄に触れると拡大するので text-base にする
 const controlClass = "h-11 bg-background text-base";
@@ -87,6 +99,8 @@ export function LotForm({
   now = () => new Date(),
   lots,
   boardNow,
+  onUploadPhoto,
+  resizePhoto = defaultResize,
 }: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
     initialValues(now(), loadSeller()),
@@ -95,6 +109,51 @@ export function LotForm({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false); // 縮めている間
+  const [photoInputKey, setPhotoInputKey] = useState(0); // 外したあと、同じ写真をもう一度選べるように入力欄を作り直す
+  const photoSeq = useRef(0); // 続けて選んだとき、古い結果を捨てる
+  const uploaded = useRef<{ blob: Blob; url: string } | null>(null); // 出品だけ失敗したとき、同じ写真を置き直さない
+
+  // blob: URL は使い終わったら解放する
+  const previewUrl = photo?.previewUrl;
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  function clearPhoto() {
+    photoSeq.current += 1;
+    uploaded.current = null;
+    setPhoto(null);
+    setPhotoError(null);
+    setPhotoBusy(false);
+    setPhotoInputKey((k) => k + 1);
+  }
+
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const seq = ++photoSeq.current;
+    uploaded.current = null;
+    setPhoto(null);
+    setPhotoError(null);
+    setPhotoBusy(true);
+    const result = await resizePhoto(file);
+    if (seq !== photoSeq.current) return; // 外した・選び直した
+    setPhotoBusy(false);
+    if ("error" in result) {
+      setPhotoError(result.error);
+      setPhotoInputKey((k) => k + 1); // 選んだファイルを入力欄に残さない
+      return;
+    }
+    setPhoto({
+      blob: result.blob,
+      previewUrl: URL.createObjectURL(result.blob),
+    });
+  }
 
   const bind = (key: keyof LotFormValues) => ({
     id: key,
@@ -115,7 +174,7 @@ export function LotForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || photoBusy) return;
     const current = now();
     const found = validateLotForm(values, current);
     setErrors(found);
@@ -123,7 +182,25 @@ export function LotForm({
 
     setSubmitting(true);
     setSubmitError(null);
-    const result = await onSubmit(toLotInsert(values, current));
+
+    // 入力の検査に通ってから写真を置く。置けなければ、出品しない（黙って写真なしにしない）
+    let photoUrl: string | null = null;
+    if (photo && onUploadPhoto) {
+      if (uploaded.current?.blob === photo.blob) {
+        photoUrl = uploaded.current.url;
+      } else {
+        const up = await onUploadPhoto(photo.blob);
+        if ("error" in up) {
+          setSubmitting(false);
+          setSubmitError(up.error); // 入力と写真は残す
+          return;
+        }
+        uploaded.current = { blob: photo.blob, url: up.url };
+        photoUrl = up.url;
+      }
+    }
+
+    const result = await onSubmit(toLotInsert(values, current, photoUrl));
     setSubmitting(false);
     if (result.error) {
       setSubmitError(result.error); // 入力は残す
@@ -145,6 +222,7 @@ export function LotForm({
           onClick={() => {
             setValues(initialValues(now(), loadSeller()));
             setErrors({});
+            clearPhoto();
             setDone(false);
           }}
         >
@@ -296,6 +374,47 @@ export function LotForm({
           </Field>
         </div>
       </Group>
+      {onUploadPhoto && (
+        <Group title="写真">
+          <Field id="photo" label="写真（任意）" error={photoError ?? undefined}>
+            {/* capture は付けない：スマホでは「写真を撮る／ライブラリ」を選べる */}
+            <input
+              key={photoInputKey}
+              id="photo"
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handlePhotoChange(e)}
+              disabled={submitting} // 写真を置いている間に、選び直し・取り外しをさせない
+              aria-invalid={photoError ? true : undefined}
+              aria-describedby={photoError ? "photo-error" : undefined}
+              className="w-full text-base file:mr-3 file:h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-4 file:text-base file:font-medium"
+            />
+          </Field>
+          {photoBusy && (
+            <p role="status" className="text-sm text-muted-foreground">
+              写真を縮めています…
+            </p>
+          )}
+          {photo && (
+            <div className="flex flex-col gap-2">
+              <img
+                src={photo.previewUrl}
+                alt="選んだ写真"
+                className="aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 text-base"
+                disabled={submitting}
+                onClick={clearPhoto}
+              >
+                写真を外す
+              </Button>
+            </div>
+          )}
+        </Group>
+      )}
       <Group title="説明">
         <Field
           id="description"
@@ -319,7 +438,7 @@ export function LotForm({
       <Button
         type="submit"
         size="lg"
-        disabled={submitting}
+        disabled={submitting || photoBusy}
         className="h-12 w-full gap-2 text-lg font-bold"
       >
         {submitting ? "送信中…" : "出品する"}
