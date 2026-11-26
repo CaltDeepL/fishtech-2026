@@ -685,3 +685,9 @@ test("web：Web 用の指示は、言い換えの繰り返しと断り書きを�
   expect(system).toContain("繰り返さない");
   expect(system).toContain("断り書きは書かない");
 });
+
+test("web：一般的なことは必ず検索してから書き、出品中の魚の性質は材料に無ければ書かせない", () => {
+  const { system } = buildPrompt("MATERIAL", "QUESTION", { web: true });
+  expect(system).toContain("自分の知識だけで書かず、必ず web_search で調べてから");
+  expect(system).toContain("材料に書かれていなければ書かない");
+});
