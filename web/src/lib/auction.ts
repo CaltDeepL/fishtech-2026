@@ -38,7 +38,8 @@ export type FishInfo = Pick<
 >;
 
 // 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない
-export type WantedFish = FishInfo & Pick<Lot, "buyer" | "buyer_region" | "sold_at">;
+export type WantedFish = FishInfo &
+  Pick<Lot, "buyer" | "buyer_region" | "sold_at">;
 
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻だけ（値段・購入者・購入の状態は持たない）
 export type FishCard = FishInfo & Pick<Lot, "wants_count" | "created_at">;
