@@ -54,7 +54,7 @@ test("量が未入力なら、1kg あたりの目安と根拠を出し、量を�
 });
 
 test("量が不正（0・文字）でも、ロット全体は出さない", () => {
-  for (const amount of ["0", "abc", "-2"]) {
+  for (const amount of ["0", "abc", "-2", "1e3", "0x10", ".5"]) {
     render(
       <PriceSuggestion
         species="マイワシ"

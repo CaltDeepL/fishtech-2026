@@ -204,7 +204,8 @@ test("lots を渡さなければ、需給ボードは出ない", () => {
   expect(screen.queryByRole("region", { name: "需給ボード" })).toBeNull();
 });
 
-// 価格の目安（#13）。同梱の prices.json（実データ）で引く
+// 価格の目安（#13）。同梱の prices.json（実データ）で引く。
+// prices.json を再生成して数値（マイワシ 3 月 47 円/kg・4 月 70 円/kg）が変わったら、ここの期待値が落ちるのは想定内
 const suggestion = () => screen.queryByRole("region", { name: "価格の目安" });
 
 test("魚種を入れるまで、価格の目安は出ない（#13）", () => {
