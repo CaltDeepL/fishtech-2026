@@ -223,3 +223,25 @@ test("タブを切り替えると、前の購入結果は消える", async () =>
   fireEvent.click(screen.getByRole("tab", { name: /待機中/ }));
   expect(screen.queryByText("ブリは売り切れです")).toBeNull();
 });
+
+test("カードごとに「QR を出す」ボタンがあり、押すとそのロットの URL の QR が出る（待機中・終了でも）", async () => {
+  render(<LotList lots={lots} now={NOW} />);
+  expect(
+    screen.queryByRole("img", { name: "ノドグロの QR コード" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "ノドグロの QR を出す" }));
+  expect(
+    await screen.findByRole("img", { name: "ノドグロの QR コード" }),
+  ).toBeTruthy();
+  expect(screen.getByText(`${window.location.origin}/?lot=a`)).toBeTruthy();
+  // もう一度押すと閉じる
+  fireEvent.click(
+    screen.getByRole("button", { name: "ノドグロの QR を閉じる" }),
+  );
+  expect(
+    screen.queryByRole("img", { name: "ノドグロの QR コード" }),
+  ).toBeNull();
+  // 待機中タブにも出る
+  fireEvent.click(tab("待機中（1）"));
+  expect(screen.getByRole("button", { name: "アジの QR を出す" })).toBeTruthy();
+});
