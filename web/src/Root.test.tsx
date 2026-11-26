@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
 
@@ -54,6 +54,7 @@ test("?lot= が無ければ業者版（出品フォームと「買う」）", as
   expect(
     await screen.findByRole("button", { name: "ノドグロを買う" }),
   ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "出品" })); // 下のタブ
   expect(screen.getByRole("button", { name: "出品する" })).toBeTruthy();
 });
 
@@ -62,6 +63,7 @@ test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取�
   await screen.findByRole("heading", { name: "ノドグロ" });
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "出品する" })).toBeNull();
+  expect(screen.queryByLabelText("魚種")).toBeNull(); // 隠れた出品フォームも無い
   expect(screen.queryByLabelText(/屋号・店名/)).toBeNull();
   expect(fetchLots).not.toHaveBeenCalled();
   expect(buyLot).not.toHaveBeenCalled();

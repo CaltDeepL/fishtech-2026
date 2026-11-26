@@ -32,7 +32,7 @@ export function PriceSuggestion({
     <section
       role="region"
       aria-label="価格の目安"
-      className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-3 text-sm"
+      className="flex flex-col gap-1.5 rounded-xl border border-primary/15 bg-ai-soft/60 p-3 text-sm"
     >
       {past ? (
         <Found past={past} month={month} amount={parseAmount(amountKg)} />
@@ -59,7 +59,7 @@ function Found({
   return (
     <>
       {lot ? (
-        <p className="font-medium">
+        <p className="text-base font-bold text-primary">
           ロット全体の目安：開始 {yen(lot.start)}・下限 {yen(lot.floor)}
         </p>
       ) : (

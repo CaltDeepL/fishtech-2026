@@ -40,9 +40,9 @@ export function AskPanel({ audience, lotId = null }: Props) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">魚について質問する</h2>
+      <h2 className="text-xl font-bold">魚について質問する</h2>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -55,7 +55,7 @@ export function AskPanel({ audience, lotId = null }: Props) {
             value={question}
             maxLength={QUESTION_MAX_LENGTH}
             onChange={(e) => setQuestion(e.target.value)}
-            className="h-11 text-base"
+            className="h-11 bg-background text-base"
             autoComplete="off"
           />
         </div>
@@ -65,7 +65,7 @@ export function AskPanel({ audience, lotId = null }: Props) {
               key={example}
               type="button"
               variant="outline"
-              className="h-9 px-3 text-sm"
+              className="h-9 rounded-full border-primary/25 px-3 text-sm text-primary"
               onClick={() => setQuestion(example)}
             >
               {example}
@@ -93,7 +93,7 @@ export function AskPanel({ audience, lotId = null }: Props) {
             className={
               outcome.source === "template"
                 ? "rounded-xl border border-dashed p-4 text-sm text-muted-foreground"
-                : "rounded-xl border p-4 text-base"
+                : "rounded-2xl border border-primary/15 bg-card p-4 text-base shadow-xs"
             }
           >
             <p className="whitespace-pre-line">{outcome.text}</p>

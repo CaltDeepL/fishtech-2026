@@ -140,6 +140,7 @@ test("一覧の取得に失敗しても、出ている一覧は消えず、エ�
 test("出品に成功すると、一覧を取り直す", async () => {
   render(<App />);
   await screen.findByText("ノドグロ");
+  fireEvent.click(screen.getByRole("button", { name: "出品" }));
   fireEvent.change(screen.getByLabelText("出品者（屋号）"), {
     target: { value: "山田水産" },
   });
@@ -163,6 +164,7 @@ test("出品に成功すると、一覧を取り直す", async () => {
 test("出品画面で魚種を入れると需給ボードが出て、ほかの端末の変更で数が変わる（#31）", async () => {
   render(<App />);
   await screen.findByText("食べたい 0");
+  fireEvent.click(screen.getByRole("button", { name: "出品" }));
   fireEvent.change(screen.getByLabelText("魚種"), {
     target: { value: "のどぐろ" }, // 表記ゆれでも同じ魚種として数える
   });
@@ -178,9 +180,7 @@ test("出品画面で魚種を入れると需給ボードが出て、ほかの�
     ],
   });
   emitChange();
-  await waitFor(() =>
-    expect(within(board).getByText("4 件")).toBeTruthy(),
-  );
+  await waitFor(() => expect(within(board).getByText("4 件")).toBeTruthy());
   expect(within(board).getByText(/出品中 2 件/)).toBeTruthy();
   expect(within(board).getByText(/合計 4 kg/)).toBeTruthy();
 });
@@ -192,6 +192,7 @@ test("業者版に質問欄があり、送ると audience: buyer で聞いて、
     source: "gemini",
   });
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "質問" }));
   fireEvent.change(screen.getByLabelText("魚について質問する"), {
     target: { value: "ノドグロの産地は？" },
   });
@@ -221,4 +222,29 @@ test("ほかの端末の変更で一覧が取り直されると、今日の成�
     expect(within(region).getByText("2 件", { selector: "dd" })).toBeTruthy(),
   );
   expect(within(region).getByText("7", { selector: "dd" })).toBeTruthy();
+});
+
+test("下のタブで競り・出品・質問を切り替え、出品の入力途中でも内容が残る", async () => {
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  const nav = screen.getByRole("navigation", { name: "画面の切り替え" });
+  expect(
+    within(nav)
+      .getByRole("button", { name: "競り" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+  expect(screen.queryByRole("button", { name: "出品する" })).toBeNull(); // 隠れている
+
+  fireEvent.click(within(nav).getByRole("button", { name: "出品" }));
+  expect(screen.queryByRole("button", { name: "ノドグロを買う" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("魚種"), {
+    target: { value: "アジ" },
+  });
+
+  fireEvent.click(within(nav).getByRole("button", { name: "競り" }));
+  expect(screen.getByRole("button", { name: "ノドグロを買う" })).toBeTruthy();
+  fireEvent.click(within(nav).getByRole("button", { name: "出品" }));
+  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe(
+    "アジ",
+  );
 });
