@@ -203,3 +203,44 @@ test("lots を渡さなければ、需給ボードは出ない", () => {
   type("魚種", "ノドグロ");
   expect(screen.queryByRole("region", { name: "需給ボード" })).toBeNull();
 });
+
+// 価格の目安（#13）。同梱の prices.json（実データ）で引く
+const suggestion = () => screen.queryByRole("region", { name: "価格の目安" });
+
+test("魚種を入れるまで、価格の目安は出ない（#13）", () => {
+  setup();
+  expect(suggestion()).toBeNull();
+});
+
+test("魚種・量・水揚げ時刻の月に応じて、開始・下限の目安と根拠が出る（#13）", () => {
+  setup();
+  type("魚種", "マイワシ");
+  type("量（kg）", "10");
+  type("水揚げ時刻", "2026-03-10T09:00");
+  const text = suggestion()?.textContent ?? "";
+  expect(text).toContain("ロット全体の目安：開始 ¥611・下限 ¥376");
+  expect(text).toContain("2022〜2025 年の 3 月（4 年分）");
+
+  type("水揚げ時刻", "2026-04-10T09:00");
+  expect(suggestion()?.textContent).toContain(
+    "ロット全体の目安：開始 ¥910・下限 ¥560",
+  );
+});
+
+test("データがない魚種は、目安を出さずにその旨を出す（#13）", () => {
+  setup();
+  type("魚種", "ゴジラ");
+  type("量（kg）", "10");
+  const text = suggestion()?.textContent ?? "";
+  expect(text).toContain("目安を出せません");
+  expect(text).not.toContain("¥");
+});
+
+test("目安は入力欄に自動では入らない（#13）", () => {
+  setup();
+  type("魚種", "マイワシ");
+  type("量（kg）", "10");
+  type("水揚げ時刻", "2026-03-10T09:00");
+  expect(screen.getByLabelText("開始価格（円）")).toHaveProperty("value", "");
+  expect(screen.getByLabelText("下限価格（円）")).toHaveProperty("value", "");
+});
