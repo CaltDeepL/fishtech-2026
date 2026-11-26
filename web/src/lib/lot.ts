@@ -8,7 +8,6 @@ export const METHODS = [
 export const DURATIONS_MIN = [5, 10, 15, 30] as const;
 export const DECLINES_MIN = [3, 5, 10, 15, 30] as const; // 下限価格まで下がり切るまで
 export const SELLER_MAX_LENGTH = 30; // DB の lots_seller_len と同じ
-export const DRAFT_FIELD_MAX_LENGTH = 20; // 下書きの API（api/_lib/draft.ts）が受ける魚種・産地の長さ
 export const DESCRIPTION_MAX_LENGTH = 300; // DB の lots_description_len と同じ
 export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
 
@@ -24,7 +23,7 @@ export type LotFormValues = {
   durationMin: string;
   declineMin: string;
   startInMin: string;
-  description: string; // 任意。下書きを直した本文（空なら出さない）
+  description: string; // 任意。出品者が手で入れる紹介文（空なら出さない）
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;

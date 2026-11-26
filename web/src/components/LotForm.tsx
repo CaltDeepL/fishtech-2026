@@ -7,15 +7,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  requestDraft,
-  type DraftInput,
-  type DraftResult,
-} from "@/lib/descriptionDraft";
 import { loadSeller, saveSeller } from "@/lib/seller";
 import {
   DECLINES_MIN,
-  DRAFT_FIELD_MAX_LENGTH,
   DURATIONS_MIN,
   METHODS,
   START_IN_MIN,
@@ -28,9 +22,8 @@ import {
 } from "@/lib/lot";
 import { cn } from "cn";
 
-export type Props = {
+type Props = {
   onSubmit: (row: LotInsert) => Promise<{ error?: string }>;
-  onDraft?: (input: DraftInput) => Promise<DraftResult>; // テストで下書きの取得を差し替えるため
   now?: () => Date; // テストで時刻を固定するため
 };
 
@@ -68,11 +61,7 @@ function Field({
   );
 }
 
-export function LotForm({
-  onSubmit,
-  onDraft = requestDraft,
-  now = () => new Date(),
-}: Props) {
+export function LotForm({ onSubmit, now = () => new Date() }: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
     initialValues(now(), loadSeller()),
   );
@@ -80,8 +69,6 @@ export function LotForm({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  const [draftError, setDraftError] = useState<string | null>(null);
 
   const bind = (key: keyof LotFormValues) => ({
     id: key,
@@ -95,42 +82,6 @@ export function LotForm({
     "aria-invalid": errors[key] ? true : undefined,
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
   });
-
-  // 下書きは説明文の欄に入れるだけ。出品は出品者が直して「出品する」を押したときだけ
-  async function handleDraft() {
-    if (drafting) return;
-    const tooLong = `下書きを作るには ${DRAFT_FIELD_MAX_LENGTH} 文字以内にしてください`;
-    const found: LotFormErrors = {};
-    const species = values.species.trim();
-    const origin = values.origin.trim();
-    if (species === "") found.species = "魚種を入れてください";
-    else if (species.length > DRAFT_FIELD_MAX_LENGTH) found.species = tooLong;
-    if (origin === "") found.origin = "産地を入れてください";
-    else if (origin.length > DRAFT_FIELD_MAX_LENGTH) found.origin = tooLong;
-    if (Object.keys(found).length > 0) {
-      setErrors((e) => ({ ...e, ...found }));
-      return;
-    }
-    if (
-      values.description.trim() !== "" &&
-      !window.confirm("入力済みの説明文を下書きで置き換えますか？")
-    ) {
-      return;
-    }
-    setDrafting(true);
-    setDraftError(null);
-    const result = await onDraft({
-      species: values.species.trim(),
-      method: values.method,
-      origin: values.origin.trim(),
-    });
-    setDrafting(false);
-    if ("error" in result) {
-      setDraftError(result.error);
-      return;
-    }
-    setValues((v) => ({ ...v, description: result.text }));
-  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -257,31 +208,13 @@ export function LotForm({
         </select>
       </Field>
 
-      <Field id="description" label="説明文" error={errors.description}>
+      <Field id="description" label="説明文（任意）" error={errors.description}>
         <textarea
           {...bind("description")}
           rows={5}
-          disabled={drafting} // 待つ間に打った文を、返ってきた下書きで消さないため
           className={cn(selectClass, "h-auto py-2")}
           placeholder="空のままでも出品できます"
         />
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 w-full text-base"
-          disabled={drafting}
-          onClick={() => void handleDraft()}
-        >
-          {drafting ? "下書きを作っています…" : "下書きを作る"}
-        </Button>
-        <p className="text-sm text-muted-foreground">
-          AI が作った下書きです。内容を確かめて、直してから出品してください
-        </p>
-        {draftError && (
-          <p role="alert" className="text-sm text-destructive">
-            {draftError}
-          </p>
-        )}
       </Field>
 
       {submitError && (

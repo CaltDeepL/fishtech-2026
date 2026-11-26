@@ -1,6 +1,6 @@
 -- 0001 → … → 0006 の順に流す。0006 のあとに 0001 だけ流し直すと、0001 の revoke で
 -- description の insert 権限が外れ、出品が拒否される（その場合は末尾の grant を流し直す）
--- 説明文（任意）。出品画面で AI の下書きを出品者が直したもので、消費者版の魚の情報ページに出す。
+-- 説明文（任意）。出品画面で出品者が手で入れる魚の紹介文で、消費者版の魚の情報ページに出す。
 -- web/src/lib/lot.ts の DESCRIPTION_MAX_LENGTH と同じ 300 文字まで。既存の行は null のまま
 alter table public.lots add column if not exists description text;
 

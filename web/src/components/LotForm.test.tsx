@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { LotForm, type Props } from "./LotForm";
+import { LotForm } from "./LotForm";
 
 afterEach(() => {
   cleanup();
@@ -15,13 +15,8 @@ afterEach(() => {
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0);
 
-function setup(
-  onSubmit = vi.fn().mockResolvedValue({}),
-  onDraft: Props["onDraft"] = vi
-    .fn()
-    .mockResolvedValue({ text: "下書きの文", source: "gemini" }),
-) {
-  render(<LotForm onSubmit={onSubmit} onDraft={onDraft} now={() => NOW} />);
+function setup(onSubmit = vi.fn().mockResolvedValue({})) {
+  render(<LotForm onSubmit={onSubmit} now={() => NOW} />);
   return onSubmit;
 }
 
@@ -162,117 +157,27 @@ test("「続けて出品」で空のフォームに戻る", async () => {
   expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe("");
 });
 
-const description = () =>
-  (screen.getByLabelText("説明文") as HTMLTextAreaElement).value;
-
-test("「下書きを作る」で説明文の欄が埋まり、押しただけでは出品されない", async () => {
-  const onDraft = vi
-    .fn()
-    .mockResolvedValue({ text: "下書きの文", source: "gemini" });
-  const onSubmit = setup(undefined, onDraft);
-  type("魚種", "ノドグロ");
-  type("締め方", "神経締め");
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  await waitFor(() => expect(description()).toBe("下書きの文"));
-  expect(onDraft).toHaveBeenCalledWith({
-    species: "ノドグロ",
-    method: "神経締め",
-    origin: "石川県",
-  });
-  expect(onSubmit).not.toHaveBeenCalled();
-});
-
-test("下書きを直して出品すると、直した本文が保存される", async () => {
+test("説明文を入れて出品すると、前後の空白を除いた本文が保存される", async () => {
   const onSubmit = setup();
   fillValid();
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  await waitFor(() => expect(description()).toBe("下書きの文"));
-  type("説明文", "直した本文");
-  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onSubmit.mock.calls[0][0].description).toBe("直した本文");
-});
-
-test("魚種が空のままなら下書きを作らず、魚種のエラーを出す", () => {
-  const onDraft = vi.fn();
-  setup(undefined, onDraft);
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  expect(onDraft).not.toHaveBeenCalled();
-  expect(screen.getByText("魚種を入れてください")).toBeTruthy();
-});
-
-test("説明文が入っているときは、確認してから上書きする", async () => {
-  const confirm = vi.spyOn(window, "confirm");
-  setup();
-  type("魚種", "ノドグロ");
-  type("説明文", "自分で書いた本文");
-
-  confirm.mockReturnValueOnce(false);
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  expect(description()).toBe("自分で書いた本文");
-
-  confirm.mockReturnValueOnce(true);
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  await waitFor(() => expect(description()).toBe("下書きの文"));
-  confirm.mockRestore();
-});
-
-test("下書きの生成中はボタンが無効で、二重に呼ばれない", async () => {
-  let finish: (r: { text: string; source: "gemini" }) => void = () => {};
-  const onDraft = vi.fn().mockReturnValue(new Promise((r) => (finish = r)));
-  setup(undefined, onDraft);
-  type("魚種", "ノドグロ");
-  const button = screen.getByRole("button", { name: "下書きを作る" });
-  fireEvent.click(button);
-  await waitFor(() =>
-    expect((screen.getByRole("button", { name: /下書き/ }) as HTMLButtonElement).disabled).toBe(true),
-  );
-  fireEvent.click(button);
-  expect(onDraft).toHaveBeenCalledTimes(1);
-  finish({ text: "下書きの文", source: "gemini" });
-  await waitFor(() => expect(description()).toBe("下書きの文"));
-});
-
-test("下書きに失敗してもメッセージを出すだけで、説明文を手で入れて出品できる", async () => {
-  const onDraft = vi.fn().mockResolvedValue({ error: "下書きを作れませんでした（テスト）" });
-  const onSubmit = setup(undefined, onDraft);
-  fillValid();
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  expect(await screen.findByText("下書きを作れませんでした（テスト）")).toBeTruthy();
-  type("説明文", "手で書いた本文");
+  type("説明文（任意）", " 手で書いた本文 ");
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onSubmit.mock.calls[0][0].description).toBe("手で書いた本文");
 });
 
-test("魚種が 20 文字を超えると、下書きは作らず理由を出す", () => {
-  const onDraft = vi.fn();
-  setup(undefined, onDraft);
-  type("魚種", "あ".repeat(21));
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  expect(onDraft).not.toHaveBeenCalled();
-  expect(screen.getByText("下書きを作るには 20 文字以内にしてください")).toBeTruthy();
-});
-
-test("下書きの生成中は、説明文の欄を触れない", async () => {
-  let finish: (r: { text: string; source: "gemini" }) => void = () => {};
-  const onDraft = vi.fn().mockReturnValue(new Promise((r) => (finish = r)));
-  setup(undefined, onDraft);
-  type("魚種", "ノドグロ");
-  fireEvent.click(screen.getByRole("button", { name: "下書きを作る" }));
-  await waitFor(() =>
-    expect((screen.getByLabelText("説明文") as HTMLTextAreaElement).disabled).toBe(true),
-  );
-  finish({ text: "下書きの文", source: "gemini" });
-  await waitFor(() =>
-    expect((screen.getByLabelText("説明文") as HTMLTextAreaElement).disabled).toBe(false),
-  );
+test("説明文は空のままでも出品できる（description は null）", async () => {
+  const onSubmit = setup();
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].description).toBeNull();
 });
 
 test("説明文が 300 文字を超えると保存せず、エラーを出す", () => {
   const onSubmit = setup();
   fillValid();
-  type("説明文", "あ".repeat(301));
+  type("説明文（任意）", "あ".repeat(301));
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   expect(onSubmit).not.toHaveBeenCalled();
   expect(screen.getByText("説明文は 300 文字以内にしてください")).toBeTruthy();
