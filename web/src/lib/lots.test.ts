@@ -11,6 +11,7 @@ import {
   fetchLots,
   insertLot,
   LOTS_LIMIT,
+  uploadPhoto,
 } from "./lots";
 
 const row: LotInsert = {
@@ -27,6 +28,7 @@ const row: LotInsert = {
   decline_sec: 600,
   description: "脂がのったノドグロです。",
   shipping_payer: "seller",
+  photo_url: null,
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）
@@ -293,6 +295,7 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
     "origin",
     "landed_at",
     "description",
+    "photo_url",
   ]);
   expect(select.mock.calls[0][0]).not.toContain("*");
   expect(select.mock.calls[0][0]).not.toMatch(/buyer|price|sold/);
@@ -435,4 +438,72 @@ test("fetchFishCards：サーバーのエラーは固定文にする", async () 
   expect(result.lots).toEqual([]);
   expect(result.error).toBeTruthy();
   expect(result.error).not.toContain(detail.message);
+});
+
+// ── uploadPhoto（#47）────────────────────────────────────────
+
+const PHOTO_ID = "22222222-2222-4222-8222-222222222222";
+const PUBLIC_URL = `https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/${PHOTO_ID}.jpg`;
+
+// storage.from(bucket).upload(path, blob, opts) と getPublicUrl(path) だけを持つ client
+function stubStorage(upload: ReturnType<typeof vi.fn>) {
+  const getPublicUrl = vi
+    .fn()
+    .mockReturnValue({ data: { publicUrl: PUBLIC_URL } });
+  const fromBucket = vi.fn().mockReturnValue({ upload, getPublicUrl });
+  return {
+    client: { storage: { from: fromBucket } } as unknown as SupabaseClient,
+    fromBucket,
+    getPublicUrl,
+  };
+}
+
+const jpeg = () => new Blob([new Uint8Array(10)], { type: "image/jpeg" });
+
+test("uploadPhoto：lot-photos に <uuid>.jpg を JPEG で置き、公開 URL を返す", async () => {
+  const upload = vi.fn().mockResolvedValue({ data: { path: "x" }, error: null });
+  const { client, fromBucket, getPublicUrl } = stubStorage(upload);
+  const blob = jpeg();
+  expect(await uploadPhoto(client, blob, PHOTO_ID)).toEqual({
+    url: PUBLIC_URL,
+  });
+  expect(fromBucket).toHaveBeenCalledWith("lot-photos");
+  expect(upload).toHaveBeenCalledWith(`${PHOTO_ID}.jpg`, blob, {
+    contentType: "image/jpeg",
+    upsert: false, // 同じ名前を上書きしない
+  });
+  expect(getPublicUrl).toHaveBeenCalledWith(`${PHOTO_ID}.jpg`);
+});
+
+test("uploadPhoto：名前を渡さなければ、毎回違う uuid.jpg にする", async () => {
+  const upload = vi.fn().mockResolvedValue({ data: { path: "x" }, error: null });
+  const { client } = stubStorage(upload);
+  await uploadPhoto(client, jpeg());
+  await uploadPhoto(client, jpeg());
+  const [a, b] = upload.mock.calls.map((c) => c[0] as string);
+  expect(a).toMatch(/^[0-9a-f-]{36}\.jpg$/);
+  expect(a).not.toBe(b);
+});
+
+test("uploadPhoto：サーバーのエラーは固定文にし、内部の名前を画面に出さない。詳細は console.error", async () => {
+  const upload = vi.fn().mockResolvedValue({
+    data: null,
+    error: { message: "new row violates row-level security policy" },
+  });
+  const { client } = stubStorage(upload);
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const result = await uploadPhoto(client, jpeg(), PHOTO_ID);
+  expect(result).toEqual({ error: expect.stringContaining("写真") });
+  expect(JSON.stringify(result)).not.toMatch(/row-level|policy/);
+  expect(spy).toHaveBeenCalled();
+  spy.mockRestore();
+});
+
+test("uploadPhoto：通信が失敗（reject）したときも { error } を返す", async () => {
+  const upload = vi.fn().mockRejectedValue(new Error("network"));
+  const { client } = stubStorage(upload);
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const result = await uploadPhoto(client, jpeg(), PHOTO_ID);
+  expect(result).toEqual({ error: expect.stringContaining("通信に失敗") });
+  spy.mockRestore();
 });

@@ -15,6 +15,7 @@ export type Lot = {
   decline_sec: number;
   description: string | null; // 出品者が直した説明文。無ければ null
   shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
+  photo_url: string | null; // 出品の写真の公開 URL（#47）。無ければ null
   buyer: string | null;
   sold_price: number | null;
   sold_at: string | null;
@@ -32,6 +33,7 @@ export type FishInfo = Pick<
   | "origin"
   | "landed_at"
   | "description"
+  | "photo_url"
 >;
 
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻だけ（値段・購入者・購入の状態は持たない）

@@ -55,6 +55,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     decline_sec: 600,
     description: null,
     shipping_payer: "seller",
+    photo_url: null,
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",

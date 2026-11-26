@@ -32,6 +32,7 @@ import {
 } from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
+import { LotPhoto } from "@/components/LotPhoto";
 import { QrPanel } from "@/components/QrPanel";
 
 type Props = {
@@ -133,6 +134,14 @@ function LotCard({
           status === "active" && "bg-shu",
           status === "waiting" && "bg-primary",
           closed && "bg-muted-foreground/30",
+        )}
+      />
+      <LotPhoto
+        url={lot.photo_url}
+        alt={lot.species}
+        className={cn(
+          "aspect-[4/3] w-full rounded-xl",
+          closed && "opacity-70 grayscale",
         )}
       />
       <div className="flex items-baseline justify-between gap-2">

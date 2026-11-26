@@ -1,10 +1,17 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
 import type { BuyResult } from "@/lib/lots";
 import { LotList } from "./LotList";
 
-afterEach(cleanup);
+const PHOTO_URL =
+  "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg";
+
+beforeEach(() => vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 const T0 = new Date("2026-11-15T03:00:00.000Z").getTime();
 const at = (sec: number) => new Date(T0 + sec * 1000);
@@ -32,6 +39,7 @@ function lot(overrides: Partial<Lot>): Lot {
     created_at: at(-400).toISOString(),
     wants_count: 0,
     shipping_payer: "seller",
+    photo_url: null,
     ...overrides,
   };
 }
@@ -385,4 +393,30 @@ test("25 kg を超える購入者負担のロットは、箱を分けた送料�
   expect(
     screen.getByText("＋送料 ¥5,700（2 箱・購入者負担・関東まで・仮）"),
   ).toBeTruthy();
+});
+
+test("写真のあるロットはカードに写真が出る。無いロットは今までどおり（#47）", () => {
+  render(
+    <LotList
+      lots={[
+        lot({ id: "p", species: "ノドグロ", photo_url: PHOTO_URL }),
+        lot({ id: "n", species: "ブリ", photo_url: null }),
+      ]}
+      now={NOW}
+    />,
+  );
+  expect(
+    screen.getByRole("img", { name: "ノドグロ" }).getAttribute("src"),
+  ).toBe(PHOTO_URL);
+  expect(screen.queryByRole("img", { name: "ブリ" })).toBeNull();
+});
+
+test("自分の Storage でない写真の URL は、読み込まない（#47）", () => {
+  render(
+    <LotList
+      lots={[lot({ photo_url: "https://evil.example/a.jpg" })]}
+      now={NOW}
+    />,
+  );
+  expect(screen.queryByRole("img")).toBeNull();
 });

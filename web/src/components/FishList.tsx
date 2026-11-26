@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
+import { LotPhoto } from "@/components/LotPhoto";
 import { Button } from "@/components/ui/button";
 import type { FishCard } from "@/lib/auction";
 import { Input } from "@/components/ui/input";
@@ -179,6 +180,11 @@ function ReadyList({
                 href={lotUrl(window.location.origin, lot.id)}
                 className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
               >
+                <LotPhoto
+                  url={lot.photo_url}
+                  alt={lot.species}
+                  className="size-20 shrink-0 rounded-xl"
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-xl font-bold">{lot.species}</span>

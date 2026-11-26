@@ -18,6 +18,7 @@ const card = (o: Partial<FishCard>): FishCard => ({
   description: null,
   created_at: "2026-11-27T08:00:00+09:00",
   wants_count: 0,
+  photo_url: null,
   ...o,
 });
 
@@ -89,4 +90,23 @@ test("検索で絞り込める（産地・締め方・ひらがなでも）。�
   expect(names()).toEqual(["ノドグロ"]);
   fireEvent.change(box, { target: { value: "マグロ" } });
   expect(screen.getByText("条件に合う魚はありません")).toBeTruthy();
+});
+
+test("写真のある魚は一覧に写真が出る。無い魚は今までどおり（#47）", async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "p",
+        species: "ノドグロ",
+        photo_url:
+          "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg",
+      }),
+      card({ id: "n", species: "甘エビ", photo_url: null }),
+    ],
+  });
+  render(<FishList />);
+  expect(await screen.findByRole("img", { name: "ノドグロ" })).toBeTruthy();
+  expect(screen.queryByRole("img", { name: "甘エビ" })).toBeNull();
+  vi.unstubAllEnvs();
 });

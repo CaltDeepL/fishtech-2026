@@ -26,6 +26,7 @@ const base: Lot = {
   created_at: ago(10),
   wants_count: 3,
   shipping_payer: "seller",
+  photo_url: null,
 };
 
 test("matchesQuery：魚種・産地・締め方・出品者・説明文のどれかに含まれれば通す", () => {
@@ -99,6 +100,7 @@ test("sortFish：消費者版は新しい順と人気順だけ", () => {
     origin: "o",
     landed_at: ago(100),
     description: null,
+    photo_url: null,
     created_at: ago(min),
     wants_count: wants,
   });
