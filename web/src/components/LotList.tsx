@@ -102,6 +102,10 @@ function LotCard({
       : currentPrice(lot, now);
 
   const closed = status === "ended" || status === "sold";
+  // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
+  const fee =
+    lot.shipping_payer === "buyer" ? shippingFee(lot.amount_kg, region) : null;
+  const buyerTotal = fee === null ? null : price + fee;
   // 開始価格から下限価格まで、どこまで下がったか（0〜1）。見た目だけなので読み上げない
   const range = lot.start_price - lot.floor_price;
   const progress =
@@ -163,8 +167,13 @@ function LotCard({
           <span>食べたい {lot.wants_count}</span>
         </p>
       </div>
-      <p className="-mt-1 text-sm text-muted-foreground tabular-nums">
-        {shippingLabel(lot, region)}
+      <p className="-mt-1 flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
+        <span>{shippingLabel(lot, region)}</span>
+        {buyerTotal !== null && (
+          <span className="font-medium text-foreground">
+            合計 {yen(buyerTotal)}
+          </span>
+        )}
       </p>
 
       {(status === "active" || status === "waiting") && (

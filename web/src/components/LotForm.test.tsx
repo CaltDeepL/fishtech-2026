@@ -126,9 +126,9 @@ test("保存に失敗したらメッセージを出し、入力は消えない",
   expect(
     await screen.findByText("出品できませんでした（テスト）"),
   ).toBeTruthy();
-  expect(
-    (screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value,
-  ).toBe("ノドグロ");
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
+    "ノドグロ",
+  );
 });
 
 test("送信中はボタンが無効で、二重送信されない", async () => {
@@ -155,9 +155,7 @@ test("「続けて出品」で空のフォームに戻る", async () => {
   fillValid();
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
-  expect(
-    (screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value,
-  ).toBe("");
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe("");
 });
 
 test("説明文を入れて出品すると、前後の空白を除いた本文が保存される", async () => {

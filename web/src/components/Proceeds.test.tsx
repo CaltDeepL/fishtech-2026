@@ -84,3 +84,18 @@ test("価格がまだ入っていなければ何も出さない", () => {
   );
   expect(container.innerHTML).toBe("");
 });
+
+test("下限の手取りが送料とちょうど同じなら注意は出ない（下回るときだけ出す）", () => {
+  // 2.5 kg・関東 → 送料 1,900 円。下限 4,222 円 → 手数料 422 円 → 手取り 1,900 円
+  render(
+    <Proceeds
+      amountKg="2.5"
+      startPrice="9000"
+      floorPrice="4222"
+      payer="seller"
+    />,
+  );
+  const text = region().textContent ?? "";
+  expect(text).toContain("下限 ¥1,900");
+  expect(text).not.toContain("運送費に見合いません");
+});

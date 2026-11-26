@@ -245,9 +245,9 @@ test("下のタブで競り・出品・質問を切り替え、出品の入力�
   fireEvent.click(within(nav).getByRole("button", { name: "競り" }));
   expect(screen.getByRole("button", { name: "ノドグロを買う" })).toBeTruthy();
   fireEvent.click(within(nav).getByRole("button", { name: "出品" }));
-  expect(
-    (screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value,
-  ).toBe("アジ");
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
+    "アジ",
+  );
 });
 
 test("届け先の地域を選ぶと、購入者負担のカードの送料が変わり、端末に覚える", async () => {

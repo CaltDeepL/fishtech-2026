@@ -319,6 +319,7 @@ test("出品者負担のカードには「送料込み」、購入者負担の�
     screen.getByRole("heading", { name }).closest("li") as HTMLElement;
   expect(card("ノドグロ").textContent).toContain("送料込み（出品者負担）");
   // 2.5 kg → 80 サイズ 1600 円＋九州 700 円（仮の運賃表）
+  expect(card("ノドグロ").textContent).not.toContain("合計");
   expect(card("ブリ").textContent).toContain(
     "＋送料 ¥2,300（購入者負担・九州まで・仮）",
   );
@@ -354,4 +355,15 @@ test("購入者負担のロットを買うと、結果に送料の目安が添�
       "ノドグロを ¥4,000 で購入しました（別に送料 ¥1,900 の目安）",
     ),
   ).toBeTruthy();
+});
+
+test("購入者負担のカードには、今の値段＋送料の合計が出る", () => {
+  // 競り中で今 4000 円（lots の a と同じ時刻）、2.5 kg・関東で送料 1,900 円
+  render(
+    <LotList
+      now={NOW}
+      lots={[lot({ id: "a", species: "ノドグロ", shipping_payer: "buyer" })]}
+    />,
+  );
+  expect(screen.getByText("合計 ¥5,900")).toBeTruthy();
 });

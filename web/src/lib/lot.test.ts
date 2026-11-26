@@ -178,9 +178,7 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
 });
 
 test("説明文は任意で、前後の空白を除いて 300 文字まで", () => {
-  expect(
-    validateLotForm({ ...valid, description: "" }, NOW).description,
-  ).toBeUndefined();
+  expect(validateLotForm({ ...valid, description: "" }, NOW).description).toBeUndefined();
   expect(
     validateLotForm(
       { ...valid, description: "あ".repeat(DESCRIPTION_MAX_LENGTH) },
@@ -200,9 +198,7 @@ test("toLotInsert は説明文の前後の空白を除き、空なら null に�
     toLotInsert({ ...valid, description: "  朝獲れの一本です。 " }, NOW)
       .description,
   ).toBe("朝獲れの一本です。");
-  expect(
-    toLotInsert({ ...valid, description: "   " }, NOW).description,
-  ).toBeNull();
+  expect(toLotInsert({ ...valid, description: "   " }, NOW).description).toBeNull();
 });
 
 test("初期値の説明文は空", () => {
