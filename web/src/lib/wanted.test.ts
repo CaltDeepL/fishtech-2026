@@ -15,6 +15,8 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   buyer_region: null,
   buyer_kind: "business",
   sold_at: null,
+  starts_at: "2026-11-27T09:00:00+09:00",
+  duration_sec: 900,
   ...o,
 });
 

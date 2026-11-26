@@ -41,9 +41,18 @@ export type FishInfo = Pick<
 >;
 
 // 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない
-// 買い手が消費者のときは、画面が名前を出さない（#49。deliveryNote）。そのために buyer_kind を持つ
+// 買い手が消費者のときは、画面が名前を出さない（#49。deliveryNote）。そのために buyer_kind を持つ。
+// starts_at・duration_sec は、売れ残りを買える残り時間（consumerOffer）を出すため
 export type WantedFish = FishInfo &
-  Pick<Lot, "buyer" | "buyer_kind" | "buyer_region" | "sold_at">;
+  Pick<
+    Lot,
+    | "buyer"
+    | "buyer_kind"
+    | "buyer_region"
+    | "sold_at"
+    | "starts_at"
+    | "duration_sec"
+  >;
 
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻、「いま買える」の判定に要る時刻と売約の有無だけ
 // （値段・購入者は持たない）

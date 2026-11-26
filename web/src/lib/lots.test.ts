@@ -558,7 +558,7 @@ function stubSelectIn(result: unknown) {
   };
 }
 
-test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold_at だけを足した列で、値段の列を含まない", () => {
+test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold_at・starts_at・duration_sec だけを足した列で、値段の列を含まない", () => {
   const columns = WANTED_COLUMNS.split(",").map((c) => c.trim());
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
@@ -566,6 +566,8 @@ test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold
     "buyer_kind",
     "buyer_region",
     "sold_at",
+    "starts_at",
+    "duration_sec",
   ]);
   expect(WANTED_COLUMNS).not.toMatch(/price|shipping|\*/);
   // 購入者の列を持たない FISH_COLUMNS（対話の材料）は変えない

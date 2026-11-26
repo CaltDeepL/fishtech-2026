@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { FishCard } from "@/lib/auction";
 
@@ -195,4 +201,26 @@ test("競り中・待機中・売れた魚には「いま買える」を出さ�
   render(<FishList />);
   await screen.findByText("ノドグロ");
   expect(screen.getAllByText(/いま買える/)).toHaveLength(1); // 甘エビだけ
+});
+
+test("「食べたい」を押した魚の欄にも、売れ残りの買える残り時間を出す（#49）", async () => {
+  markWanted("a");
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000)); // 終了の 1 分後
+  vi.mocked(fetchWantedFish).mockResolvedValue({
+    lots: [
+      {
+        ...card({ id: "a", species: "ノドグロ" }),
+        buyer: null,
+        buyer_region: null,
+        buyer_kind: "business",
+      },
+    ],
+  });
+  render(<FishList />);
+  const section = await screen.findByRole("region", {
+    name: "食べたい した魚",
+  });
+  expect(
+    await within(section).findByText("いま買える・あと 29:00"),
+  ).toBeTruthy();
 });

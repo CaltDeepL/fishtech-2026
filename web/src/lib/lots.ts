@@ -319,9 +319,10 @@ export async function fetchLot(
 }
 
 // 「食べたい」を押した魚に出す列（#48）。魚の情報に、売れ先（buyer・buyer_region）と売れた時刻だけを足す。
-// buyer_kind（#49）は、消費者が買った魚の名前を出さないために読む。値段の列は選ばない。
+// buyer_kind（#49）は、消費者が買った魚の名前を出さないために読む。starts_at・duration_sec（#49）は、
+// 売れ残りを買える残り時間を出すため。値段の列は選ばない。
 // FISH_COLUMNS（対話の材料の取得に使う。購入者を含めない）は変えない
-export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_kind, buyer_region, sold_at`;
+export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_kind, buyer_region, sold_at, starts_at, duration_sec`;
 
 export type FetchWantedResult = { lots: WantedFish[]; error?: string };
 
