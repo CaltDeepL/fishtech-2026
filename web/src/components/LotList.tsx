@@ -24,7 +24,12 @@ import {
   type Tab,
 } from "@/lib/auction";
 import { formatDateTime } from "@/lib/format";
-import { DEFAULT_REGION, shippingFee, type Region } from "@/lib/shipping";
+import {
+  DEFAULT_REGION,
+  boxesOf,
+  shippingFee,
+  type Region,
+} from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
 import { QrPanel } from "@/components/QrPanel";
@@ -76,9 +81,11 @@ function noticeOf(lot: Lot, result: BuyResult, region: Region): Notice {
 function shippingLabel(lot: Lot, region: Region): string {
   if (lot.shipping_payer !== "buyer") return "送料込み（出品者負担）";
   const fee = shippingFee(lot.amount_kg, region);
+  const count = boxesOf(lot.amount_kg)?.length ?? 0;
+  const boxes = count > 1 ? `${count} 箱・` : ""; // 25 kg を超えると箱を分ける
   return fee === null
     ? `＋送料（購入者負担・${region}までの目安なし）`
-    : `＋送料 ${yen(fee)}（購入者負担・${region}まで・仮）`;
+    : `＋送料 ${yen(fee)}（${boxes}購入者負担・${region}まで・仮）`;
 }
 
 function LotCard({

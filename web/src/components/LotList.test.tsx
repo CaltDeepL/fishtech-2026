@@ -367,3 +367,22 @@ test("購入者負担のカードには、今の値段＋送料の合計が出�
   );
   expect(screen.getByText("合計 ¥5,900")).toBeTruthy();
 });
+
+test("25 kg を超える購入者負担のロットは、箱を分けた送料と箱の数が出る", () => {
+  render(
+    <LotList
+      now={NOW}
+      lots={[
+        lot({
+          id: "a",
+          species: "マダコ",
+          amount_kg: 40,
+          shipping_payer: "buyer",
+        }),
+      ]}
+    />,
+  );
+  expect(
+    screen.getByText("＋送料 ¥5,700（2 箱・購入者負担・関東まで・仮）"),
+  ).toBeTruthy();
+});

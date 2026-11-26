@@ -82,18 +82,41 @@ test("購入者負担なら、手取りから送料を引かず、送料は買�
   expect(text).not.toContain("運送費に見合いません");
 });
 
-test("量が無い・重すぎるときは送料の目安なしと出し、手取りは手数料だけ引く", () => {
+test("量が無いときは送料の目安が出ないと出し、手取りは手数料だけ引く", () => {
+  render(
+    <Proceeds amountKg="" startPrice="5000" floorPrice="3000" payer="seller" />,
+  );
+  const text = region().textContent ?? "";
+  expect(text).toContain("量（kg）を入れると、送料の目安が出ます");
+  expect(text).toContain("開始 ¥4,500");
+});
+
+test("25 kg を超える量は箱を分けて送料を足し、箱の数も出す", () => {
+  // 40 kg・関東 → 160 サイズ 3,200 円＋120 サイズ 2,500 円 = 5,700 円（仮の運賃表）
   render(
     <Proceeds
-      amountKg="30"
-      startPrice="5000"
-      floorPrice="3000"
+      amountKg="40"
+      startPrice="80000"
+      floorPrice="50000"
       payer="seller"
     />,
   );
   const text = region().textContent ?? "";
-  expect(text).toContain("送料の目安を出せません");
-  expect(text).toContain("開始 ¥4,500");
+  expect(text).toContain("送料 ¥5,700（2 箱・届け先が関東（豊洲）の場合）");
+  expect(text).toContain("開始 ¥66,300"); // 80000 − 8000 − 5700
+  expect(text).toContain("下限 ¥39,300"); // 50000 − 5000 − 5700
+});
+
+test("1 箱に収まるときは箱の数を出さない", () => {
+  render(
+    <Proceeds
+      amountKg="25"
+      startPrice="9000"
+      floorPrice="8000"
+      payer="seller"
+    />,
+  );
+  expect(region().textContent).not.toContain("箱・");
 });
 
 test("価格がまだ入っていなければ何も出さない", () => {

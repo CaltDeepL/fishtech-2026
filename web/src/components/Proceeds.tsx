@@ -3,6 +3,7 @@ import {
   DEFAULT_REGION,
   FEE_RATE,
   netProceeds,
+  boxesOf,
   shippingFee,
   type ShippingPayer,
 } from "@/lib/shipping";
@@ -31,6 +32,8 @@ export function Proceeds({ amountKg, startPrice, floorPrice, payer }: Props) {
 
   const amount = parseAmount(amountKg);
   const shipping = amount === null ? null : shippingFee(amount, DEFAULT_REGION);
+  const boxCount = amount === null ? 0 : (boxesOf(amount)?.length ?? 0);
+  const boxes = boxCount > 1 ? `${boxCount} 箱・` : ""; // 25 kg を超えると箱を分ける
   const net = (price: number) => netProceeds(price, shipping ?? 0, payer).net;
   // 出品者負担で、下限価格まで下がると赤字（手取りがマイナス）になるときだけ注意を出す
   const losing =
@@ -50,16 +53,16 @@ export function Proceeds({ amountKg, startPrice, floorPrice, payer }: Props) {
         {floor !== null && `下限 ${signedYen(net(floor))}`}
       </p>
       {shipping === null ? (
-        <p>送料の目安を出せません（量を入れてください。1 箱 25 kg まで）</p>
+        <p>量（kg）を入れると、送料の目安が出ます</p>
       ) : payer === "seller" ? (
         <p>
-          送料 {yen(shipping)}（届け先が{DEFAULT_REGION}
+          送料 {yen(shipping)}（{boxes}届け先が{DEFAULT_REGION}
           （豊洲）の場合）を出品者が払います
         </p>
       ) : (
         <p>
-          送料は購入者が払います（{DEFAULT_REGION}（豊洲）までなら{" "}
-          {yen(shipping)}）
+          送料は購入者が払います（{boxes}
+          {DEFAULT_REGION}（豊洲）までなら {yen(shipping)}）
         </p>
       )}
       {losing && (

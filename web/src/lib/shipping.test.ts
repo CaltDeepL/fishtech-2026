@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   DEFAULT_REGION,
+  boxesOf,
   FEE_RATE,
   REGIONS,
   isRegion,
@@ -29,9 +30,26 @@ test("送料は量と地域で決まる。遠い地域ほど高く、重いほ�
   expect(shippingFee(2, "関東")!).toBeLessThan(shippingFee(20, "関東")!);
 });
 
-test("送料の目安を出せないとき（重すぎる・量が無い）は null", () => {
-  expect(shippingFee(30, "関東")).toBeNull();
+test("25 kg を超える量は箱を分ける。25 kg ちょうどは 1 箱", () => {
+  expect(boxesOf(25)).toEqual([160]);
+  expect(boxesOf(40)).toEqual([160, 120]); // 25 kg ＋ 15 kg
+  expect(boxesOf(50)).toEqual([160, 160]); // 余りなし
+  expect(boxesOf(51)).toEqual([160, 160, 60]); // 余り 1 kg
+  expect(boxesOf(0)).toBeNull();
+  expect(boxesOf(Number.NaN)).toBeNull();
+});
+
+test("箱を分けたときの送料は、箱ごとの送料の合計", () => {
+  // 関東：160 サイズ 2900＋300、120 サイズ 2200＋300（仮の運賃表）
+  expect(shippingFee(40, "関東")).toBe(3200 + 2500);
+  expect(shippingFee(40, "関東")).toBe(
+    shippingFee(25, "関東")! + shippingFee(15, "関東")!,
+  );
+});
+
+test("量が無い・正の数でないときは送料の目安なし（null）", () => {
   expect(shippingFee(0, "関東")).toBeNull();
+  expect(shippingFee(-1, "関東")).toBeNull();
 });
 
 test("既定の届け先は関東（豊洲）で、地域の一覧に入っている", () => {
