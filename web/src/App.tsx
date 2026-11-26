@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AskPanel } from "@/components/AskPanel";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
+import { TodaySummary } from "@/components/TodaySummary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,6 +68,7 @@ function App() {
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col gap-6 p-4">
       <h1 className="text-2xl font-bold">FishTech 競り下げ</h1>
+      {client && <TodaySummary lots={lots} now={now} />}
       {client && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
