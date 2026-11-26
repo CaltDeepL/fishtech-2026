@@ -8,12 +8,19 @@ vi.mock("@/lib/lots", () => ({
   insertLot: vi.fn(),
   buyLot: vi.fn(),
   fetchLot: vi.fn(),
+  fetchFishList: vi.fn(),
   addWant: vi.fn(),
 }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 
 import { Root } from "./Root";
-import { buyLot, fetchLot, fetchLots, insertLot } from "@/lib/lots";
+import {
+  buyLot,
+  fetchFishList,
+  fetchLot,
+  fetchLots,
+  insertLot,
+} from "@/lib/lots";
 import { subscribeLotChanges } from "@/lib/realtime";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -43,19 +50,55 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(fetchLots).mockResolvedValue({ lots: [lot] });
   vi.mocked(fetchLot).mockResolvedValue({ lot });
+  vi.mocked(fetchFishList).mockResolvedValue({ lots: [lot] });
 });
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
 
-test("?lot= が無ければ業者版（出品フォームと「買う」）", async () => {
+test("何も無ければ入口。業者版・消費者版へのリンクと、登録・ログインの説明が出る", () => {
   render(<Root search="" />);
+  expect(
+    screen.getByRole("link", { name: /業者版/ }).getAttribute("href"),
+  ).toBe("/?view=business");
+  expect(
+    screen.getByRole("link", { name: /消費者版/ }).getAttribute("href"),
+  ).toBe("/?view=consumer");
+  expect(
+    screen.getByText(/事業者として登録し、ログインして使います/),
+  ).toBeTruthy();
+  expect(screen.getByText(/会員登録し、ログインして使います/)).toBeTruthy();
+  expect(fetchLots).not.toHaveBeenCalled(); // 入口では何も取得しない
+  expect(fetchFishList).not.toHaveBeenCalled();
+});
+
+test("?view=consumer なら消費者版の魚の一覧。値段・購入の部品は無く、魚のページへのリンクが出る", async () => {
+  render(<Root search="?view=consumer" />);
+  const link = await screen.findByRole("link", { name: /ノドグロ/ });
+  expect(link.getAttribute("href")).toBe(
+    `${window.location.origin}/?lot=${ID}`,
+  );
+  expect(document.body.textContent).not.toContain("¥");
+  expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+  expect(fetchLots).not.toHaveBeenCalled(); // 値段の入った一覧は取らない
+  expect(
+    screen.getByRole("complementary", { name: "体験版のお知らせ" }).textContent,
+  ).toContain("会員登録し、ログインして使います");
+  expect(screen.getByRole("link", { name: "業者版へ" })).toBeTruthy();
+});
+
+test("?view=business なら業者版（出品フォームと「買う」）。体験版のお知らせと消費者版への切り替えが出る", async () => {
+  render(<Root search="?view=business" />);
   expect(
     await screen.findByRole("button", { name: "ノドグロを買う" }),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "出品" })); // 下のタブ
   expect(screen.getByRole("button", { name: "出品する" })).toBeTruthy();
+  expect(
+    screen.getByRole("complementary", { name: "体験版のお知らせ" }).textContent,
+  ).toContain("事業者として登録し、ログインして使います");
+  expect(screen.getByRole("link", { name: "消費者版へ" })).toBeTruthy();
 });
 
 test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取得も無い", async () => {
@@ -63,7 +106,7 @@ test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取�
   await screen.findByRole("heading", { name: "ノドグロ" });
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "出品する" })).toBeNull();
-  expect(screen.queryByLabelText("魚種")).toBeNull(); // 隠れた出品フォームも無い
+  expect(screen.queryByLabelText(/魚種/)).toBeNull(); // 隠れた出品フォームも無い
   expect(screen.queryByLabelText(/屋号・店名/)).toBeNull();
   expect(fetchLots).not.toHaveBeenCalled();
   expect(buyLot).not.toHaveBeenCalled();

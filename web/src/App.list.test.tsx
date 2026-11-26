@@ -144,7 +144,7 @@ test("出品に成功すると、一覧を取り直す", async () => {
   fireEvent.change(screen.getByLabelText("出品者（屋号）"), {
     target: { value: "山田水産" },
   });
-  fireEvent.change(screen.getByLabelText("魚種"), {
+  fireEvent.change(screen.getByLabelText("魚種（カタカナ）"), {
     target: { value: "アジ" },
   });
   fireEvent.change(screen.getByLabelText("量（kg）"), {
@@ -165,7 +165,7 @@ test("出品画面で魚種を入れると需給ボードが出て、ほかの�
   render(<App />);
   await screen.findByText("食べたい 0");
   fireEvent.click(screen.getByRole("button", { name: "出品" }));
-  fireEvent.change(screen.getByLabelText("魚種"), {
+  fireEvent.change(screen.getByLabelText("魚種（カタカナ）"), {
     target: { value: "のどぐろ" }, // 表記ゆれでも同じ魚種として数える
   });
   const board = await screen.findByRole("region", { name: "需給ボード" });
@@ -237,14 +237,14 @@ test("下のタブで競り・出品・質問を切り替え、出品の入力�
 
   fireEvent.click(within(nav).getByRole("button", { name: "出品" }));
   expect(screen.queryByRole("button", { name: "ノドグロを買う" })).toBeNull();
-  fireEvent.change(screen.getByLabelText("魚種"), {
+  fireEvent.change(screen.getByLabelText("魚種（カタカナ）"), {
     target: { value: "アジ" },
   });
 
   fireEvent.click(within(nav).getByRole("button", { name: "競り" }));
   expect(screen.getByRole("button", { name: "ノドグロを買う" })).toBeTruthy();
   fireEvent.click(within(nav).getByRole("button", { name: "出品" }));
-  expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
     "アジ",
   );
 });

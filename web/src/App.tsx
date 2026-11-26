@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AskPanel } from "@/components/AskPanel";
+import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { TodaySummary } from "@/components/TodaySummary";
@@ -86,6 +87,7 @@ function App() {
 
   return (
     <div className="min-h-svh bg-background">
+      <DemoNotice audience="business" />
       <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
         <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-4">
           <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">

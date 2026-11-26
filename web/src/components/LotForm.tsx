@@ -162,11 +162,12 @@ export function LotForm({
             autoComplete="organization"
           />
         </Field>
-        <Field id="species" label="魚種" error={errors.species}>
+        <Field id="species" label="魚種（カタカナ）" error={errors.species}>
           <Input
             {...bind("species")}
             className={controlClass}
             autoComplete="off"
+            placeholder="例：ノドグロ"
           />
         </Field>
         {lots && (

@@ -1,11 +1,23 @@
 import App from "@/App";
+import { FishList } from "@/components/FishList";
 import { FishPage } from "@/components/FishPage";
-import { parseLotId } from "@/lib/route";
+import { Home } from "@/components/Home";
+import { parseScreen } from "@/lib/route";
 
-// QR の URL（/?lot=<id>）なら消費者版。それ以外は業者版。
+// QR の URL（/?lot=<id>）なら消費者版の魚のページ。?view= で業者版・消費者版の一覧、どちらも無ければ入口。
 // ?lot= があるときは、id が不正でも業者版に落とさない（購入・出品の部品を出さない）
 export function Root({ search }: { search: string }) {
-  const route = parseLotId(search);
-  if (route.kind === "none") return <App />;
-  return <FishPage lotId={route.kind === "lot" ? route.id : null} />;
+  const screen = parseScreen(search);
+  switch (screen.kind) {
+    case "home":
+      return <Home />;
+    case "business":
+      return <App />;
+    case "consumer":
+      return <FishList />;
+    case "lot":
+      return <FishPage lotId={screen.id} />;
+    case "invalid":
+      return <FishPage lotId={null} />;
+  }
 }

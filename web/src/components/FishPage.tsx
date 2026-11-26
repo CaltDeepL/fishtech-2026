@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AskPanel } from "@/components/AskPanel";
 import { Button } from "@/components/ui/button";
-import { Fish, Heart, MapPin } from "lucide-react";
+import { Heart, MapPin } from "lucide-react";
+import { ConsumerShell } from "@/components/ConsumerShell";
 import type { FishInfo } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
@@ -17,31 +18,6 @@ type Load =
   | { state: "error"; error: string }
   | { state: "notFound" }
   | { state: "ready"; lot: FishInfo };
-
-function Shell({
-  hero,
-  children,
-}: {
-  hero?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-h-svh bg-background">
-      <header className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-14">
-          <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-primary-foreground/70">
-            <Fish className="size-4" aria-hidden />
-            いしかわの海の幸
-          </p>
-          {hero}
-        </div>
-      </header>
-      <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-        {children}
-      </main>
-    </div>
-  );
-}
 
 // 消費者版。魚の情報と「食べたい」だけ。購入・値段・購入者は出さない（業者版の部品も使わない）
 export function FishPage({ lotId }: Props) {
@@ -90,25 +66,25 @@ export function FishPage({ lotId }: Props) {
 
   if (!client) {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p role="alert" className="text-sm text-destructive">
           接続先が未設定です
         </p>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "loading") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p className="py-6 text-center text-sm text-muted-foreground">
           読み込み中…
         </p>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "error") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p role="alert" className="text-sm text-destructive">
           {load.error}
         </p>
@@ -122,14 +98,14 @@ export function FishPage({ lotId }: Props) {
         >
           もう一度試す
         </Button>
-      </Shell>
+      </ConsumerShell>
     );
   }
   if (load.state === "notFound") {
     return (
-      <Shell>
+      <ConsumerShell backToList>
         <p className="py-6 text-center text-base">魚が見つかりません</p>
-      </Shell>
+      </ConsumerShell>
     );
   }
 
@@ -141,7 +117,8 @@ export function FishPage({ lotId }: Props) {
     ["出品者", lot.seller],
   ];
   return (
-    <Shell
+    <ConsumerShell
+      backToList
       hero={
         <div className="flex flex-col gap-1">
           <h1 className="text-4xl font-bold tracking-wide">{lot.species}</h1>
@@ -200,6 +177,6 @@ export function FishPage({ lotId }: Props) {
         )}
       </div>
       <AskPanel audience="consumer" lotId={lot.id} />
-    </Shell>
+    </ConsumerShell>
   );
 }
