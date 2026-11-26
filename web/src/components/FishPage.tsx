@@ -70,6 +70,7 @@ export function FishPage({ lotId }: Props) {
         setWantError(result.error); // 済みにはしない。押し直せる
         return;
       }
+      // already（この端末が前に押していた）のときは、今回選んだ理由は保存されない（DB は update を許さない）
       markWanted(lotId);
       setWanted(true);
     } finally {

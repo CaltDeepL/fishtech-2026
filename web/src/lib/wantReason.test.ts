@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import {
   WANT_REASONS,
@@ -65,4 +66,17 @@ test("reasonSummary：定数の順に「刺身 5・焼き 2」と並べ、0 件�
 
 test("reasonSummary：内訳が空なら空文字", () => {
   expect(reasonSummary({})).toBe("");
+});
+
+test("WANT_REASONS：DB の check 制約（0011）の値と同じ", () => {
+  const sql = readFileSync(
+    new URL(
+      "../../../supabase/migrations/0011_want_reason.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const inList = /reason in \(([^)]*)\)/.exec(sql)?.[1] ?? "";
+  const dbCodes = [...inList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  expect(dbCodes.sort()).toEqual(WANT_REASONS.map((r) => r.code).sort());
 });
