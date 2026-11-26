@@ -181,7 +181,7 @@ export async function answerQuestion(
   { context, question }: { context: string; question: string },
   deps: Deps & { deadlineMs?: number },
 ): Promise<AskResult> {
-  // primary を先頭にし、残りは PROVIDERS の並び（claude → gemini → groq）のまま
+  // primary を先頭にし、残りは PROVIDERS の並び（claude → groq → gemini）のまま
   const order = [primary, ...PROVIDERS.filter((p) => p !== primary)];
   const prompt = buildPrompt(context, question);
   const started = Date.now();

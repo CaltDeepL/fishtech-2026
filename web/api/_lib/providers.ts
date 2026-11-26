@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-// 呼ぶ順の既定。claude（有料。確実に返すための主）→ gemini・groq（無料枠の予備）
-export const PROVIDERS = ["claude", "gemini", "groq"] as const;
+// 呼ぶ順の既定。claude（有料。確実に返すための主）→ groq → gemini（無料枠の予備。Gemini は 4〜6 秒かかり、8 秒の上限に近いので最後）
+export const PROVIDERS = ["claude", "groq", "gemini"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export type Env = Record<string, string | undefined>;

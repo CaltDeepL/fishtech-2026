@@ -360,7 +360,7 @@ test("claude が 429・503・refusal・本文なしなら、再試行せず次�
   }
 });
 
-test("順番は claude → gemini → groq → 定型の案内。ANTHROPIC_API_KEY が無ければ claude は呼ばない", async () => {
+test("順番は claude → groq → gemini → 定型の案内（Gemini は遅いので最後）。ANTHROPIC_API_KEY が無ければ claude は呼ばない", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const hosts = () => [] as string[];
   const seen = hosts();
@@ -369,10 +369,10 @@ test("順番は claude → gemini → groq → 定型の案内。ANTHROPIC_API_K
     return new Response("x", { status: 503 });
   });
   expect(await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv })).toEqual({ text: UNAVAILABLE_TEXT, source: "template" });
-  expect(seen).toEqual(["claude", "gemini", "groq"]);
+  expect(seen).toEqual(["claude", "groq", "gemini"]);
   seen.length = 0;
   await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: { GEMINI_API_KEY: "g", GROQ_API_KEY: "q" } });
-  expect(seen).toEqual(["gemini", "groq"]);
+  expect(seen).toEqual(["groq", "gemini"]);
 });
 
 test("claude の答えも検査にかける（材料にない数字なら不採用で gemini へ）", async () => {
@@ -434,7 +434,7 @@ test("claude の失敗（400 の本文にキーが入る・接続失敗）でも
   expect(all).not.toContain("ECHOED-BODY");
 });
 
-test("LLM_PROVIDER を gemini にしても、失敗すると claude が 2 番目に呼ばれる（順番は claude・gemini・groq の並びのまま）", async () => {
+test("LLM_PROVIDER を gemini にしても、失敗すると claude が 2 番目に呼ばれる（順番は claude・groq・gemini の並びのまま）", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const seen: string[] = [];
   const fetchFn = vi.fn(async (url: string | URL | Request) => {
