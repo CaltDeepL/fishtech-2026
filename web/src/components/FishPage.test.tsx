@@ -10,8 +10,10 @@ import type { Lot } from "@/lib/auction";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} })); // 接続先がある状態
 vi.mock("@/lib/lots", () => ({ fetchLot: vi.fn(), addWant: vi.fn() }));
+vi.mock("@/lib/ask", () => ({ requestAnswer: vi.fn() }));
 
 import { FishPage } from "./FishPage";
+import { requestAnswer } from "@/lib/ask";
 import { addWant, fetchLot } from "@/lib/lots";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -181,4 +183,31 @@ test("送信中に重ねて押しても、1 回しか送らない", async () => 
   finish({ status: "added" });
   expect(await screen.findByText("「食べたい」を記録しました")).toBeTruthy();
   expect(addWant).toHaveBeenCalledTimes(1);
+});
+
+test("消費者版に質問欄があり、audience: consumer と開いている魚の id で聞く（#32）", async () => {
+  vi.mocked(requestAnswer).mockResolvedValue({
+    ok: true,
+    text: "石川県輪島です。",
+    source: "gemini",
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  fireEvent.change(screen.getByLabelText("魚について質問する"), {
+    target: { value: "この魚の産地は？" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "聞く" }));
+  expect(await screen.findByText("石川県輪島です。")).toBeTruthy();
+  expect(requestAnswer).toHaveBeenCalledWith({
+    audience: "consumer",
+    question: "この魚の産地は？",
+    lotId: ID,
+  });
+});
+
+test("見つからない魚・読み込み中・失敗のページには、質問欄を出さない", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({ lot: null });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("魚が見つかりません");
+  expect(screen.queryByLabelText("魚について質問する")).toBeNull();
 });

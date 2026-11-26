@@ -14,7 +14,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | --- | --- |
 | 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
 | データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
-| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）、消費者版の魚の情報ページ（#10。QR の URL は `/?lot=<lots の id>`。「食べたい」を押すと記録。購入の機能は入れていない）、リアルタイム表示（#11。業者版に「食べたい」の件数が出る。ほかの端末の出品・購入・「食べたい」は、1 秒以内に一覧へ反映。本番で 10 台同時の「食べたい」と 2 台同時の購入を確かめた）まで作った。出品画面の説明文（#12。任意の手入力。消費者版の魚の情報ページにも出る）まで作った。残りは #13 以降。作業は Issue #6〜#15 に分けてある |
+| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）、消費者版の魚の情報ページ（#10。QR の URL は `/?lot=<lots の id>`。「食べたい」を押すと記録。購入の機能は入れていない）、リアルタイム表示（#11。業者版に「食べたい」の件数が出る。ほかの端末の出品・購入・「食べたい」は、1 秒以内に一覧へ反映。本番で 10 台同時の「食べたい」と 2 台同時の購入を確かめた）まで作った。出品画面の説明文（#12。任意の手入力。消費者版の魚の情報ページにも出る）、購入者向けの対話（#32。業者版と消費者版に質問欄。答えは DB の情報だけから。`web/api/ask.ts`）まで作った。残りは #13 以降。作業は Issue #6〜#15 に分けてある |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
 12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
@@ -26,7 +26,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | 画面 | Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui |
 | 共有データ・リアルタイム配信 | Supabase（Postgres ＋ Realtime） |
 | 公開 | Vercel |
-| 生成 AI | Claude API を Vercel Functions から呼ぶ |
+| 生成 AI | Claude Haiku 5.5（主）・Gemini・Groq（予備）を Vercel Functions から呼ぶ。選んだ理由は [ADR 0002](docs/adr/0002-llm-provider.md) |
 
 選んだ理由と、見直す条件は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) に書いてある。
 
@@ -97,6 +97,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別）。画面用に同じ内容を `web/src/data/prices.json` にも置く（下記） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
+| `web/api/` | Vercel Functions。`ask.ts` が購入者向けの対話（#32）。LLM のキーはここだけが読む（`web/.env.example` の下半分） |
 | `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）

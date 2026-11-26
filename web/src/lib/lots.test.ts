@@ -4,6 +4,7 @@ import type { LotInsert } from "./lot";
 import {
   addWant,
   buyLot,
+  fetchFishList,
   fetchLot,
   FISH_COLUMNS,
   fetchLots,
@@ -360,4 +361,39 @@ test("addWant：ほかのエラーと通信失敗は error。内部情報は出�
     DEVICE,
   );
   expect(r2.status).toBe("error");
+});
+
+test("fetchFishList は FISH_COLUMNS だけを、新しい順に LOTS_LIMIT 件取る（値段・購入者の列は選ばない）", async () => {
+  const fish = { id: stored.id, seller: "山田水産", species: "ノドグロ" };
+  const { client, from, select, order, limit } = stubSelect({
+    data: [fish],
+    error: null,
+  });
+  expect(await fetchFishList(client)).toEqual({ lots: [fish] });
+  expect(from).toHaveBeenCalledWith("lots");
+  expect(select).toHaveBeenCalledWith(FISH_COLUMNS);
+  expect(FISH_COLUMNS).not.toMatch(/price|buyer|sold/);
+  expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
+  expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
+});
+
+test("fetchFishList：サーバーのエラーは固定文にする", async () => {
+  const detail = { message: 'permission denied for table "lots"' };
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client } = stubSelect({ data: null, error: detail });
+  const result = await fetchFishList(client);
+  expect(result.lots).toEqual([]);
+  expect(result.error).toBeTruthy();
+  expect(result.error).not.toContain(detail.message);
+});
+
+test("fetchFishList：通信が失敗（reject）したときも { lots: [], error } を返す", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const limit = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+  const from = vi.fn().mockReturnValue({
+    select: () => ({ order: () => ({ limit }) }),
+  });
+  const result = await fetchFishList({ from } as unknown as SupabaseClient);
+  expect(result.lots).toEqual([]);
+  expect(result.error).toContain("通信に失敗しました");
 });

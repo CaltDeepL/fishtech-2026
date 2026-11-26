@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AskPanel } from "@/components/AskPanel";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ function App() {
           />
         </section>
       )}
+      {client && <AskPanel audience="buyer" />}
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">出品する</h2>
         {client ? (
