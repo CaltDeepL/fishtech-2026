@@ -28,7 +28,7 @@ export const DEFAULT_REGION: Region = "関東"; // 豊洲
 export const isRegion = (s: string): s is Region =>
   (REGIONS as readonly string[]).includes(s);
 
-// 量（kg）の上限ごとの箱の大きさ。25 kg を超えると 1 箱に入らないので目安を出さない
+// 量（kg）の上限ごとの箱の大きさ。25 kg を超える量は boxesOf で箱を分ける
 const SIZES: { maxKg: number; size: number }[] = [
   { maxKg: 2, size: 60 },
   { maxKg: 5, size: 80 },
@@ -64,9 +64,28 @@ export function sizeOf(kg: number): number | null {
   return SIZES.find((s) => kg <= s.maxKg)?.size ?? null;
 }
 
+export const BOX_MAX_KG = SIZES[SIZES.length - 1].maxKg; // 1 箱に入る上限（25 kg）
+
+// 1 箱に入らない量は、25 kg の箱に詰めてから残りを 1 箱にする（例：40 kg → 160 サイズ＋120 サイズ）。
+// 量が正の数でなければ null
+export function boxesOf(kg: number): number[] | null {
+  if (!Number.isFinite(kg) || kg <= 0) return null;
+  const full = Math.floor(kg / BOX_MAX_KG);
+  const rest = kg - full * BOX_MAX_KG;
+  const top = SIZES[SIZES.length - 1].size;
+  const boxes: number[] = Array.from({ length: full }, () => top);
+  if (rest > 0) boxes.push(sizeOf(rest) as number); // rest は 0〜25 kg なので必ず箱が決まる
+  return boxes;
+}
+
+// 箱ごとの送料の合計。量が正の数でなければ null
 export function shippingFee(kg: number, region: Region): number | null {
-  const size = sizeOf(kg);
-  return size === null ? null : BASE_BY_SIZE[size] + ADD_BY_REGION[region];
+  const boxes = boxesOf(kg);
+  if (boxes === null) return null;
+  return boxes.reduce(
+    (sum, size) => sum + BASE_BY_SIZE[size] + ADD_BY_REGION[region],
+    0,
+  );
 }
 
 export type Proceeds = { fee: number; shipping: number; net: number };
