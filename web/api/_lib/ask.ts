@@ -66,15 +66,18 @@ const STATUS_LABEL: Record<LotStatus, string> = {
 
 const OPEN_MARK = "（いま開いている魚）";
 
+// 出品者が自由に入力する文字列は、改行を 1 つの空白にまとめる（偽の魚ブロックや「いま開いている魚」の印を作らせない）
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+
 function head(lot: FishInfo, index: number, openLotId: string | null): string[] {
   return [
     `■ ${index + 1} 件目${lot.id === openLotId ? OPEN_MARK : ""}`,
-    `魚種：${lot.species}`,
-    `締め方：${lot.method}`,
-    `産地：${lot.origin}`,
+    `魚種：${oneLine(lot.species)}`,
+    `締め方：${oneLine(lot.method)}`,
+    `産地：${oneLine(lot.origin)}`,
     `水揚げ：${jst(lot.landed_at)}`,
-    `出品者：${lot.seller}`,
-    ...(lot.description ? [`説明：${lot.description}`] : []),
+    `出品者：${oneLine(lot.seller)}`,
+    ...(lot.description ? [`説明：${oneLine(lot.description)}`] : []),
   ];
 }
 
@@ -122,6 +125,8 @@ export function buildPrompt(context: string, question: string) {
 // #12 では、プロンプトで禁じても、Groq が入力にない事実を書いた。指示に頼らず、答えのほうを検べる。
 // 数字（値段・量・件数・時刻）は、材料か質問に出てくるものだけを許す。名前や形容は機械では検べられない（ADR の見直す条件）
 
+const KANJI_YEN = /[〇一二三四五六七八九十百千万]+円/;
+
 // 全角を半角にし、桁区切りと先頭の 0 を落とす（「3,000」と「３０００」と「03」を同じ数として見る）
 function numbersIn(text: string): Set<string> {
   const t = text.normalize("NFKC").replace(/(\d),(?=\d{3})/g, "$1");
@@ -133,7 +138,11 @@ function numbersIn(text: string): Set<string> {
 export function checkAnswer(answer: string, context: string, question: string): boolean {
   const a = answer.trim();
   if (a === "" || a.length > ANSWER_MAX_LENGTH) return false;
-  const known = numbersIn(`${context}\n${question}`);
+  // 「三千円」「3千円」は数字として検べられない。材料の金額は算用数字で渡しているので、漢数字の金額は不採用
+  if (KANJI_YEN.test(a.normalize("NFKC"))) return false;
+  // 「■ n 件目」の連番は材料の数字に数えない（数えると、小さな数字を何でも通してしまう）
+  const facts = context.split("\n").filter((l) => !l.startsWith("■ ")).join("\n");
+  const known = numbersIn(`${facts}\n${question}`);
   for (const n of numbersIn(a)) if (!known.has(n)) return false;
   return true;
 }
