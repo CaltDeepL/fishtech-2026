@@ -384,6 +384,7 @@ export function LotForm({
               type="file"
               accept="image/*"
               onChange={(e) => void handlePhotoChange(e)}
+              disabled={submitting} // 写真を置いている間に、選び直し・取り外しをさせない
               aria-invalid={photoError ? true : undefined}
               aria-describedby={photoError ? "photo-error" : undefined}
               className="w-full text-base file:mr-3 file:h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-4 file:text-base file:font-medium"
@@ -405,6 +406,7 @@ export function LotForm({
                 type="button"
                 variant="outline"
                 className="h-11 text-base"
+                disabled={submitting}
                 onClick={clearPhoto}
               >
                 写真を外す

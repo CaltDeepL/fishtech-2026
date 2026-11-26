@@ -226,3 +226,45 @@ test("「続けて出品」で写真も空に戻る", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
   expect(screen.queryByRole("img", { name: "選んだ写真" })).toBeNull();
 });
+
+test("写真を置いている間（送信中）は、写真の選び直しと取り外しができない", async () => {
+  let finish: (r: { url: string }) => void = () => {};
+  const { onSubmit } = setup({
+    onUploadPhoto: vi
+      .fn<Upload>()
+      .mockReturnValue(new Promise((r) => (finish = r))),
+  });
+  fillValid();
+  await pick();
+  submit();
+  const input = screen.getByLabelText("写真（任意）") as HTMLInputElement;
+  const remove = screen.getByRole("button", {
+    name: "写真を外す",
+  }) as HTMLButtonElement;
+  await waitFor(() => expect(input.disabled).toBe(true));
+  expect(remove.disabled).toBe(true);
+  finish({ url: URL_OK });
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].photo_url).toBe(URL_OK);
+});
+
+test("続けて 2 枚選ぶと、先に選んだ写真の結果が後から返っても、あとの写真を使う", async () => {
+  const first = new Blob([new Uint8Array(1)], { type: "image/jpeg" });
+  const second = new Blob([new Uint8Array(2)], { type: "image/jpeg" });
+  let finishFirst: (r: { blob: Blob }) => void = () => {};
+  const resizePhoto = vi
+    .fn<Resize>()
+    .mockReturnValueOnce(new Promise((r) => (finishFirst = r)))
+    .mockResolvedValueOnce({ blob: second });
+  const { onSubmit, onUploadPhoto } = setup({ resizePhoto });
+  fillValid();
+  const input = screen.getByLabelText("写真（任意）");
+  fireEvent.change(input, { target: { files: [photoFile()] } });
+  fireEvent.change(input, { target: { files: [photoFile()] } });
+  await screen.findByRole("img", { name: "選んだ写真" });
+  finishFirst({ blob: first }); // 古い結果が遅れて返る
+  await new Promise((r) => setTimeout(r, 0));
+  submit();
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onUploadPhoto?.mock.calls[0][0]).toBe(second);
+});
