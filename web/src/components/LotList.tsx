@@ -14,6 +14,8 @@ import {
 } from "@/lib/auction";
 import { formatDateTime } from "@/lib/format";
 import type { BuyResult } from "@/lib/lots";
+import { lotUrl } from "@/lib/route";
+import { QrPanel } from "@/components/QrPanel";
 
 type Props = {
   lots: Lot[];
@@ -60,6 +62,7 @@ function LotCard({
   onBuy?: () => void;
   buying: boolean;
 }) {
+  const [showQr, setShowQr] = useState(false);
   const status = lotStatus(lot, now);
   const price =
     status === "sold" && lot.sold_price !== null
@@ -103,6 +106,22 @@ function LotCard({
         >
           買う
         </Button>
+      )}
+      <Button
+        variant="outline"
+        size="lg"
+        className="h-11 w-full text-base"
+        aria-expanded={showQr}
+        aria-label={`${lot.species}の QR を${showQr ? "閉じる" : "出す"}`}
+        onClick={() => setShowQr((v) => !v)}
+      >
+        {showQr ? "QR を閉じる" : "QR を出す"}
+      </Button>
+      {showQr && (
+        <QrPanel
+          url={lotUrl(window.location.origin, lot.id)}
+          label={lot.species}
+        />
       )}
     </li>
   );

@@ -12,3 +12,8 @@ export function parseLotId(search: string): Route {
   const id = raw.trim().toLowerCase();
   return UUID.test(id) ? { kind: "lot", id } : { kind: "invalid" };
 }
+
+// QR に入れる消費者版の URL。parseLotId と対になる
+export function lotUrl(origin: string, id: string): string {
+  return `${origin.replace(/\/+$/, "")}/?lot=${encodeURIComponent(id)}`;
+}
