@@ -54,6 +54,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     duration_sec: 900,
     decline_sec: 600,
     description: null,
+    shipping_payer: "seller",
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",
@@ -244,4 +245,16 @@ test("目安は入力欄に自動では入らない（#13）", () => {
   type("水揚げ時刻", "2026-03-10T09:00");
   expect(screen.getByLabelText("開始価格（円）")).toHaveProperty("value", "");
   expect(screen.getByLabelText("下限価格（円）")).toHaveProperty("value", "");
+});
+
+test("送料の負担を購入者にして出品すると、shipping_payer が buyer で保存され、手取りから送料を引かない", async () => {
+  const onSubmit = setup();
+  fillValid();
+  const proceeds = screen.getByRole("region", { name: "手取りの目安" });
+  expect(proceeds.textContent).toContain("を出品者が払います");
+  type("送料の負担", "buyer");
+  expect(proceeds.textContent).toContain("送料は購入者が払います");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ shipping_payer: "buyer" });
 });

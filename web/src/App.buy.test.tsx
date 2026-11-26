@@ -38,6 +38,7 @@ const running: Lot = {
   sold_at: null,
   created_at: new Date().toISOString(),
   wants_count: 0,
+  shipping_payer: "seller",
 };
 
 beforeEach(() => {

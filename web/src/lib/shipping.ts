@@ -1,0 +1,83 @@
+// 送料と手取りの目安（#44）。運賃表と手数料率は仮の値で、実在の運送会社の料金そのものではない。
+// DAY2 の聞き取りで直すときは、このファイルの値だけを直す。画面の文言もこの値から作る
+
+export const FEE_RATE = 0.1; // 販売手数料（仮）
+
+export type ShippingPayer = "seller" | "buyer";
+export const SHIPPING_PAYERS: { value: ShippingPayer; label: string }[] = [
+  { value: "seller", label: "出品者（送料込み）" },
+  { value: "buyer", label: "購入者（着払い）" },
+];
+export const isShippingPayer = (s: string): s is ShippingPayer =>
+  s === "seller" || s === "buyer";
+
+// 届け先の地域。発送はいつも石川（北陸）から
+export const REGIONS = [
+  "北陸",
+  "中部",
+  "関西",
+  "関東",
+  "東北",
+  "中国・四国",
+  "九州",
+  "北海道",
+  "沖縄",
+] as const;
+export type Region = (typeof REGIONS)[number];
+export const DEFAULT_REGION: Region = "関東"; // 豊洲
+export const isRegion = (s: string): s is Region =>
+  (REGIONS as readonly string[]).includes(s);
+
+// 量（kg）の上限ごとの箱の大きさ。25 kg を超えると 1 箱に入らないので目安を出さない
+const SIZES: { maxKg: number; size: number }[] = [
+  { maxKg: 2, size: 60 },
+  { maxKg: 5, size: 80 },
+  { maxKg: 10, size: 100 },
+  { maxKg: 15, size: 120 },
+  { maxKg: 20, size: 140 },
+  { maxKg: 25, size: 160 },
+];
+
+// 石川発・クール便込みの仮の運賃（円）。近場（北陸）の基本料金に、地域ごとの加算を足す
+const BASE_BY_SIZE: Record<number, number> = {
+  60: 1300,
+  80: 1600,
+  100: 1900,
+  120: 2200,
+  140: 2500,
+  160: 2900,
+};
+const ADD_BY_REGION: Record<Region, number> = {
+  北陸: 0,
+  中部: 100,
+  関西: 100,
+  関東: 300,
+  東北: 500,
+  "中国・四国": 400,
+  九州: 700,
+  北海道: 1200,
+  沖縄: 1800,
+};
+
+export function sizeOf(kg: number): number | null {
+  if (!Number.isFinite(kg) || kg <= 0) return null;
+  return SIZES.find((s) => kg <= s.maxKg)?.size ?? null;
+}
+
+export function shippingFee(kg: number, region: Region): number | null {
+  const size = sizeOf(kg);
+  return size === null ? null : BASE_BY_SIZE[size] + ADD_BY_REGION[region];
+}
+
+export type Proceeds = { fee: number; shipping: number; net: number };
+
+// 手取り ＝ 価格 − 手数料 − 送料（出品者負担のときだけ）。赤字ならマイナスのまま返す
+export function netProceeds(
+  price: number,
+  shipping: number,
+  payer: ShippingPayer,
+): Proceeds {
+  const fee = Math.round(price * FEE_RATE);
+  const paid = payer === "seller" ? shipping : 0;
+  return { fee, shipping: paid, net: price - fee - paid };
+}

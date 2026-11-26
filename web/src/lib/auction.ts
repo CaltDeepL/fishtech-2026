@@ -1,3 +1,4 @@
+import type { ShippingPayer } from "./shipping.ts";
 // lots の 1 行（select("*") の結果）に、「食べたい」の件数（端末数）を足したもの（fetchLots）
 export type Lot = {
   id: string;
@@ -13,6 +14,7 @@ export type Lot = {
   duration_sec: number;
   decline_sec: number;
   description: string | null; // 出品者が直した説明文。無ければ null
+  shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
   buyer: string | null;
   sold_price: number | null;
   sold_at: string | null;

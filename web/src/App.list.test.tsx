@@ -42,6 +42,7 @@ const running: Lot = {
   sold_at: null,
   created_at: new Date().toISOString(),
   wants_count: 0,
+  shipping_payer: "seller",
 };
 
 const unsubscribe = vi.fn();
@@ -247,4 +248,22 @@ test("下のタブで競り・出品・質問を切り替え、出品の入力�
   expect((screen.getByLabelText("魚種（カタカナ）") as HTMLInputElement).value).toBe(
     "アジ",
   );
+});
+
+test("届け先の地域を選ぶと、購入者負担のカードの送料が変わり、端末に覚える", async () => {
+  vi.mocked(fetchLots).mockResolvedValue({
+    lots: [{ ...running, shipping_payer: "buyer" }],
+  });
+  render(<App />);
+  expect(
+    await screen.findByText("＋送料 ¥1,900（購入者負担・関東まで・仮）"),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/届け先の地域/), {
+    target: { value: "九州" },
+  });
+  expect(
+    screen.getByText("＋送料 ¥2,300（購入者負担・九州まで・仮）"),
+  ).toBeTruthy();
+  expect(localStorage.getItem("fishtech:region")).toBe("九州");
+  localStorage.removeItem("fishtech:region");
 });

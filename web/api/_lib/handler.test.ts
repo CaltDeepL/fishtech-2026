@@ -30,6 +30,7 @@ const lot: Lot = {
   sold_at: null,
   created_at: "2026-11-15T02:50:00.000Z",
   wants_count: 4,
+  shipping_payer: "seller",
 };
 const fish: FishInfo = {
   id: ID,

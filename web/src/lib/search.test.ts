@@ -25,6 +25,7 @@ const base: Lot = {
   sold_at: null,
   created_at: ago(10),
   wants_count: 3,
+  shipping_payer: "seller",
 };
 
 test("matchesQuery：魚種・産地・締め方・出品者・説明文のどれかに含まれれば通す", () => {

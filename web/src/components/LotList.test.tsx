@@ -31,6 +31,7 @@ function lot(overrides: Partial<Lot>): Lot {
     sold_at: null,
     created_at: at(-400).toISOString(),
     wants_count: 0,
+    shipping_payer: "seller",
     ...overrides,
   };
 }
@@ -296,4 +297,73 @@ test("並べ替え：標準は終わりが近い順、人気順・値段の安�
   expect(species()).toEqual(["ブリ", "ノドグロ"]);
   fireEvent.change(select, { target: { value: "popular" } });
   expect(species()).toEqual(["ノドグロ", "ブリ"]);
+});
+
+test("出品者負担のカードには「送料込み」、購入者負担のカードには届け先までの送料の目安が出る", () => {
+  render(
+    <LotList
+      now={NOW}
+      region="九州"
+      lots={[
+        lot({ id: "a", species: "ノドグロ" }),
+        lot({
+          id: "b",
+          species: "ブリ",
+          method: "活け締め",
+          shipping_payer: "buyer",
+        }),
+      ]}
+    />,
+  );
+  const card = (name: string) =>
+    screen.getByRole("heading", { name }).closest("li") as HTMLElement;
+  expect(card("ノドグロ").textContent).toContain("送料込み（出品者負担）");
+  // 2.5 kg → 80 サイズ 1600 円＋九州 700 円（仮の運賃表）
+  expect(card("ノドグロ").textContent).not.toContain("合計");
+  expect(card("ブリ").textContent).toContain(
+    "＋送料 ¥2,300（購入者負担・九州まで・仮）",
+  );
+});
+
+test("届け先を渡さなければ、関東（豊洲）までの送料で出す", () => {
+  render(
+    <LotList
+      now={NOW}
+      lots={[lot({ id: "b", species: "ブリ", shipping_payer: "buyer" })]}
+    />,
+  );
+  expect(
+    screen.getByText("＋送料 ¥1,900（購入者負担・関東まで・仮）"),
+  ).toBeTruthy();
+});
+
+test("購入者負担のロットを買うと、結果に送料の目安が添えられる", async () => {
+  const onBuy = vi.fn(async (): Promise<BuyResult> => ({
+    status: "bought",
+    price: 4000,
+  }));
+  render(
+    <LotList
+      now={NOW}
+      onBuy={onBuy}
+      lots={[lot({ id: "a", species: "ノドグロ", shipping_payer: "buyer" })]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  expect(
+    await screen.findByText(
+      "ノドグロを ¥4,000 で購入しました（別に送料 ¥1,900 の目安）",
+    ),
+  ).toBeTruthy();
+});
+
+test("購入者負担のカードには、今の値段＋送料の合計が出る", () => {
+  // 競り中で今 4000 円（lots の a と同じ時刻）、2.5 kg・関東で送料 1,900 円
+  render(
+    <LotList
+      now={NOW}
+      lots={[lot({ id: "a", species: "ノドグロ", shipping_payer: "buyer" })]}
+    />,
+  );
+  expect(screen.getByText("合計 ¥5,900")).toBeTruthy();
 });

@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PriceSuggestion } from "@/components/PriceSuggestion";
+import { Proceeds } from "@/components/Proceeds";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
 import type { Lot } from "@/lib/auction";
+import { SHIPPING_PAYERS, isShippingPayer } from "@/lib/shipping";
 import { loadSeller, saveSeller } from "@/lib/seller";
 import {
   DECLINES_MIN,
@@ -235,6 +237,29 @@ export function LotForm({
             />
           </Field>
         </div>
+        <Field
+          id="shippingPayer"
+          label="送料の負担"
+          error={errors.shippingPayer}
+        >
+          <select {...bind("shippingPayer")} className={selectClass}>
+            {SHIPPING_PAYERS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Proceeds
+          amountKg={values.amountKg}
+          startPrice={values.startPrice}
+          floorPrice={values.floorPrice}
+          payer={
+            isShippingPayer(values.shippingPayer)
+              ? values.shippingPayer
+              : "seller"
+          }
+        />
       </Group>
       <Group title="時間">
         <div className="grid grid-cols-3 items-end gap-2">

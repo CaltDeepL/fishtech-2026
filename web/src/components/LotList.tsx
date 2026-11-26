@@ -24,6 +24,7 @@ import {
   type Tab,
 } from "@/lib/auction";
 import { formatDateTime } from "@/lib/format";
+import { DEFAULT_REGION, shippingFee, type Region } from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
 import { QrPanel } from "@/components/QrPanel";
@@ -34,6 +35,7 @@ type Props = {
   loading?: boolean;
   error?: string | null;
   onBuy?: (lot: Lot) => Promise<BuyResult>; // 渡されたときだけ、競り中のカードに「買う」を出す
+  region?: Region; // 買う側の届け先の地域。購入者負担のロットの送料の目安に使う（#44）
 };
 
 type Notice = { tone: "ok" | "ng"; text: string };
@@ -46,13 +48,21 @@ const TABS: { key: Tab; label: string }[] = [
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
 
-function noticeOf(lot: Lot, result: BuyResult): Notice {
+function noticeOf(lot: Lot, result: BuyResult, region: Region): Notice {
   switch (result.status) {
-    case "bought":
+    case "bought": {
+      // 購入者負担なら、送料の目安も添える（送料は記録しない。#44 の範囲外）
+      const fee =
+        lot.shipping_payer === "buyer"
+          ? shippingFee(lot.amount_kg, region)
+          : null;
       return {
         tone: "ok",
-        text: `${lot.species}を ${yen(result.price)} で購入しました`,
+        text:
+          `${lot.species}を ${yen(result.price)} で購入しました` +
+          (fee === null ? "" : `（別に送料 ${yen(fee)} の目安）`),
       };
+    }
     case "sold_out":
       return { tone: "ng", text: `${lot.species}は売り切れです` };
     case "closed":
@@ -62,16 +72,27 @@ function noticeOf(lot: Lot, result: BuyResult): Notice {
   }
 }
 
+// 購入者負担なら「＋送料 ¥X（地域まで）」、出品者負担なら「送料込み」。運賃は仮の値（lib/shipping.ts）
+function shippingLabel(lot: Lot, region: Region): string {
+  if (lot.shipping_payer !== "buyer") return "送料込み（出品者負担）";
+  const fee = shippingFee(lot.amount_kg, region);
+  return fee === null
+    ? `＋送料（購入者負担・${region}までの目安なし）`
+    : `＋送料 ${yen(fee)}（購入者負担・${region}まで・仮）`;
+}
+
 function LotCard({
   lot,
   now,
   onBuy,
   buying,
+  region,
 }: {
   lot: Lot;
   now: Date;
   onBuy?: () => void;
   buying: boolean;
+  region: Region;
 }) {
   const [showQr, setShowQr] = useState(false);
   const status = lotStatus(lot, now);
@@ -81,6 +102,10 @@ function LotCard({
       : currentPrice(lot, now);
 
   const closed = status === "ended" || status === "sold";
+  // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
+  const fee =
+    lot.shipping_payer === "buyer" ? shippingFee(lot.amount_kg, region) : null;
+  const buyerTotal = fee === null ? null : price + fee;
   // 開始価格から下限価格まで、どこまで下がったか（0〜1）。見た目だけなので読み上げない
   const range = lot.start_price - lot.floor_price;
   const progress =
@@ -142,6 +167,14 @@ function LotCard({
           <span>食べたい {lot.wants_count}</span>
         </p>
       </div>
+      <p className="-mt-1 flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
+        <span>{shippingLabel(lot, region)}</span>
+        {buyerTotal !== null && (
+          <span className="font-medium text-foreground">
+            合計 {yen(buyerTotal)}
+          </span>
+        )}
+      </p>
 
       {(status === "active" || status === "waiting") && (
         <div className="flex flex-col gap-1">
@@ -228,6 +261,7 @@ export function LotList({
   loading = false,
   error = null,
   onBuy,
+  region = DEFAULT_REGION,
 }: Props) {
   const [tab, setTab] = useState<Tab>("active");
   const [buying, setBuying] = useState(false);
@@ -248,7 +282,7 @@ export function LotList({
     setBuying(true);
     setNotice(null);
     try {
-      setNotice(noticeOf(lot, await onBuy(lot)));
+      setNotice(noticeOf(lot, await onBuy(lot), region));
     } catch (e) {
       console.error("購入の呼び出しで例外", e);
       setNotice({
@@ -373,6 +407,7 @@ export function LotList({
                 lot={lot}
                 now={now}
                 buying={buying}
+                region={region}
                 onBuy={onBuy ? () => void handleBuy(lot) : undefined}
               />
             ))}
