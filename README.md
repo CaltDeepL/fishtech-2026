@@ -26,7 +26,7 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 | 画面 | Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui |
 | 共有データ・リアルタイム配信 | Supabase（Postgres ＋ Realtime） |
 | 公開 | Vercel |
-| 生成 AI | Gemini（主）・Groq（予備）を Vercel Functions から呼ぶ。選んだ理由は [ADR 0002](docs/adr/0002-llm-provider.md) |
+| 生成 AI | Claude Haiku 5.5（主）・Gemini・Groq（予備）を Vercel Functions から呼ぶ。選んだ理由は [ADR 0002](docs/adr/0002-llm-provider.md) |
 
 選んだ理由と、見直す条件は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) に書いてある。
 

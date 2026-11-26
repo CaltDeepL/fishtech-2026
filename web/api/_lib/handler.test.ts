@@ -1,3 +1,5 @@
+// @vitest-environment node
+// 公式 SDK は jsdom（ブラウザ相当）では動かない。api/ はサーバーで動くコードなので node で試す
 import { afterEach, expect, test, vi } from "vitest";
 import type { FishInfo, Lot } from "../../src/lib/auction.ts";
 import { NO_LOTS_TEXT, UNAVAILABLE_TEXT } from "./ask.ts";
@@ -88,22 +90,27 @@ test("消費者版：魚の情報だけを取り、LLM に値段を送らない�
   expect(sent).not.toContain("円");
 });
 
-test("LLM_PROVIDER=groq なら groq を先に呼ぶ。不正な値は gemini", async () => {
-  const fetchFn = vi.fn(async (url: string | URL | Request) =>
-    String(url).includes("groq")
+test("主は既定で claude。LLM_PROVIDER で gemini・groq に替えられ、不正な値は claude", async () => {
+  const fetchFn = vi.fn(async (url: string | URL | Request) => {
+    const u = String(url);
+    if (u.includes("anthropic")) {
+      return Response.json({ id: "m", type: "message", role: "assistant", model: "m", content: [{ type: "text", text: "claude の答え" }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } });
+    }
+    return u.includes("groq")
       ? Response.json({ choices: [{ message: { content: "groq の答え" } }] })
-      : Response.json({ candidates: [{ content: { parts: [{ text: "gemini の答え" }] } }] }),
-  );
+      : Response.json({ candidates: [{ content: { parts: [{ text: "gemini の答え" }] } }] });
+  });
   const run = async (llm?: string) => {
     const res = await handleAskRequest(post(body), {
       ...deps(fetchFn as unknown as typeof fetch),
-      env: { ...env, LLM_PROVIDER: llm },
+      env: { ...env, ANTHROPIC_API_KEY: "c-secret", LLM_PROVIDER: llm },
     });
     return ((await res.json()) as { source: string }).source;
   };
+  expect(await run(undefined)).toBe("claude");
+  expect(await run("openai")).toBe("claude");
+  expect(await run("gemini")).toBe("gemini");
   expect(await run("groq")).toBe("groq");
-  expect(await run(undefined)).toBe("gemini");
-  expect(await run("openai")).toBe("gemini");
 });
 
 test.each([

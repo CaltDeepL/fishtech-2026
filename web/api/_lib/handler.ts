@@ -7,7 +7,7 @@ import {
   parseAskInput,
   type Audience,
 } from "./ask.ts";
-import type { Deps, Provider } from "./providers.ts";
+import { PROVIDERS, type Deps, type Provider } from "./providers.ts";
 
 const BODY_MAX_BYTES = 2048; // 入力は 3 項目だけ。これを超える本文は断る
 
@@ -18,9 +18,9 @@ export type LoadLots = (
 
 export type AskDeps = Deps & { loadLots: LoadLots; now: () => Date };
 
-// LLM_PROVIDER は主にするほう。未設定や知らない値は gemini
+// LLM_PROVIDER は主にするほう。未設定や知らない値は claude
 function primaryProvider(value: string | undefined): Provider {
-  return value === "groq" ? "groq" : "gemini";
+  return PROVIDERS.find((p) => p === value) ?? "claude";
 }
 
 export async function handleAskRequest(

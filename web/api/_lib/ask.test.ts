@@ -1,3 +1,5 @@
+// @vitest-environment node
+// 公式 SDK は jsdom（ブラウザ相当）では動かない。api/ はサーバーで動くコードなので node で試す
 import { afterEach, expect, test, vi } from "vitest";
 import type { FishInfo, Lot } from "../../src/lib/auction.ts";
 import {
@@ -280,4 +282,99 @@ test("材料：説明文・屋号・魚種の改行は 1 つの空白にまと�
     expect(c.split("\n").filter((l) => l.startsWith("魚種："))).toHaveLength(1);
     expect(c).toContain("出品者：山田 水産");
   }
+});
+
+// ---- Claude（主）----
+
+const claudeEnv = { ANTHROPIC_API_KEY: "c-secret", GEMINI_API_KEY: "g-secret", GROQ_API_KEY: "q-secret" };
+const claude = (content: unknown[], stop_reason = "end_turn") =>
+  Response.json({
+    id: "msg_1",
+    type: "message",
+    role: "assistant",
+    model: "claude-haiku-5-5",
+    content,
+    stop_reason,
+    stop_sequence: null,
+    usage: { input_tokens: 1, output_tokens: 1 },
+  });
+const claudeText = (text: string) => claude([{ type: "text", text }]);
+const routeAll = (c: () => Response, g: () => Response, q: () => Response) =>
+  vi.fn(async (url: string | URL | Request) => {
+    const u = String(url);
+    return u.includes("anthropic") ? c() : u.includes("groq") ? q() : g();
+  });
+
+test("claude：Haiku 5.5 に system と user を送り、本文の答えを返す。キーはヘッダだけに載る", async () => {
+  const fetchFn = routeAll(() => claudeText("石川県輪島です。"), () => gemini("使わない"), () => groq("使わない"));
+  const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result).toEqual({ text: "石川県輪島です。", source: "claude" });
+  expect(fetchFn).toHaveBeenCalledTimes(1);
+  const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+  expect(String(url)).toContain("api.anthropic.com/v1/messages");
+  expect(new Headers(init.headers).get("authorization")).toBe("Bearer c-secret"); // SDK 1.x は Bearer で送る
+  const sent = JSON.parse(String(init.body));
+  expect(sent.model).toBe("claude-haiku-5-5");
+  expect(sent.system).toContain("分かりません");
+  expect(sent.messages).toEqual([{ role: "user", content: expect.stringContaining("産地は？") }]);
+  expect(sent.output_config).toEqual({ effort: "low" });
+  // Haiku 5.5 は既定値以外の sampling（temperature など）を 400 にする。送らない
+  for (const k of ["temperature", "top_p", "top_k"]) expect(sent).not.toHaveProperty(k);
+  expect(String(url) + String(init.body)).not.toContain("c-secret");
+});
+
+test("claude：CLAUDE_MODEL で替えられる", async () => {
+  const fetchFn = routeAll(() => claudeText("石川県輪島です。"), () => gemini("x"), () => groq("x"));
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: { ...claudeEnv, CLAUDE_MODEL: "claude-sonnet-5-5" } });
+  const init = (fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1];
+  expect(JSON.parse(String(init.body)).model).toBe("claude-sonnet-5-5");
+});
+
+test("claude：thinking ブロックは除き、text ブロックだけをつなぐ", async () => {
+  const fetchFn = routeAll(
+    () => claude([{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: "石川県" }, { type: "text", text: "輪島です。" }]),
+    () => gemini("x"),
+    () => groq("x"),
+  );
+  const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result).toEqual({ text: "石川県輪島です。", source: "claude" });
+});
+
+test("claude が 429・503・refusal・本文なしなら、再試行せず次の gemini へ進む", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const bad: [string, () => Response][] = [
+    ["429", () => new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: "x" } }), { status: 429 })],
+    ["503", () => new Response("down", { status: 503 })],
+    ["refusal", () => claude([], "refusal")],
+    ["本文なし", () => claude([{ type: "thinking", thinking: "", signature: "s" }], "max_tokens")],
+  ];
+  for (const [, make] of bad) {
+    const fetchFn = routeAll(make, () => gemini("石川県輪島です。"), () => groq("使わない"));
+    const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+    expect(result.source).toBe("gemini");
+    // claude への呼び出しは 1 回だけ（SDK の自動再試行を切っている）
+    expect(fetchFn.mock.calls.filter(([u]) => String(u).includes("anthropic"))).toHaveLength(1);
+  }
+});
+
+test("順番は claude → gemini → groq → 定型の案内。ANTHROPIC_API_KEY が無ければ claude は呼ばない", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const hosts = () => [] as string[];
+  const seen = hosts();
+  const fetchFn = vi.fn(async (url: string | URL | Request) => {
+    seen.push(String(url).includes("anthropic") ? "claude" : String(url).includes("groq") ? "groq" : "gemini");
+    return new Response("x", { status: 503 });
+  });
+  expect(await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv })).toEqual({ text: UNAVAILABLE_TEXT, source: "template" });
+  expect(seen).toEqual(["claude", "gemini", "groq"]);
+  seen.length = 0;
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: { GEMINI_API_KEY: "g", GROQ_API_KEY: "q" } });
+  expect(seen).toEqual(["gemini", "groq"]);
+});
+
+test("claude の答えも検査にかける（材料にない数字なら不採用で gemini へ）", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = routeAll(() => claudeText("いまは 3500 円です。"), () => gemini("分かりません。"), () => groq("x"));
+  const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result).toEqual({ text: "分かりません。", source: "gemini" });
 });
