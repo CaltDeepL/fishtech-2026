@@ -343,7 +343,7 @@ test("claude：thinking ブロックは除き、text ブロックだけをつな
   expect(result).toEqual({ text: "石川県輪島です。", source: "claude" });
 });
 
-test("claude が 429・503・refusal・本文なしなら、再試行せず次の gemini へ進む", async () => {
+test("claude が 429・503・refusal・本文なしなら、再試行せず次の groq へ進む", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const bad: [string, () => Response][] = [
     ["429", () => new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: "x" } }), { status: 429 })],
@@ -352,9 +352,9 @@ test("claude が 429・503・refusal・本文なしなら、再試行せず次�
     ["本文なし", () => claude([{ type: "thinking", thinking: "", signature: "s" }], "max_tokens")],
   ];
   for (const [, make] of bad) {
-    const fetchFn = routeAll(make, () => gemini("石川県輪島です。"), () => groq("使わない"));
+    const fetchFn = routeAll(make, () => gemini("使わない"), () => groq("石川県輪島です。"));
     const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
-    expect(result.source).toBe("gemini");
+    expect(result.source).toBe("groq");
     // claude への呼び出しは 1 回だけ（SDK の自動再試行を切っている）
     expect(fetchFn.mock.calls.filter(([u]) => String(u).includes("anthropic"))).toHaveLength(1);
   }
@@ -375,11 +375,11 @@ test("順番は claude → groq → gemini → 定型の案内（Gemini は遅�
   expect(seen).toEqual(["groq", "gemini"]);
 });
 
-test("claude の答えも検査にかける（材料にない数字なら不採用で gemini へ）", async () => {
+test("claude の答えも検査にかける（材料にない数字なら不採用で groq へ）", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const fetchFn = routeAll(() => claudeText("いまは 3500 円です。"), () => gemini("分かりません。"), () => groq("x"));
+  const fetchFn = routeAll(() => claudeText("いまは 3500 円です。"), () => gemini("x"), () => groq("分かりません。"));
   const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
-  expect(result).toEqual({ text: "分かりません。", source: "gemini" });
+  expect(result).toEqual({ text: "分かりません。", source: "groq" });
 });
 
 // ---- レビューでの指摘（Claude 主への変更）----
