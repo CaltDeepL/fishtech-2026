@@ -1,5 +1,6 @@
 import { LOTS_LIMIT, type Lot } from "@/lib/auction";
 import { summarizeBoard } from "@/lib/board";
+import { kg, yen } from "@/lib/format";
 import { lookupPrice } from "@/lib/prices";
 
 type Props = {
@@ -8,10 +9,6 @@ type Props = {
   lots: Lot[]; // App が持っている最新の一覧（#11 のリアルタイム更新でそのまま変わる）
   now: Date;
 };
-
-const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
-const kg = (n: number) =>
-  `${n.toLocaleString("ja-JP", { maximumFractionDigits: 1 })} kg`;
 
 // 出品者向けの需給ボード。魚種が空なら何も出さない。
 // 供給の値段は lots の値のまま（円/kg か全体かは lots では決まっていない）。過去の単価は円/kg

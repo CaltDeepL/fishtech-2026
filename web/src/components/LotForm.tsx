@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PriceSuggestion } from "@/components/PriceSuggestion";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
 import type { Lot } from "@/lib/auction";
 import { loadSeller, saveSeller } from "@/lib/seller";
@@ -93,9 +94,9 @@ export function LotForm({
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
   });
 
-  // 需給ボードが過去の水揚げを引く月。水揚げ時刻の月（未入力・不正なら今月）
+  // 需給ボードと価格の目安が過去の水揚げを引く月。水揚げ時刻の月（未入力・不正なら今月）
   const landed = new Date(values.landedAt);
-  const boardMonth = (
+  const landedMonth = (
     Number.isNaN(landed.getTime()) ? now() : landed
   ).getMonth() + 1;
 
@@ -159,7 +160,7 @@ export function LotForm({
       {lots && (
         <SupplyDemandBoard
           species={values.species}
-          month={boardMonth}
+          month={landedMonth}
           lots={lots}
           now={boardNow ?? now()}
         />
@@ -190,6 +191,11 @@ export function LotForm({
           type="datetime-local"
         />
       </Field>
+      <PriceSuggestion
+        species={values.species}
+        month={landedMonth}
+        amountKg={values.amountKg}
+      />
       <Field id="startPrice" label="開始価格（円）" error={errors.startPrice}>
         <Input
           {...bind("startPrice")}
