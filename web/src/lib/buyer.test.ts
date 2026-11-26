@@ -1,12 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  BUYER_MAX_LENGTH,
-  loadBuyer,
-  loadRegion,
-  saveBuyer,
-  saveRegion,
-  validateBuyer,
-} from "./buyer";
+import { BUYER_MAX_LENGTH, loadBuyer, saveBuyer, validateBuyer } from "./buyer";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -49,23 +42,4 @@ test("localStorage が例外を投げても、読み書きは落ちない", () =
   });
   expect(loadBuyer()).toBe("");
   expect(() => saveBuyer("山田鮮魚")).not.toThrow();
-});
-
-test("届け先の地域を保存して読める。無い・不正なら既定（関東）", () => {
-  expect(loadRegion()).toBe("関東");
-  saveRegion("九州");
-  expect(loadRegion()).toBe("九州");
-  localStorage.setItem("fishtech:region", "火星");
-  expect(loadRegion()).toBe("関東");
-});
-
-test("localStorage が使えなくても、届け先は既定で動く", () => {
-  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-    throw new Error("blocked");
-  });
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-    throw new Error("blocked");
-  });
-  expect(loadRegion()).toBe("関東");
-  expect(() => saveRegion("九州")).not.toThrow();
 });

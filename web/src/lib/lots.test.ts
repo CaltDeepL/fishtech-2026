@@ -26,7 +26,6 @@ const row: LotInsert = {
   duration_sec: 900,
   decline_sec: 600,
   description: "脂がのったノドグロです。",
-  shipping_payer: "seller",
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）
@@ -374,7 +373,7 @@ test("fetchFishList は FISH_COLUMNS だけを、新しい順に LOTS_LIMIT 件�
   expect(await fetchFishList(client)).toEqual({ lots: [fish] });
   expect(from).toHaveBeenCalledWith("lots");
   expect(select).toHaveBeenCalledWith(FISH_COLUMNS);
-  expect(FISH_COLUMNS).not.toMatch(/price|buyer|sold|shipping/);
+  expect(FISH_COLUMNS).not.toMatch(/price|buyer|sold/);
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
 });

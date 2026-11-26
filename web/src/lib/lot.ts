@@ -1,5 +1,3 @@
-import { isShippingPayer, type ShippingPayer } from "./shipping.ts";
-
 export const METHODS = [
   "活け締め",
   "神経締め",
@@ -26,7 +24,6 @@ export type LotFormValues = {
   declineMin: string;
   startInMin: string;
   description: string; // 任意。出品者が手で入れる紹介文（空なら出さない）
-  shippingPayer: string; // "seller" か "buyer"（#44）
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
@@ -45,7 +42,6 @@ export type LotInsert = {
   duration_sec: number;
   decline_sec: number;
   description: string | null;
-  shipping_payer: ShippingPayer;
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -70,7 +66,6 @@ export function initialValues(now: Date, seller = ""): LotFormValues {
     declineMin: "5",
     startInMin: "0",
     description: "",
-    shippingPayer: "seller",
   };
 }
 
@@ -140,10 +135,6 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.description = `説明文は ${DESCRIPTION_MAX_LENGTH} 文字以内にしてください`;
   }
 
-  if (!isShippingPayer(v.shippingPayer)) {
-    errors.shippingPayer = "送料の負担者を選んでください";
-  }
-
   return errors;
 }
 
@@ -164,6 +155,5 @@ export function toLotInsert(v: LotFormValues, now: Date): LotInsert {
     duration_sec: Number(v.durationMin) * 60,
     decline_sec: Number(v.declineMin) * 60,
     description: v.description.trim() === "" ? null : v.description.trim(),
-    shipping_payer: v.shippingPayer === "buyer" ? "buyer" : "seller",
   };
 }

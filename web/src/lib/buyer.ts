@@ -1,5 +1,3 @@
-import { DEFAULT_REGION, isRegion, type Region } from "./shipping";
-
 export const BUYER_MAX_LENGTH = 30;
 const STORAGE_KEY = "fishtech:buyer";
 
@@ -30,26 +28,6 @@ export function loadBuyer(): string {
 export function saveBuyer(buyer: string): void {
   try {
     localStorage.setItem(STORAGE_KEY, buyer);
-  } catch {
-    // 覚えられないだけなので無視する
-  }
-}
-
-// 届け先の地域（#44）。送料の目安に使う。ログインが無いので端末に覚えるだけ
-const REGION_KEY = "fishtech:region";
-
-export function loadRegion(): Region {
-  try {
-    const saved = localStorage.getItem(REGION_KEY) ?? "";
-    return isRegion(saved) ? saved : DEFAULT_REGION;
-  } catch {
-    return DEFAULT_REGION;
-  }
-}
-
-export function saveRegion(region: Region): void {
-  try {
-    localStorage.setItem(REGION_KEY, region);
   } catch {
     // 覚えられないだけなので無視する
   }
