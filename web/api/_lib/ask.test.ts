@@ -635,3 +635,53 @@ test("web：検索が途中で止まった（pause_turn）ら、続きは頼ま�
   expect(result.source).toBe("groq");
   expect(fetchFn.mock.calls.filter(([u]) => String(u).includes("anthropic"))).toHaveLength(1);
 });
+
+test("web：出典がある答えでは、引用の無い文の 1〜12 の月（旬）は数字の検査から外す", async () => {
+  const fetchFn = routeAll(
+    () =>
+      claude([
+        searchUse,
+        searchResult,
+        { type: "text", text: "ノドグロの旬は 9〜12 月です。", citations: null },
+        { type: "text", text: "特に秋から冬に脂がのるとされます。", citations: [cite("https://example.jp/a", "A")] },
+      ]),
+    () => gemini("x"),
+    () => groq("x"),
+  );
+  const result = await answerQuestion("claude", { context: ctx, question: "旬は？" }, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result.source).toBe("claude");
+  expect(result.text).toContain("9〜12 月");
+});
+
+test("web：月として外すのは 1〜12 だけ。出典が無い答えの月や、13 以上は今までどおり検べる", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const cases: unknown[][] = [
+    // 出典なし：月でも材料にない数字なので不採用
+    [{ type: "text", text: "旬は 9 月です。", citations: null }],
+    // 出典あり：13 月はありえない。材料にない数字として不採用
+    [
+      searchUse,
+      searchResult,
+      { type: "text", text: "旬は 13 月です。", citations: null },
+      { type: "text", text: "秋が旬とされます。", citations: [cite("https://example.jp/a")] },
+    ],
+    // 出典あり：月でない数字（円）は外さない
+    [
+      searchUse,
+      searchResult,
+      { type: "text", text: "いまは 3500 円、旬は 9 月です。", citations: null },
+      { type: "text", text: "秋が旬とされます。", citations: [cite("https://example.jp/a")] },
+    ],
+  ];
+  for (const content of cases) {
+    const fetchFn = routeAll(() => claude(content), () => gemini("x"), () => groq("分かりません。"));
+    const result = await answerQuestion("claude", { context: ctx, question: "旬は？" }, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+    expect(result.source).toBe("groq");
+  }
+});
+
+test("web：Web 用の指示は、言い換えの繰り返しと断り書きを書かせない", () => {
+  const { system } = buildPrompt("MATERIAL", "QUESTION", { web: true });
+  expect(system).toContain("繰り返さない");
+  expect(system).toContain("断り書きは書かない");
+});
