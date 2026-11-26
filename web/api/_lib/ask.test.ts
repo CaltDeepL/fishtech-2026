@@ -2,6 +2,8 @@
 // 公式 SDK は jsdom（ブラウザ相当）では動かない。api/ はサーバーで動くコードなので node で試す
 import { afterEach, expect, test, vi } from "vitest";
 import type { FishInfo, Lot } from "../../src/lib/auction.ts";
+import { requestAnswer } from "../../src/lib/ask.ts";
+import { PROVIDERS } from "./providers.ts";
 import {
   answerQuestion,
   buildPrompt,
@@ -458,4 +460,14 @@ test("buildPrompt：番号（n 件目）で答えず、考えの過程を書か�
   expect(system).toContain("件目");
   expect(system).toContain("考えの過程");
   expect(system).toContain("1〜3 文");
+});
+
+// サーバーが返しうる source を、画面（src/lib/ask.ts）がすべて受け取れること。
+// Claude を主にしたとき、画面の許可リストを直し忘れて「答えを取得できませんでした」になった
+test("画面は、サーバーが返しうるすべての source（PROVIDERS と template）を受け取る", async () => {
+  for (const source of [...PROVIDERS, "template"]) {
+    const fetchFn = vi.fn(async () => Response.json({ text: "答え", source }));
+    const result = await requestAnswer({ audience: "buyer", question: "q" }, { fetchFn: fetchFn as typeof fetch });
+    expect(result, source).toEqual({ ok: true, text: "答え", source });
+  }
 });

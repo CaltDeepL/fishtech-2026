@@ -81,3 +81,14 @@ test("応答が来ないときは timeoutMs で打ち切り、待ち続けない
   );
   expect(result).toEqual({ ok: false, error: expect.stringContaining("時間がかかっています") });
 });
+
+test("source: claude の答えも受け取る（主が Claude）", async () => {
+  const fetchFn = vi.fn(async () =>
+    Response.json({ text: "はい、マグロは現在競り中です。", source: "claude" }),
+  );
+  expect(await requestAnswer({ audience: "buyer", question: "q" }, { fetchFn })).toEqual({
+    ok: true,
+    text: "はい、マグロは現在競り中です。",
+    source: "claude",
+  });
+});

@@ -6,7 +6,7 @@ export type AskInput = {
 };
 
 // template は、LLM が使えないとき（や魚が 0 件のとき）にサーバーが返す定型の文
-export type AskSource = "gemini" | "groq" | "template";
+export type AskSource = "claude" | "gemini" | "groq" | "template";
 export type AskOutcome =
   | { ok: true; text: string; source: AskSource }
   | { ok: false; error: string };
@@ -16,7 +16,8 @@ type Deps = {
   timeoutMs?: number;
 };
 
-const SOURCES: readonly AskSource[] = ["gemini", "groq", "template"];
+// サーバー（api/_lib/providers.ts の PROVIDERS）が返しうる source と同じにする。api/_lib/ask.test.ts が食い違いを検べる
+const SOURCES: readonly AskSource[] = ["claude", "gemini", "groq", "template"];
 // サーバーは主・予備で最大 16 秒待つ。それより少し長く待つ
 const TIMEOUT_MS = 20_000;
 
