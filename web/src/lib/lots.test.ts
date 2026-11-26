@@ -102,21 +102,27 @@ test("通信が失敗（reject）したときも { error } を返す", async () 
   expect(result.error).toContain("通信に失敗しました");
 });
 
-test("fetchLots は新しい順に LOTS_LIMIT 件を、「食べたい」の件数と一緒に取る", async () => {
+test("fetchLots は新しい順に LOTS_LIMIT 件を、「食べたい」の件数と理由ごとの内訳と一緒に取る", async () => {
   const { client, from, select, order, limit } = stubSelect({
-    data: [{ ...stored, wants: [{ count: 3 }] }],
+    data: [
+      {
+        ...stored,
+        wants: [{ reason: "sashimi" }, { reason: "sashimi" }, { reason: null }],
+      },
+    ],
     error: null,
   });
   expect(await fetchLots(client)).toEqual({
-    lots: [{ ...stored, wants_count: 3 }], // wants は残さない
+    // wants は残さない。件数は理由なしも含め、内訳は理由ありだけ
+    lots: [{ ...stored, wants_count: 3, wants_by_reason: { sashimi: 2 } }],
   });
   expect(from).toHaveBeenCalledWith("lots");
-  expect(select).toHaveBeenCalledWith("*, wants(count)");
+  expect(select).toHaveBeenCalledWith("*, wants(reason)");
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
 });
 
-test("fetchLots：件数が返らなければ 0 件として扱う", async () => {
+test("fetchLots：「食べたい」が返らなければ 0 件・内訳なしとして扱う", async () => {
   const { client } = stubSelect({
     data: [
       { ...stored, id: "a", wants: [] },
@@ -126,6 +132,7 @@ test("fetchLots：件数が返らなければ 0 件として扱う", async () =>
   });
   const { lots } = await fetchLots(client);
   expect(lots.map((l) => l.wants_count)).toEqual([0, 0]);
+  expect(lots.map((l) => l.wants_by_reason)).toEqual([{}, {}]);
 });
 
 test("fetchLots：サーバーのエラーは固定文にし、内部の名前を画面に出さない", async () => {
@@ -436,6 +443,19 @@ test("addWant：lot_id と device_id だけを wants に insert する", async (
   expect(await addWant(client, stored.id, DEVICE)).toEqual({ status: "added" });
   expect(from).toHaveBeenCalledWith("wants");
   expect(insert).toHaveBeenCalledWith({ lot_id: stored.id, device_id: DEVICE });
+});
+
+test("addWant：理由を選んだときは reason も insert する", async () => {
+  const insert = vi.fn().mockResolvedValue({ error: null });
+  const { client } = stubWants(insert);
+  expect(await addWant(client, stored.id, DEVICE, "sashimi")).toEqual({
+    status: "added",
+  });
+  expect(insert).toHaveBeenCalledWith({
+    lot_id: stored.id,
+    device_id: DEVICE,
+    reason: "sashimi",
+  });
 });
 
 test("addWant：一意制約違反（23505）は、すでに記録済みとして扱う", async () => {

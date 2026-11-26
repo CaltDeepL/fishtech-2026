@@ -32,6 +32,7 @@ const lot: Lot = {
   sold_at: null,
   created_at: "2026-11-15T02:50:00.000Z",
   wants_count: 4,
+  wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
 };

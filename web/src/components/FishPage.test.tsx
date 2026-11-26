@@ -46,6 +46,7 @@ const lot: Lot = {
   sold_at: null,
   created_at: new Date().toISOString(),
   wants_count: 0,
+  wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
 };
@@ -145,10 +146,81 @@ test("「食べたい」を押すと、端末 ID つきで記録し、記録済�
     expect.anything(),
     ID,
     localStorage.getItem("fishtech:device"),
+    undefined, // 理由を選ばなかった
   );
   expect(localStorage.getItem("fishtech:device")).toMatch(/^[0-9a-f-]{36}$/);
   const done = screen.getByRole("button", { name: "食べたい済み" });
   expect((done as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("理由のスタンプは 5 つ。選ばなくても「食べたい」を押せる（理由なしで送る）", async () => {
+  vi.mocked(addWant).mockResolvedValue({ status: "added" });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  const group = screen.getByRole("group", { name: /どう食べたい/ });
+  const labels = Array.from(group.querySelectorAll("button")).map(
+    (b) => b.textContent,
+  );
+  expect(labels).toEqual(["刺身", "焼き", "煮付け", "揚げ", "そのほか"]);
+  for (const b of group.querySelectorAll("button")) {
+    expect(b.getAttribute("aria-pressed")).toBe("false");
+  }
+  fireEvent.click(screen.getByRole("button", { name: "食べたい" }));
+  expect(await screen.findByText("「食べたい」を記録しました")).toBeTruthy();
+  expect(vi.mocked(addWant).mock.calls[0][3]).toBeUndefined();
+});
+
+test("理由を選んで「食べたい」を押すと、その理由つきで記録する。押したあとは選び直せない", async () => {
+  vi.mocked(addWant).mockResolvedValue({ status: "added" });
+  render(<FishPage lotId={ID} />);
+  fireEvent.click(await screen.findByRole("button", { name: "焼き" }));
+  expect(
+    screen.getByRole("button", { name: "焼き" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "食べたい" }));
+  expect(await screen.findByText("「食べたい」を記録しました")).toBeTruthy();
+  expect(addWant).toHaveBeenCalledWith(
+    expect.anything(),
+    ID,
+    localStorage.getItem("fishtech:device"),
+    "grill",
+  );
+  const group = screen.getByRole("group", { name: /どう食べたい/ });
+  for (const b of group.querySelectorAll("button")) {
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+  }
+});
+
+test("選んだ理由をもう一度押すと外れ、別の理由を押すと切り替わる（常に 1 つまで）", async () => {
+  vi.mocked(addWant).mockResolvedValue({ status: "added" });
+  render(<FishPage lotId={ID} />);
+  const pressed = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  fireEvent.click(await screen.findByRole("button", { name: "刺身" }));
+  fireEvent.click(screen.getByRole("button", { name: "揚げ" }));
+  expect(pressed("刺身")).toBe("false");
+  expect(pressed("揚げ")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "揚げ" }));
+  expect(pressed("揚げ")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: "食べたい" }));
+  await screen.findByText("「食べたい」を記録しました");
+  expect(vi.mocked(addWant).mock.calls[0][3]).toBeUndefined();
+});
+
+test("記録に失敗したら、選んだ理由は残して押し直せる", async () => {
+  vi.mocked(addWant)
+    .mockResolvedValueOnce({ status: "error", error: "記録できませんでした" })
+    .mockResolvedValueOnce({ status: "added" });
+  render(<FishPage lotId={ID} />);
+  fireEvent.click(await screen.findByRole("button", { name: "煮付け" }));
+  fireEvent.click(screen.getByRole("button", { name: "食べたい" }));
+  await screen.findByText("記録できませんでした");
+  expect(
+    screen.getByRole("button", { name: "煮付け" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "食べたい" }));
+  await screen.findByText("「食べたい」を記録しました");
+  expect(vi.mocked(addWant).mock.calls[1][3]).toBe("simmer");
 });
 
 test("すでに記録済み（一意制約）でも、記録済みとして出す", async () => {

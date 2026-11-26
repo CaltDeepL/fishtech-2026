@@ -40,6 +40,7 @@ function lot(overrides: Partial<Lot>): Lot {
     sold_at: null,
     created_at: at(-400).toISOString(),
     wants_count: 0,
+    wants_by_reason: {},
     shipping_payer: "seller",
     photo_url: null,
     ...overrides,
@@ -99,6 +100,27 @@ test("カードに「食べたい」の件数が出る（0 件も、終了した
   expect(screen.getByText("食べたい 0")).toBeTruthy();
   fireEvent.click(tab("終了（1）"));
   expect(screen.getByText("食べたい 3")).toBeTruthy();
+});
+
+test("「食べたい」の理由の内訳（「刺身 5・焼き 2」）が出る。内訳が無ければ出さない", () => {
+  render(
+    <LotList
+      lots={[
+        lot({
+          id: "a",
+          species: "ノドグロ",
+          wants_count: 9, // 理由なしの 2 件も数える
+          wants_by_reason: { grill: 2, sashimi: 5 },
+        }),
+        lot({ id: "b", species: "ブリ", method: "活け締め", wants_count: 2 }),
+      ]}
+      now={NOW}
+    />,
+  );
+  expect(screen.getByText("食べたい 9")).toBeTruthy();
+  expect(screen.getByText("刺身 5・焼き 2")).toBeTruthy();
+  // ブリの側（内訳なし）には出ない：内訳の行は 1 つだけ
+  expect(screen.getAllByText(/^(刺身|焼き|煮付け|揚げ|そのほか) \d/)).toHaveLength(1);
 });
 
 test("競り中のカードに、今の値段・水揚げ時刻・終了までの時間が出る", () => {

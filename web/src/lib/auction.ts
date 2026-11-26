@@ -1,4 +1,5 @@
 import type { Region, ShippingPayer } from "./shipping.ts";
+import type { ReasonCounts } from "./wantReason.ts";
 // lots の 1 行（select("*") の結果）に、「食べたい」の件数（端末数）を足したもの（fetchLots）
 export type Lot = {
   id: string;
@@ -23,6 +24,7 @@ export type Lot = {
   sold_at: string | null;
   created_at: string;
   wants_count: number;
+  wants_by_reason: ReasonCounts; // 「食べたい」の理由ごとの数（#50）。理由なしは含めない（wants_count には入る）
 };
 
 export type BuyerKind = "business" | "consumer";

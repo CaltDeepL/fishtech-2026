@@ -34,6 +34,7 @@ import {
 } from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
+import { reasonSummary } from "@/lib/wantReason";
 import { LotPhoto } from "@/components/LotPhoto";
 import { QrPanel } from "@/components/QrPanel";
 
@@ -103,6 +104,7 @@ function LotCard({
   // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
   const fee = buyerFee(lot, region);
   const buyerTotal = fee === null ? null : price + fee;
+  const reasons = reasonSummary(lot.wants_by_reason);
   // 開始価格から下限価格まで、どこまで下がったか（0〜1）。見た目だけなので読み上げない
   const range = lot.start_price - lot.floor_price;
   const progress =
@@ -172,6 +174,12 @@ function LotCard({
           <span>食べたい {lot.wants_count}</span>
         </p>
       </div>
+      {reasons !== "" && (
+        // 「どう食べたい」の内訳（#50）。仕入れと値付けの目安。理由なしの「食べたい」は件数にだけ入る
+        <p className="-mt-2 text-right text-xs font-medium text-muted-foreground tabular-nums">
+          {reasons}
+        </p>
+      )}
       <p className="-mt-1 flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
         <span>{shippingLabel(lot, region)}</span>
         {buyerTotal !== null && (

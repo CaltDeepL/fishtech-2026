@@ -13,6 +13,7 @@ import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
+import { WANT_REASONS, type WantReason } from "@/lib/wantReason";
 
 type Props = {
   lotId: string | null; // QR の URL（?lot=）から取った id。uuid でなければ null
@@ -38,6 +39,7 @@ export function FishPage({ lotId }: Props) {
   );
   const [sending, setSending] = useState(false);
   const [wantError, setWantError] = useState<string | null>(null);
+  const [reason, setReason] = useState<WantReason | null>(null); // 理由のスタンプ（#50）。選ばなくてもよい
   const busy = useRef(false); // state の反映を待たずに二重送信を止める
 
   const reload = useCallback(async () => {
@@ -58,11 +60,17 @@ export function FishPage({ lotId }: Props) {
     setSending(true);
     setWantError(null);
     try {
-      const result = await addWant(client, lotId, getDeviceId());
+      const result = await addWant(
+        client,
+        lotId,
+        getDeviceId(),
+        reason ?? undefined,
+      );
       if (result.status === "error") {
         setWantError(result.error); // 済みにはしない。押し直せる
         return;
       }
+      // already（この端末が前に押していた）のときは、今回選んだ理由は保存されない（DB は update を許さない）
       markWanted(lotId);
       setWanted(true);
     } finally {
@@ -174,6 +182,38 @@ export function FishPage({ lotId }: Props) {
         onSettled={() => void reload()}
       />
       <div className="flex flex-col gap-3">
+        {/* 業者が仕入れと値付けに使う。選ばなくても押せる。押したあとは変えられない（DB は update を許さない） */}
+        <div
+          role="group"
+          aria-label="どう食べたい？（選ばなくても押せます）"
+          className="flex flex-col gap-2"
+        >
+          <p className="text-sm text-muted-foreground" aria-hidden>
+            どう食べたい？（選ばなくても OK）
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {WANT_REASONS.map(({ code, label }) => {
+              const on = reason === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={wanted || sending}
+                  onClick={() => setReason(on ? null : code)}
+                  className={cn(
+                    "h-11 min-w-[4.5rem] rounded-full border px-4 text-base font-bold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+                    on
+                      ? "border-shu bg-shu text-white"
+                      : "border-input bg-card text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <Button
           variant={wanted ? "outline" : "shu"}
           size="lg"
