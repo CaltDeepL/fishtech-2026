@@ -441,3 +441,21 @@ test("LLM_PROVIDER を gemini にしても、失敗すると claude が 2 番目
   await answerQuestion("gemini", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
   expect(seen).toEqual(["gemini", "claude", "groq"]);
 });
+
+// ---- 実測（Haiku 5.5）で見つかったこと（#32）----
+
+test("checkAnswer：「n 件目」は、1〜全件数の範囲なら通す。範囲外は不採用。ほかの小さな数字は今までどおり不採用", () => {
+  const lots = Array.from({ length: 50 }, (_, i) => ({ ...active, id: `id-${i}` }));
+  const c = buyerContext(lots, NOW, null);
+  expect(checkAnswer("6件目、26 件目、46件目のノドグロです。", c, "どれ？")).toBe(true);
+  expect(checkAnswer("51 件目のノドグロです。", c, "どれ？")).toBe(false);
+  expect(checkAnswer("0 件目です。", c, "どれ？")).toBe(false);
+  expect(checkAnswer("水揚げから 7 日です。", c, "いつ？")).toBe(false);
+});
+
+test("buildPrompt：番号（n 件目）で答えず、考えの過程を書かず、結論を短く答える指示がある", () => {
+  const { system } = buildPrompt("MATERIAL", "QUESTION");
+  expect(system).toContain("件目");
+  expect(system).toContain("考えの過程");
+  expect(system).toContain("1〜3 文");
+});
