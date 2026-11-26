@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { currentPrice, type FishInfo, type Lot } from "./auction";
+import { LOTS_LIMIT, currentPrice, type FishInfo, type Lot } from "./auction";
 import type { LotInsert } from "./lot";
 
 export type SaveResult = { error?: string };
 export type FetchResult = { lots: Lot[]; error?: string };
 
-export const LOTS_LIMIT = 50;
+// 定義は auction.ts（画面の部品が、lots.ts をモックしたテストでも読めるようにするため）
+export { LOTS_LIMIT };
 
 // 戻り値を要求しない insert（.select() を付けない）。購入列は送らない
 export async function insertLot(

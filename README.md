@@ -95,12 +95,14 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `data/raw/` | 元データ（Git 管理外） |
 | `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
-| `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別） |
+| `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別）。画面用に同じ内容を `web/src/data/prices.json` にも置く（下記） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
 | `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。
+
+画面（Vercel の Root Directory は `web`）は `data/` を読めないので、同じ内容を `web/src/data/prices.json` にコピーしている。`uv run python scripts/build_prices.py` は両方に書き出し、`uv run pytest` が 2 つの一致を確かめる。手で片方だけ直さない。
 
 ```json
 {
