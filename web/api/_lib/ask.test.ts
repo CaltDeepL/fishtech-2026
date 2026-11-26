@@ -9,6 +9,7 @@ import {
   buildPrompt,
   buyerContext,
   checkAnswer,
+  inspectAnswer,
   consumerContext,
   parseAskInput,
   UNAVAILABLE_TEXT,
@@ -470,4 +471,26 @@ test("画面は、サーバーが返しうるすべての source（PROVIDERS と
     const result = await requestAnswer({ audience: "buyer", question: "q" }, { fetchFn: fetchFn as typeof fetch });
     expect(result, source).toEqual({ ok: true, text: "答え", source });
   }
+});
+
+// ---- 不採用の理由をログに残す（本番で 2 件不採用になったが、理由が分からなかった）----
+
+test("inspectAnswer：不採用の理由を返す（材料にない数字・長さ・漢数字の金額・件目の範囲外）", () => {
+  expect(inspectAnswer("いまは 3500 円です。", ctx, "いくら？")).toEqual({ ok: false, reason: "材料にない数字 3500" });
+  expect(inspectAnswer("あと 7 分、44 分です。", ctx, "いつ？")).toEqual({ ok: false, reason: "材料にない数字 7, 44" });
+  expect(inspectAnswer("あ".repeat(401), ctx, "q")).toEqual({ ok: false, reason: "長すぎる" });
+  expect(inspectAnswer(" ", ctx, "q")).toEqual({ ok: false, reason: "空" });
+  expect(inspectAnswer("三千円です。", ctx, "q")).toEqual({ ok: false, reason: "漢数字の金額" });
+  expect(inspectAnswer("99 件目です。", ctx, "q")).toEqual({ ok: false, reason: "件目の番号が範囲外" });
+  expect(inspectAnswer("分かりません。", ctx, "q")).toEqual({ ok: true });
+});
+
+test("不採用のログには理由（数字）を出し、答えの本文は出さない", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = routeAll(() => claudeText("いまは 3500 円です。秘密の本文"), () => gemini("分かりません。"), () => groq("x"));
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  const all = JSON.stringify(logged.mock.calls);
+  expect(all).toContain("材料にない数字 3500");
+  expect(all).not.toContain("秘密の本文");
+  expect(all).not.toContain("いまは");
 });

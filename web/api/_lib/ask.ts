@@ -141,11 +141,15 @@ function numbersIn(text: string): Set<string> {
   );
 }
 
-export function checkAnswer(answer: string, context: string, question: string): boolean {
+export type Inspection = { ok: true } | { ok: false; reason: string };
+
+// 理由は、ログで原因を見分けるためのもの。答えの本文は含めない（含めるのは、材料にない数字だけ）
+export function inspectAnswer(answer: string, context: string, question: string): Inspection {
   const a = answer.trim();
-  if (a === "" || a.length > ANSWER_MAX_LENGTH) return false;
+  if (a === "") return { ok: false, reason: "空" };
+  if (a.length > ANSWER_MAX_LENGTH) return { ok: false, reason: "長すぎる" };
   // 「三千円」「3千円」は数字として検べられない。材料の金額は算用数字で渡しているので、漢数字の金額は不採用
-  if (KANJI_YEN.test(a.normalize("NFKC"))) return false;
+  if (KANJI_YEN.test(a.normalize("NFKC"))) return { ok: false, reason: "漢数字の金額" };
   // 「■ n 件目」の連番は材料の数字に数えない（数えると、小さな数字を何でも通してしまう）
   const facts = context.split("\n").filter((l) => !l.startsWith("■ ")).join("\n");
   const known = numbersIn(`${facts}\n${question}`);
@@ -158,9 +162,14 @@ export function checkAnswer(answer: string, context: string, question: string): 
     if (i < 1 || i > total) outOfRange = true;
     return " ";
   });
-  if (outOfRange) return false;
-  for (const n of numbersIn(rest)) if (!known.has(n)) return false;
-  return true;
+  if (outOfRange) return { ok: false, reason: "件目の番号が範囲外" };
+  const unknown = [...numbersIn(rest)].filter((n) => !known.has(n));
+  if (unknown.length > 0) return { ok: false, reason: `材料にない数字 ${unknown.join(", ")}` };
+  return { ok: true };
+}
+
+export function checkAnswer(answer: string, context: string, question: string): boolean {
+  return inspectAnswer(answer, context, question).ok;
 }
 
 // ---- 呼び出しとフォールバック ----
@@ -190,8 +199,9 @@ export async function answerQuestion(
         console.error(`${p} はキーが未設定のため呼ばない`);
         continue;
       }
-      if (checkAnswer(text, context, question)) return { text: text.trim(), source: p };
-      console.error(`${p} の答えが検査で不採用（${text.trim().length} 文字）`);
+      const inspection = inspectAnswer(text, context, question);
+      if (inspection.ok) return { text: text.trim(), source: p };
+      console.error(`${p} の答えが検査で不採用（${text.trim().length} 文字。理由：${inspection.reason}）`);
     } catch (e) {
       // message は providers.ts が組み立てた「gemini HTTP 429」などか、fetch の失敗理由。キーは含まない
       console.error(`${p} の呼び出しに失敗`, e instanceof Error ? e.message : "unknown");
