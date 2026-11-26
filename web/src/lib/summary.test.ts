@@ -22,6 +22,7 @@ function lot(overrides: Partial<Lot>): Lot {
     decline_sec: 600,
     description: null,
     buyer: null,
+    buyer_region: null,
     sold_price: null,
     sold_at: null,
     created_at: NOW.toISOString(),

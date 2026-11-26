@@ -5,9 +5,11 @@ import {
   type FishCard,
   type FishInfo,
   type Lot,
+  type WantedFish,
 } from "./auction.ts";
 import type { LotInsert } from "./lot.ts";
 import { PHOTO_BUCKET, photoPath } from "./photo.ts";
+import type { Region } from "./shipping.ts";
 
 export type SaveResult = { error?: string };
 export type FetchResult = { lots: Lot[]; error?: string };
@@ -180,7 +182,7 @@ type BuyTarget = Pick<
   "id" | "start_price" | "floor_price" | "starts_at" | "decline_sec"
 >;
 
-// 「売れていない行だけを更新する」1 回の更新で買う（先着 1 人は DB が守る：RLS の lots_buy）。
+// 「売れていない行だけを更新する」1 回の更新で買う。届け先の地域（region）も一緒に記録する（#48）。（先着 1 人は DB が守る：RLS の lots_buy）。
 // 値段は押した瞬間（now）の currentPrice を記録する。
 // 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける
 export async function buyLot(
@@ -188,12 +190,18 @@ export async function buyLot(
   lot: BuyTarget,
   buyer: string,
   now: Date,
+  region: Region,
 ): Promise<BuyResult> {
   const price = currentPrice(lot, now);
   try {
     const { data, error } = await client
       .from("lots")
-      .update({ buyer, sold_price: price, sold_at: now.toISOString() })
+      .update({
+        buyer,
+        buyer_region: region,
+        sold_price: price,
+        sold_at: now.toISOString(),
+      })
       .eq("id", lot.id)
       .is("sold_at", null)
       .select("id");
@@ -259,6 +267,43 @@ export async function fetchLot(
     console.error("lots の 1 件取得で通信に失敗", e);
     return {
       lot: null,
+      error: "通信に失敗しました。電波の良い所でもう一度試してください",
+    };
+  }
+}
+
+// 「食べたい」を押した魚に出す列（#48）。魚の情報に、売れ先（buyer・buyer_region）と売れた時刻だけを足す。
+// 値段の列は選ばない。FISH_COLUMNS（対話の材料の取得に使う。購入者を含めない）は変えない
+export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_region, sold_at`;
+
+export type FetchWantedResult = { lots: WantedFish[]; error?: string };
+
+// この端末で「食べたい」を押した魚（id は端末の localStorage の記録）。新しい順に LOTS_LIMIT 件まで。
+// id が空なら通信しない。id は新しい（末尾の）LOTS_LIMIT 件に絞る（URL が長くなりすぎない）
+export async function fetchWantedFish(
+  client: SupabaseClient,
+  ids: string[],
+): Promise<FetchWantedResult> {
+  if (ids.length === 0) return { lots: [] };
+  try {
+    const { data, error } = await client
+      .from("lots")
+      .select(WANTED_COLUMNS)
+      .in("id", ids.slice(-LOTS_LIMIT))
+      .order("created_at", { ascending: false })
+      .limit(LOTS_LIMIT);
+    if (error) {
+      console.error("lots の一覧（食べたい済み）の取得に失敗", error);
+      return {
+        lots: [],
+        error: "一覧を読み込めませんでした。もう一度試してください",
+      };
+    }
+    return { lots: (data ?? []) as unknown as WantedFish[] };
+  } catch (e) {
+    console.error("lots の一覧（食べたい済み）の取得で通信に失敗", e);
+    return {
+      lots: [],
       error: "通信に失敗しました。電波の良い所でもう一度試してください",
     };
   }

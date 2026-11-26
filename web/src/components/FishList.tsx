@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { LotPhoto } from "@/components/LotPhoto";
+import { WantedList } from "@/components/WantedList";
 import { Button } from "@/components/ui/button";
 import type { FishCard } from "@/lib/auction";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,7 @@ export function FishList() {
       }
     >
       <section aria-label="魚の一覧" className="-mt-10 flex flex-col gap-3">
+        <WantedList />
         {load.state === "loading" && (
           <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground shadow-sm">
             読み込み中…
