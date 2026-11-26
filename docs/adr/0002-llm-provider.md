@@ -2,6 +2,7 @@
 
 - ステータス: Proposed（#32 の PR でレビューを受けて Accepted にする）
 - 日付: 2026-11-26（同日、主を Gemini から Claude Haiku 5.5 に改めた。下の「経緯」）
+- 一部改定: 「答えは DB の情報だけを材料にする」は、[ADR 0003](0003-ask-web-search.md) で、魚の一般的なことに限り Claude の Web 検索を使うよう改めた
 
 ## 背景
 

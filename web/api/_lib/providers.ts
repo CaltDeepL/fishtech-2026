@@ -21,21 +21,98 @@ const TIMEOUT_MS = 5000;
 // 説明文は 150 字ほど。思考に使われる分の余裕を見て多めに取る（費用の上限にもなる）
 const MAX_OUTPUT_TOKENS = 1024;
 
-type Prompt = { system: string; user: string };
+// webSearch は Claude だけが使う（ADR 0003）。Gemini・Groq は無視して、材料だけで答える
+export type Prompt = { system: string; user: string; webSearch?: boolean };
+
+// 答えの出典（Web 検索の引用）。url は http(s) だけ
+export type WebSource = { url: string; title: string };
+
+// uncited は出典の付かない文（材料から答えた部分。数字の検査にかける）、
+// cited は Web 検索の引用が付いた文（Web から得た部分）。text は両方を元の順につないだもの
+export type Reply = {
+  text: string;
+  uncited: string;
+  cited: string;
+  sources: WebSource[];
+};
+
+const plain = (text: string): Reply => ({ text, uncited: text, cited: "", sources: [] });
+
+// 1 回の質問で Web を検索する回数の上限。1 回 約 1.5 円（$10 / 1,000 回）。費用と待ち時間の歯止め
+export const WEB_MAX_USES = 2;
+const SOURCES_MAX = 3;
+
+// Haiku 5.5 は基本の web_search（動的フィルタなし）を使う。石川の情報が出やすいよう、場所を伝える
+const WEB_SEARCH_TOOL: Anthropic.WebSearchTool20250305 = {
+  type: "web_search_20250305",
+  name: "web_search",
+  max_uses: WEB_MAX_USES,
+  user_location: {
+    type: "approximate",
+    region: "Ishikawa",
+    country: "JP",
+    timezone: "Asia/Tokyo",
+  },
+};
+
+const isHttpUrl = (u: string) => {
+  try {
+    const { protocol } = new URL(u);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+// 応答の content から、最後の検索結果より後の text ブロックだけを答えにする（「調べます」などの前置きを除く）
+export function replyFromClaude(content: Anthropic.ContentBlock[]): Reply {
+  const lastResult = content.findLastIndex((b) => b.type === "web_search_tool_result");
+  const texts = content
+    .slice(lastResult + 1)
+    .flatMap((b) => (b.type === "text" ? [b] : []));
+  const sources = new Map<string, WebSource>();
+  let uncited = "";
+  let cited = "";
+  for (const b of texts) {
+    const webCitations = (b.citations ?? []).flatMap((c) =>
+      c.type === "web_search_result_location" ? [c] : [],
+    );
+    if (webCitations.length === 0) {
+      uncited += b.text;
+      continue;
+    }
+    cited += b.text;
+    for (const c of webCitations) {
+      if (isHttpUrl(c.url) && !sources.has(c.url) && sources.size < SOURCES_MAX) {
+        sources.set(c.url, { url: c.url, title: (c.title ?? "").trim() || new URL(c.url).hostname });
+      }
+    }
+  }
+  return {
+    text: texts.map((b) => b.text).join(""),
+    uncited,
+    cited,
+    sources: [...sources.values()],
+  };
+}
 
 // キーが無いときは null。HTTP エラー・通信失敗・タイムアウト・応答に本文が無いときは、理由を message に入れて投げる
 export async function callProvider(
   provider: Provider,
   prompt: Prompt,
   { fetchFn, env, timeoutMs = TIMEOUT_MS }: Deps,
-): Promise<string | null> {
+): Promise<Reply | null> {
   switch (provider) {
     case "claude":
       return callClaude(prompt, fetchFn, env, timeoutMs);
-    case "gemini":
-      return callGemini(prompt, fetchFn, env, timeoutMs);
-    case "groq":
-      return callGroq(prompt, fetchFn, env, timeoutMs);
+    case "gemini": {
+      const text = await callGemini(prompt, fetchFn, env, timeoutMs);
+      return text === null ? null : plain(text);
+    }
+    case "groq": {
+      const text = await callGroq(prompt, fetchFn, env, timeoutMs);
+      return text === null ? null : plain(text);
+    }
   }
 }
 
@@ -66,6 +143,7 @@ async function callClaude(
       output_config: { effort: "low" },
       system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
+      ...(prompt.webSearch && { tools: [WEB_SEARCH_TOOL] }),
     });
   } catch (e) {
     // SDK のエラーは、状態コードだけを残す（キーや本文を含めない）
@@ -77,14 +155,16 @@ async function callClaude(
   if (message.stop_reason === "refusal") {
     throw new Error(`claude が答えを断った（${message.stop_details?.category ?? "分類なし"}）`);
   }
-  // 思考のブロック（thinking）は除き、本文のブロックをつなぐ
-  const text = message.content
-    .flatMap((b) => (b.type === "text" ? [b.text] : []))
-    .join("");
-  if (text.trim() === "") {
+  // 検索が長引いて途中で止まった。続きは頼まず、次のプロバイダに進む（待ち時間を延ばさない）
+  if (message.stop_reason === "pause_turn") {
+    throw new Error("claude の Web 検索が途中で止まった（pause_turn）");
+  }
+  // 思考のブロック（thinking）と検索の前置きは除き、本文のブロックをつなぐ
+  const reply = replyFromClaude(message.content);
+  if (reply.text.trim() === "") {
     throw new Error(`claude の応答に本文がない（stop_reason=${message.stop_reason ?? "なし"}）`);
   }
-  return text;
+  return reply;
 }
 
 async function callGemini(

@@ -3,7 +3,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { FishInfo, Lot } from "../../src/lib/auction.ts";
 import { requestAnswer } from "../../src/lib/ask.ts";
-import { PROVIDERS } from "./providers.ts";
+import { PROVIDERS, replyFromClaude, WEB_MAX_USES } from "./providers.ts";
 import {
   answerQuestion,
   buildPrompt,
@@ -13,6 +13,7 @@ import {
   consumerContext,
   parseAskInput,
   UNAVAILABLE_TEXT,
+  webSearchEnabled,
 } from "./ask.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -493,4 +494,144 @@ test("不採用のログには理由（数字）を出し、答えの本文は�
   expect(all).toContain("材料にない数字 3500");
   expect(all).not.toContain("秘密の本文");
   expect(all).not.toContain("いまは");
+});
+
+// ---- Web 検索（ADR 0003）----
+
+const searchUse = { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "ノドグロ 旬" } };
+const searchResult = {
+  type: "web_search_tool_result",
+  tool_use_id: "srvtoolu_1",
+  content: [{ type: "web_search_result", url: "https://example.jp/a", title: "A", encrypted_content: "x", page_age: null }],
+};
+const cite = (url: string, title: string | null = "ページ") => ({
+  type: "web_search_result_location",
+  url,
+  title,
+  encrypted_index: "i",
+  cited_text: "…",
+});
+const sentBody = (fetchFn: ReturnType<typeof vi.fn>, host: string) =>
+  JSON.parse(
+    String(
+      (fetchFn.mock.calls.find(([u]) => String(u).includes(host)) as unknown as [string, RequestInit])[1].body,
+    ),
+  );
+
+test("web：既定では Claude に web_search（基本版・回数の上限・石川の場所）を渡し、Web 用の指示を送る", async () => {
+  const fetchFn = routeAll(() => claudeText("石川県輪島です。"), () => gemini("x"), () => groq("x"));
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  const sent = sentBody(fetchFn, "anthropic");
+  expect(sent.tools).toEqual([
+    {
+      type: "web_search_20250305",
+      name: "web_search",
+      max_uses: WEB_MAX_USES,
+      user_location: { type: "approximate", region: "Ishikawa", country: "JP", timezone: "Asia/Tokyo" },
+    },
+  ]);
+  expect(sent.system).toContain("web_search");
+  expect(sent.system).toContain("値段・相場・金額は書かない");
+  expect(sent.system).toContain("分かりません");
+});
+
+test("web：ASK_WEB_SEARCH=off なら、Claude にも tools を渡さず、材料だけの指示にする", async () => {
+  expect(webSearchEnabled({})).toBe(true);
+  expect(webSearchEnabled({ ASK_WEB_SEARCH: "off" })).toBe(false);
+  const fetchFn = routeAll(() => claudeText("石川県輪島です。"), () => gemini("x"), () => groq("x"));
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: { ...claudeEnv, ASK_WEB_SEARCH: "off" } });
+  const sent = sentBody(fetchFn, "anthropic");
+  expect(sent).not.toHaveProperty("tools");
+  expect(sent.system).not.toContain("web_search");
+  expect(sent.system).toContain("一般的な知識");
+});
+
+test("web：予備の groq・gemini には Web 検索を頼まず、材料だけの指示を送る", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = routeAll(() => new Response("down", { status: 503 }), () => gemini("x"), () => groq("石川県輪島です。"));
+  const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result).toEqual({ text: "石川県輪島です。", source: "groq" });
+  const body = JSON.stringify(sentBody(fetchFn, "groq"));
+  expect(body).not.toContain("web_search");
+  expect(body).toContain("一般的な知識");
+});
+
+test("replyFromClaude：検索より前の前置きを除き、引用の有無で文を分け、出典は http(s) だけ・重複なし・3 件まで", () => {
+  const reply = replyFromClaude([
+    { type: "text", text: "調べます。", citations: null },
+    searchUse,
+    searchResult,
+    { type: "text", text: "ノドグロは石川県輪島です。", citations: null },
+    { type: "text", text: "旬は秋から冬とされます。", citations: [cite("https://example.jp/a", "A"), cite("https://example.jp/a", "A")] },
+    {
+      type: "text",
+      text: "塩焼きが定番です。",
+      citations: [cite("javascript:alert(1)"), cite("https://b.example.jp/x", null), cite("https://c.example.jp"), cite("https://d.example.jp")],
+    },
+  ] as never);
+  expect(reply.text).toBe("ノドグロは石川県輪島です。旬は秋から冬とされます。塩焼きが定番です。");
+  expect(reply.uncited).toBe("ノドグロは石川県輪島です。");
+  expect(reply.cited).toBe("旬は秋から冬とされます。塩焼きが定番です。");
+  expect(reply.sources).toEqual([
+    { url: "https://example.jp/a", title: "A" },
+    { url: "https://b.example.jp/x", title: "b.example.jp" }, // 題名が無ければホスト名
+    { url: "https://c.example.jp", title: "ページ" },
+  ]);
+});
+
+test("web：引用付きの答えは、出典を付けて返す（引用の文の数字は材料と照らさない）", async () => {
+  const fetchFn = routeAll(
+    () =>
+      claude([
+        searchUse,
+        searchResult,
+        { type: "text", text: "ノドグロの旬は 9〜11 月とされます。", citations: [cite("https://example.jp/a", "A")] },
+      ]),
+    () => gemini("x"),
+    () => groq("x"),
+  );
+  const result = await answerQuestion("claude", { context: ctx, question: "旬は？" }, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result).toEqual({
+    text: "ノドグロの旬は 9〜11 月とされます。",
+    source: "claude",
+    sources: [{ url: "https://example.jp/a", title: "A" }],
+  });
+});
+
+test("web：引用の文に金額があれば不採用にして、次（groq）へ進む", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  for (const t of ["相場は 1 kg 3,000 円ほどです。", "相場は¥3000です。", "相場は三千円ほどです。"]) {
+    const fetchFn = routeAll(
+      () => claude([searchUse, searchResult, { type: "text", text: t, citations: [cite("https://example.jp/a")] }]),
+      () => gemini("x"),
+      () => groq("分かりません。"),
+    );
+    const result = await answerQuestion("claude", { context: ctx, question: "相場は？" }, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+    expect(result.source).toBe("groq");
+  }
+});
+
+test("web：引用の無い文に材料にない数字があれば、引用があっても不採用", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = routeAll(
+    () =>
+      claude([
+        searchUse,
+        searchResult,
+        { type: "text", text: "いまは 3500 円です。", citations: null },
+        { type: "text", text: "旬は秋です。", citations: [cite("https://example.jp/a")] },
+      ]),
+    () => gemini("x"),
+    () => groq("分かりません。"),
+  );
+  const result = await answerQuestion("claude", { context: ctx, question: "いくら？" }, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result.source).toBe("groq");
+});
+
+test("web：検索が途中で止まった（pause_turn）ら、続きは頼まず次へ進む", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetchFn = routeAll(() => claude([searchUse], "pause_turn"), () => gemini("x"), () => groq("石川県輪島です。"));
+  const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(result.source).toBe("groq");
+  expect(fetchFn.mock.calls.filter(([u]) => String(u).includes("anthropic"))).toHaveLength(1);
 });
