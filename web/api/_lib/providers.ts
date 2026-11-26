@@ -52,6 +52,8 @@ async function callClaude(
   if (!apiKey) return null;
   const client = new Anthropic({
     apiKey,
+    // 環境変数 ANTHROPIC_BASE_URL があっても、キーの送り先を変えない
+    baseURL: "https://api.anthropic.com",
     fetch: fetchFn,
     maxRetries: 0,
     timeout: timeoutMs,

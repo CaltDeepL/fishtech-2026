@@ -378,3 +378,66 @@ test("claude の答えも検査にかける（材料にない数字なら不採�
   const result = await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
   expect(result).toEqual({ text: "分かりません。", source: "gemini" });
 });
+
+// ---- レビューでの指摘（Claude 主への変更）----
+
+test("全体の締め切り：3 社とも応答が来なくても、各回の上限を足した時間より早く定型の案内を返す", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const calls: string[] = [];
+  const hang = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+    calls.push(String(url));
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  });
+  const started = Date.now();
+  const result = await answerQuestion("claude", input, {
+    fetchFn: hang as unknown as typeof fetch,
+    env: claudeEnv,
+    timeoutMs: 200, // 1 回の上限
+    deadlineMs: 300, // 全体の締め切り（各回の上限 3 回分の 600ms ではなく、300ms で終わる）
+  });
+  expect(result).toEqual({ text: UNAVAILABLE_TEXT, source: "template" });
+  expect(Date.now() - started).toBeLessThan(500);
+  expect(calls.length).toBeLessThanOrEqual(2); // 3 つ目は、残り時間が無いので呼ばない
+});
+
+test("claude：ANTHROPIC_BASE_URL が環境にあっても、キーの送り先は api.anthropic.com", async () => {
+  vi.stubEnv("ANTHROPIC_BASE_URL", "http://example.invalid");
+  try {
+    const fetchFn = routeAll(() => claudeText("石川県輪島です。"), () => gemini("x"), () => groq("x"));
+    await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+    const [url] = fetchFn.mock.calls[0] as unknown as [string];
+    expect(String(url)).toContain("https://api.anthropic.com/");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("claude の失敗（400 の本文にキーが入る・接続失敗）でも、ログにキーも応答本文も出ない", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const echo = () =>
+    new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "bad key c-secret ECHOED-BODY" } }), { status: 400 });
+  const fetchFn = routeAll(echo, () => gemini("石川県輪島です。"), () => groq("x"));
+  await answerQuestion("claude", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  const refuse = vi.fn(async (url: string | URL | Request) => {
+    if (String(url).includes("anthropic")) throw new TypeError("fetch failed: c-secret");
+    return gemini("石川県輪島です。");
+  });
+  await answerQuestion("claude", input, { fetchFn: refuse as typeof fetch, env: claudeEnv });
+  const all = JSON.stringify(logged.mock.calls);
+  expect(all).toContain("claude HTTP 400"); // 状態コードは残る
+  expect(all).not.toContain("c-secret");
+  expect(all).not.toContain("ECHOED-BODY");
+});
+
+test("LLM_PROVIDER を gemini にしても、失敗すると claude が 2 番目に呼ばれる（順番は claude・gemini・groq の並びのまま）", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const seen: string[] = [];
+  const fetchFn = vi.fn(async (url: string | URL | Request) => {
+    seen.push(String(url).includes("anthropic") ? "claude" : String(url).includes("groq") ? "groq" : "gemini");
+    return new Response("x", { status: 503 });
+  });
+  await answerQuestion("gemini", input, { fetchFn: fetchFn as typeof fetch, env: claudeEnv });
+  expect(seen).toEqual(["gemini", "claude", "groq"]);
+});

@@ -14,8 +14,12 @@ export type AskResult = { text: string; source: AskSource };
 
 export const QUESTION_MAX_LENGTH = 100;
 const ANSWER_MAX_LENGTH = 400;
-// 材料が大きい（最大 50 件）ので、下書きの 5 秒より長く待つ。主・予備で最大 16 秒。画面側は 20 秒で諦める
+// 材料が大きい（最大 50 件）ので、下書きの 5 秒より長く待つ。1 回の上限は 8 秒
 const TIMEOUT_MS = 8000;
+// 3 社をつなぐので、全体の締め切りを置く。画面側（src/lib/ask.ts）は 20 秒で諦めるので、その前に定型の案内を返す。
+// 残り時間が足りない呼び出しは、1 回の上限を縮め、残りが無ければ呼ばない
+const DEADLINE_MS = 17_000;
+const MIN_CALL_MS = 50;
 
 export const UNAVAILABLE_TEXT =
   "いま質問に答えられません（混み合っているか、通信できません）。魚の情報は、画面の一覧でご確認ください。";
@@ -154,14 +158,22 @@ export function checkAnswer(answer: string, context: string, question: string): 
 export async function answerQuestion(
   primary: Provider,
   { context, question }: { context: string; question: string },
-  deps: Deps,
+  deps: Deps & { deadlineMs?: number },
 ): Promise<AskResult> {
+  // primary を先頭にし、残りは PROVIDERS の並び（claude → gemini → groq）のまま
   const order = [primary, ...PROVIDERS.filter((p) => p !== primary)];
   const prompt = buildPrompt(context, question);
-  const withTimeout = { ...deps, timeoutMs: deps.timeoutMs ?? TIMEOUT_MS };
+  const started = Date.now();
+  const deadline = deps.deadlineMs ?? DEADLINE_MS;
   for (const p of order) {
+    const remaining = deadline - (Date.now() - started);
+    if (remaining < MIN_CALL_MS) {
+      console.error(`${p} 以降は、全体の締め切りに間に合わないので呼ばない`);
+      break;
+    }
+    const timeoutMs = Math.min(deps.timeoutMs ?? TIMEOUT_MS, remaining);
     try {
-      const text = await callProvider(p, prompt, withTimeout);
+      const text = await callProvider(p, prompt, { ...deps, timeoutMs });
       if (text === null) {
         console.error(`${p} はキーが未設定のため呼ばない`);
         continue;
