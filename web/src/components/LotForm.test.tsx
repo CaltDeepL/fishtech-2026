@@ -190,12 +190,17 @@ test("lots を渡すと、魚種を入れたときだけ需給ボードが出る
   expect(screen.getByRole("region", { name: "需給ボード" })).toBeTruthy();
 });
 
-test("需給ボードの過去の水揚げは、水揚げ時刻の月で引く（#31）", () => {
+test("需給ボードに過去の水揚げは出ない。単価は価格の目安だけが出す", () => {
   render(<LotForm onSubmit={vi.fn()} now={() => NOW} lots={[]} />);
   type("魚種", "ノドグロ");
-  expect(screen.getByText(/11 月の過去の水揚げ/)).toBeTruthy(); // NOW は 11 月
   type("水揚げ時刻", "2026-07-10T05:00");
-  expect(screen.getByText(/7 月の過去の水揚げ/)).toBeTruthy();
+  const board = screen.getByRole("region", { name: "需給ボード" });
+  expect(board.textContent).not.toContain("過去の水揚げ");
+  expect(board.textContent).not.toContain("/kg");
+  // 7 月の単価は価格の目安の側に出る
+  expect(
+    screen.getByRole("region", { name: "価格の目安" }).textContent,
+  ).toContain("7 月");
 });
 
 test("lots を渡さなければ、需給ボードは出ない", () => {
