@@ -248,3 +248,52 @@ test("カードごとに「QR を出す」ボタンがあり、押すとその�
   fireEvent.click(tab("終了（2）"));
   expect(screen.getByRole("button", { name: "カニの QR を出す" })).toBeTruthy();
 });
+
+const search = (q: string) =>
+  fireEvent.change(screen.getByRole("searchbox", { name: "出品を検索" }), {
+    target: { value: q },
+  });
+const species = () =>
+  screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
+test("検索すると、タブの件数も一覧も絞られ、見つかった件数が出る（ひらがなでも探せる）", () => {
+  render(<LotList lots={lots} now={NOW} />);
+  search("ぶり");
+  expect(tab("競り中（1）")).toBeTruthy();
+  expect(tab("待機中（0）")).toBeTruthy();
+  expect(tab("終了（0）")).toBeTruthy();
+  expect(species()).toEqual(["ブリ"]);
+  expect(screen.getByText("該当 1 件")).toBeTruthy();
+  search("");
+  expect(tab("競り中（2）")).toBeTruthy();
+  expect(screen.queryByText(/該当 \d+ 件/)).toBeNull();
+});
+
+test("検索で 1 件も無ければ「条件に合う出品はありません」", () => {
+  render(<LotList lots={lots} now={NOW} />);
+  search("マグロ");
+  expect(screen.getByText("条件に合う出品はありません")).toBeTruthy();
+});
+
+test("並べ替え：標準は終わりが近い順、人気順・値段の安い順・高い順で並び替わる", () => {
+  const many = [
+    lot({ id: "a", species: "ノドグロ", wants_count: 9 }), // 4000 円、あと 10:00
+    lot({
+      id: "b",
+      species: "ブリ",
+      wants_count: 1,
+      start_price: 9000,
+      floor_price: 6000,
+      duration_sec: 600, // あと 05:00（標準では先）
+    }), // 7500 円
+  ];
+  render(<LotList lots={many} now={NOW} />);
+  const select = screen.getByRole("combobox", { name: "並べ替え" });
+  expect(species()).toEqual(["ブリ", "ノドグロ"]);
+  fireEvent.change(select, { target: { value: "cheap" } });
+  expect(species()).toEqual(["ノドグロ", "ブリ"]);
+  fireEvent.change(select, { target: { value: "expensive" } });
+  expect(species()).toEqual(["ブリ", "ノドグロ"]);
+  fireEvent.change(select, { target: { value: "popular" } });
+  expect(species()).toEqual(["ノドグロ", "ブリ"]);
+});

@@ -23,8 +23,17 @@ export type Lot = {
 // 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない
 export type FishInfo = Pick<
   Lot,
-  "id" | "seller" | "species" | "method" | "origin" | "landed_at" | "description"
+  | "id"
+  | "seller"
+  | "species"
+  | "method"
+  | "origin"
+  | "landed_at"
+  | "description"
 >;
+
+// 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻だけ（値段・購入者・購入の状態は持たない）
+export type FishCard = FishInfo & Pick<Lot, "wants_count" | "created_at">;
 
 // 画面に取り込む lots の件数（新しい順）。需給ボードの「直近 N 件」もこの値
 export const LOTS_LIMIT = 50;

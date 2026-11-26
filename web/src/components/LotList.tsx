@@ -6,8 +6,11 @@ import {
   Clock,
   Heart,
   QrCode,
+  Search,
   TrendingDown,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { LOT_SORTS, matchesQuery, sortLots, type LotSort } from "@/lib/search";
 import { Button } from "@/components/ui/button";
 import {
   currentPrice,
@@ -229,9 +232,14 @@ export function LotList({
   const [tab, setTab] = useState<Tab>("active");
   const [buying, setBuying] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<LotSort>("standard");
   const busy = useRef(false); // state の反映を待たずに二重送信を止める
-  const groups = groupLots(lots, now);
-  const shown = groups[tab];
+  // 読み込み済みの一覧を画面の中で絞る。タブの件数も絞ったあとの数
+  const filtered = lots.filter((lot) => matchesQuery(lot, query));
+  const groups = groupLots(filtered, now);
+  const shown = sortLots(groups[tab], sort, now);
+  const searching = query.trim() !== "";
 
   // 購入後は、買ったカードが「終了」タブへ移る。結果はタブの外（上）に出す
   async function handleBuy(lot: Lot) {
@@ -255,6 +263,46 @@ export function LotList({
 
   return (
     <div className="flex flex-col gap-3">
+      <div role="search" className="flex flex-col gap-2">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            aria-label="出品を検索"
+            placeholder="魚種・産地・締め方・出品者など"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-11 bg-card pl-9 text-base"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <p
+            aria-live="polite"
+            className="min-w-0 whitespace-nowrap text-muted-foreground tabular-nums"
+          >
+            {searching && `該当 ${filtered.length} 件`}
+          </p>
+          <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground">
+            並べ替え
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as LotSort)}
+              className="h-9 rounded-lg border border-input bg-card px-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {LOT_SORTS.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
       <div
         role="tablist"
         aria-label="ロットの状態"
@@ -311,7 +359,11 @@ export function LotList({
       <div role="tabpanel" id="lots-panel" aria-labelledby={`lots-tab-${tab}`}>
         {shown.length === 0 ? (
           <p className="rounded-2xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-            {loading ? "読み込み中…" : "いまはありません"}
+            {loading
+              ? "読み込み中…"
+              : searching
+                ? "条件に合う出品はありません"
+                : "いまはありません"}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">

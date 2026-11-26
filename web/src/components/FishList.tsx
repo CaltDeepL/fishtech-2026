@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, MapPin } from "lucide-react";
+import { ChevronRight, Heart, MapPin, Search } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { Button } from "@/components/ui/button";
-import type { FishInfo } from "@/lib/auction";
+import type { FishCard } from "@/lib/auction";
+import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
-import { fetchFishList } from "@/lib/lots";
+import { fetchFishCards } from "@/lib/lots";
+import {
+  FISH_SORTS,
+  matchesQuery,
+  sortFish,
+  type FishSort,
+} from "@/lib/search";
 import { lotUrl } from "@/lib/route";
 import { supabase } from "@/lib/supabase";
 
 type Load =
   | { state: "loading" }
   | { state: "error"; error: string }
-  | { state: "ready"; lots: FishInfo[] };
+  | { state: "ready"; lots: FishCard[] };
 
-// 消費者版の入口。出品された魚の一覧（魚の情報だけ。値段・購入者・購入の状態は取らない）
+// 消費者版の入口。出品された魚の一覧（魚の情報と「食べたい」の件数だけ。値段・購入者・購入の状態は取らない）
+// 検索と並べ替え（新しい順・人気順）は、読み込み済みの一覧を画面の中で行う
 export function FishList() {
   const client = supabase;
   const [load, setLoad] = useState<Load>(
@@ -22,9 +30,12 @@ export function FishList() {
       : { state: "error", error: "接続先が未設定です" },
   );
 
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<FishSort>("new");
+
   const reload = useCallback(async () => {
     if (!client) return;
-    const result = await fetchFishList(client);
+    const result = await fetchFishCards(client);
     setLoad(
       result.error
         ? { state: "error", error: result.error }
@@ -72,39 +83,134 @@ export function FishList() {
             )}
           </div>
         )}
-        {load.state === "ready" && load.lots.length === 0 && (
-          <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground shadow-sm">
-            いまは出品された魚がありません
-          </p>
-        )}
-        {load.state === "ready" && load.lots.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {load.lots.map((lot) => (
-              <li key={lot.id}>
-                <a
-                  href={lotUrl(window.location.origin, lot.id)}
-                  className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-xl font-bold">{lot.species}</span>
-                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <MapPin className="size-3.5 shrink-0" aria-hidden />
-                      <span className="truncate">
-                        {lot.origin}・{lot.method}・水揚げ{" "}
-                        {formatDateTime(lot.landed_at)}
-                      </span>
-                    </span>
-                  </div>
-                  <ChevronRight
-                    className="size-5 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
+        {load.state === "ready" && (
+          <ReadyList
+            lots={load.lots}
+            query={query}
+            onQuery={setQuery}
+            sort={sort}
+            onSort={setSort}
+          />
         )}
       </section>
     </ConsumerShell>
+  );
+}
+
+function ReadyList({
+  lots,
+  query,
+  onQuery,
+  sort,
+  onSort,
+}: {
+  lots: FishCard[];
+  query: string;
+  onQuery: (q: string) => void;
+  sort: FishSort;
+  onSort: (s: FishSort) => void;
+}) {
+  if (lots.length === 0) {
+    return (
+      <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground shadow-sm">
+        いまは出品された魚がありません
+      </p>
+    );
+  }
+  const shown = sortFish(
+    lots.filter((lot) => matchesQuery(lot, query)),
+    sort,
+  );
+  const searching = query.trim() !== "";
+  return (
+    <>
+      <div
+        role="search"
+        className="flex flex-col gap-2 rounded-2xl border bg-card p-3 shadow-sm"
+      >
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            aria-label="魚を検索"
+            placeholder="魚種・産地・締め方など"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            className="h-11 bg-background pl-9 text-base"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <p
+            aria-live="polite"
+            className="min-w-0 whitespace-nowrap text-muted-foreground tabular-nums"
+          >
+            {searching && `該当 ${shown.length} 件`}
+          </p>
+          <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground">
+            並べ替え
+            <select
+              value={sort}
+              onChange={(e) => onSort(e.target.value as FishSort)}
+              className="h-9 rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {FISH_SORTS.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+      {shown.length === 0 ? (
+        <p className="rounded-2xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+          条件に合う魚はありません
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {shown.map((lot) => (
+            <li key={lot.id}>
+              <a
+                href={lotUrl(window.location.origin, lot.id)}
+                className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xl font-bold">{lot.species}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums">
+                      <Heart
+                        className={
+                          lot.wants_count > 0
+                            ? "size-4 self-center fill-shu text-shu"
+                            : "size-4 self-center text-muted-foreground"
+                        }
+                        aria-hidden
+                      />
+                      <span>食べたい {lot.wants_count}</span>
+                    </span>
+                  </div>
+                  <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">
+                      {lot.origin}・{lot.method}・水揚げ{" "}
+                      {formatDateTime(lot.landed_at)}
+                    </span>
+                  </span>
+                </div>
+                <ChevronRight
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
