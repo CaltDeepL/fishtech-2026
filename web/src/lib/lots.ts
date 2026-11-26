@@ -60,7 +60,8 @@ export async function uploadPhoto(
     if (error) {
       console.error("写真のアップロードに失敗", error);
       return {
-        error: "写真を送れませんでした。写真を外すか、もう一度試してください",
+        error:
+          "写真を送れませんでした。写真を外すか、もう一度試してください",
       };
     }
     return { url: bucket.getPublicUrl(path).data.publicUrl };

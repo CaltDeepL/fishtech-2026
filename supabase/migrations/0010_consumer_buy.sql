@@ -38,7 +38,9 @@ create policy lots_buy_consumer on public.lots for update to anon, authenticated
 -- 終了後 30 分のあいだに、任意の価格・business のラベルで買えてしまう。
 --   競り中（now() < 終了）　　：業者の購入だけ（buyer_kind = business。価格は従来どおり画面を信用する）
 --   終了後（now() >= 終了）　 ：消費者の購入だけ。価格は下限価格（floor_price）でなければならない
--- lots_buy（0003）は変えない。業者の購入は、これまでと同じ更新がそのまま通る
+-- lots_buy（0003）は変えない。業者の購入は、これまでと同じ更新がそのまま通る。
+-- 注意：この guard は anon / authenticated の「すべての update」に効く。今は update できる列が購入の列だけだが、
+-- 出品者の編集など別の update を足すときは、この条件に合わせるか guard を見直す
 drop policy if exists lots_buy_guard on public.lots;
 create policy lots_buy_guard on public.lots as restrictive for update to anon, authenticated
   using (true)

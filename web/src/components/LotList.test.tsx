@@ -7,9 +7,7 @@ import { LotList } from "./LotList";
 const PHOTO_URL =
   "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg";
 
-beforeEach(() =>
-  vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co"),
-);
+beforeEach(() => vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co"));
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
