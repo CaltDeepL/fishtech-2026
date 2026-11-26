@@ -11,6 +11,7 @@ import {
 import type { LotInsert } from "./lot.ts";
 import { PHOTO_BUCKET, photoPath } from "./photo.ts";
 import type { Region } from "./shipping.ts";
+import { tallyReasons, type WantReason } from "./wantReason.ts";
 
 export type SaveResult = { error?: string };
 export type FetchResult = { lots: Lot[]; error?: string };
@@ -73,16 +74,18 @@ export async function uploadPhoto(
   }
 }
 
-// wants(count) は PostgREST の埋め込み集計。[{ count }] の形で返る
-type LotRow = Omit<Lot, "wants_count"> & { wants?: { count: number }[] };
+// wants(reason) は PostgREST の埋め込み。「食べたい」の行ごとに { reason } が返る（件数と理由別の内訳は tallyReasons で数える）
+type LotRow = Omit<Lot, "wants_count" | "wants_by_reason"> & {
+  wants?: { reason: string | null }[];
+};
 
 // 新しい順に LOTS_LIMIT 件。値段や状態は持たず、画面側で now から計算する。
-// 「食べたい」の件数も同じ取得で数える（#11 のリアルタイム表示は、この取得を取り直す）
+// 「食べたい」の件数と理由ごとの内訳（#50）も同じ取得で数える（#11 のリアルタイム表示は、この取得を取り直す）
 export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
   try {
     const { data, error } = await client
       .from("lots")
-      .select("*, wants(count)")
+      .select("*, wants(reason)")
       .order("created_at", { ascending: false })
       .limit(LOTS_LIMIT);
     if (error) {
@@ -92,10 +95,10 @@ export async function fetchLots(client: SupabaseClient): Promise<FetchResult> {
         error: "一覧を読み込めませんでした。もう一度試してください",
       };
     }
-    const lots = ((data ?? []) as LotRow[]).map(({ wants, ...lot }): Lot => ({
-      ...lot,
-      wants_count: wants?.[0]?.count ?? 0,
-    }));
+    const lots = ((data ?? []) as LotRow[]).map(({ wants, ...lot }): Lot => {
+      const { total, byReason } = tallyReasons(wants ?? []);
+      return { ...lot, wants_count: total, wants_by_reason: byReason };
+    });
     return { lots };
   } catch (e) {
     console.error("lots の取得で通信に失敗", e);
@@ -362,16 +365,20 @@ export type WantResult =
   | { status: "already" } // 同じ端末が同じ魚にすでに押している（一意制約）
   | { status: "error"; error: string };
 
-// 「食べたい」の記録。戻り値を要求しない insert（.select() を付けない）
+// 「食べたい」の記録。戻り値を要求しない insert（.select() を付けない）。
+// reason（#50）は選んだときだけ送る。送らなければ理由なし（NULL）
 export async function addWant(
   client: SupabaseClient,
   lotId: string,
   deviceId: string,
+  reason?: WantReason,
 ): Promise<WantResult> {
   try {
-    const { error } = await client
-      .from("wants")
-      .insert({ lot_id: lotId, device_id: deviceId });
+    const { error } = await client.from("wants").insert({
+      lot_id: lotId,
+      device_id: deviceId,
+      ...(reason && { reason }),
+    });
     if (!error) return { status: "added" };
     if (error.code === "23505") return { status: "already" };
     console.error("wants の insert に失敗", error);

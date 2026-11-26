@@ -27,6 +27,7 @@ const base: Lot = {
   sold_at: null,
   created_at: ago(10),
   wants_count: 3,
+  wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
 };

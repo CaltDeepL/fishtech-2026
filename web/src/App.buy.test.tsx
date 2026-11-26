@@ -40,6 +40,7 @@ const running: Lot = {
   sold_at: null,
   created_at: new Date().toISOString(),
   wants_count: 0,
+  wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
 };

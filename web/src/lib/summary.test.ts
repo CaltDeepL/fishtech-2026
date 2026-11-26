@@ -28,6 +28,7 @@ function lot(overrides: Partial<Lot>): Lot {
     sold_at: null,
     created_at: NOW.toISOString(),
     wants_count: 0,
+    wants_by_reason: {},
     shipping_payer: "seller",
     photo_url: null,
     ...overrides,
