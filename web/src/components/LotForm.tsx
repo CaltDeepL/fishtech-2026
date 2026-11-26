@@ -73,7 +73,11 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
   const bind = (key: keyof LotFormValues) => ({
     id: key,
     value: values[key],
-    onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    onChange: (
+      e: ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) =>
       setValues((v) => ({ ...v, [key]: e.target.value })),
     "aria-invalid": errors[key] ? true : undefined,
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
@@ -202,6 +206,15 @@ export function LotForm({ onSubmit, now = () => new Date() }: Props) {
             </option>
           ))}
         </select>
+      </Field>
+
+      <Field id="description" label="説明文（任意）" error={errors.description}>
+        <textarea
+          {...bind("description")}
+          rows={5}
+          className={cn(selectClass, "h-auto py-2")}
+          placeholder="空のままでも出品できます"
+        />
       </Field>
 
       {submitError && (

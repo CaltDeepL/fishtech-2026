@@ -135,6 +135,9 @@ export function FishPage({ lotId }: Props) {
           </div>
         ))}
       </dl>
+      {lot.description && (
+        <p className="whitespace-pre-line text-base">{lot.description}</p>
+      )}
       <div className="flex flex-col gap-3">
         <Button
           size="lg"

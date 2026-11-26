@@ -6,6 +6,7 @@ import {
   validateLotForm,
   type LotFormValues,
   SELLER_MAX_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
@@ -22,6 +23,7 @@ const valid: LotFormValues = {
   durationMin: "15",
   declineMin: "10",
   startInMin: "0",
+  description: "",
 };
 
 test("出品者は必須で、前後の空白を除いて 30 文字まで", () => {
@@ -168,8 +170,37 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     starts_at: NOW.toISOString(),
     duration_sec: 900,
     decline_sec: 600,
+    description: null,
   });
   expect(Object.keys(row)).not.toContain("buyer");
+});
+
+test("説明文は任意で、前後の空白を除いて 300 文字まで", () => {
+  expect(validateLotForm({ ...valid, description: "" }, NOW).description).toBeUndefined();
+  expect(
+    validateLotForm(
+      { ...valid, description: "あ".repeat(DESCRIPTION_MAX_LENGTH) },
+      NOW,
+    ).description,
+  ).toBeUndefined();
+  expect(
+    validateLotForm(
+      { ...valid, description: "あ".repeat(DESCRIPTION_MAX_LENGTH + 1) },
+      NOW,
+    ).description,
+  ).toBeTruthy();
+});
+
+test("toLotInsert は説明文の前後の空白を除き、空なら null にする", () => {
+  expect(
+    toLotInsert({ ...valid, description: "  朝獲れの一本です。 " }, NOW)
+      .description,
+  ).toBe("朝獲れの一本です。");
+  expect(toLotInsert({ ...valid, description: "   " }, NOW).description).toBeNull();
+});
+
+test("初期値の説明文は空", () => {
+  expect(initialValues(NOW).description).toBe("");
 });
 
 test("開始を選ぶと starts_at がその分だけ後になる", () => {

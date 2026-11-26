@@ -129,7 +129,8 @@ export async function buyLot(
 export type FetchLotResult = { lot: FishInfo | null; error?: string };
 
 // 消費者ページに要る列だけ読む（buyer・sold_price などは取らない）
-export const FISH_COLUMNS = "id, seller, species, method, origin, landed_at";
+export const FISH_COLUMNS =
+  "id, seller, species, method, origin, landed_at, description";
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(

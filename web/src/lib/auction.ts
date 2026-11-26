@@ -12,6 +12,7 @@ export type Lot = {
   starts_at: string;
   duration_sec: number;
   decline_sec: number;
+  description: string | null; // 出品者が直した説明文。無ければ null
   buyer: string | null;
   sold_price: number | null;
   sold_at: string | null;
@@ -22,7 +23,7 @@ export type Lot = {
 // 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない
 export type FishInfo = Pick<
   Lot,
-  "id" | "seller" | "species" | "method" | "origin" | "landed_at"
+  "id" | "seller" | "species" | "method" | "origin" | "landed_at" | "description"
 >;
 
 export type LotStatus = "waiting" | "active" | "ended" | "sold";

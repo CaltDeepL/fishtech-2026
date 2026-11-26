@@ -32,6 +32,7 @@ const running: Lot = {
   starts_at: new Date(Date.now() - 60_000).toISOString(),
   duration_sec: 900,
   decline_sec: 600,
+  description: null,
   buyer: null,
   sold_price: null,
   sold_at: null,

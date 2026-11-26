@@ -29,6 +29,7 @@ const lot: Lot = {
   starts_at: new Date(2026, 10, 15, 6, 0).toISOString(),
   duration_sec: 900,
   decline_sec: 600,
+  description: "脂がのったノドグロです。",
   buyer: null,
   sold_price: null,
   sold_at: null,
@@ -64,6 +65,18 @@ test("魚種・産地・締め方・水揚げ時刻・出品者が出る", async
   expect(page).toContain("11/15 05:30");
   expect(page).toContain("山田水産");
   expect(fetchLot).toHaveBeenCalledWith(expect.anything(), ID);
+});
+
+test("説明文があれば出し、無ければ何も出さない", async () => {
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.getByText("脂がのったノドグロです。")).toBeTruthy();
+  cleanup();
+
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, description: null } });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(document.body.textContent).not.toContain("脂がのった");
 });
 
 test("売約済みの魚でも開けて、買う機能・値段・購入者は出ない", async () => {

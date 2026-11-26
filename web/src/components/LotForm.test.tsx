@@ -53,6 +53,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     starts_at: new Date(NOW.getTime() + 5 * 60_000).toISOString(),
     duration_sec: 900,
     decline_sec: 600,
+    description: null,
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",
@@ -137,9 +138,10 @@ test("送信中はボタンが無効で、二重送信されない", async () =>
   const button = screen.getByRole("button", { name: "出品する" });
   fireEvent.click(button);
   await waitFor(() =>
-    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(
-      true,
-    ),
+    expect(
+      (screen.getByRole("button", { name: "送信中…" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true),
   );
   fireEvent.submit(button.closest("form")!);
   expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -153,4 +155,30 @@ test("「続けて出品」で空のフォームに戻る", async () => {
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
   expect((screen.getByLabelText("魚種") as HTMLInputElement).value).toBe("");
+});
+
+test("説明文を入れて出品すると、前後の空白を除いた本文が保存される", async () => {
+  const onSubmit = setup();
+  fillValid();
+  type("説明文（任意）", " 手で書いた本文 ");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].description).toBe("手で書いた本文");
+});
+
+test("説明文は空のままでも出品できる（description は null）", async () => {
+  const onSubmit = setup();
+  fillValid();
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].description).toBeNull();
+});
+
+test("説明文が 300 文字を超えると保存せず、エラーを出す", () => {
+  const onSubmit = setup();
+  fillValid();
+  type("説明文（任意）", "あ".repeat(301));
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText("説明文は 300 文字以内にしてください")).toBeTruthy();
 });
