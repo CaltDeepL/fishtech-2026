@@ -31,7 +31,7 @@ export function QrPanel({ url, label }: { url: string; label: string }) {
         <img
           src={src ?? undefined}
           alt={`${label}の QR コード`}
-          className="size-56 max-w-full"
+          className="size-72 max-w-full"
         />
       )}
       <p className="break-all text-center text-xs text-muted-foreground">

@@ -15,7 +15,7 @@ import {
 import { formatDateTime } from "@/lib/format";
 import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
-import { QrPanel } from "@/components/QrDialog";
+import { QrPanel } from "@/components/QrPanel";
 
 type Props = {
   lots: Lot[];
