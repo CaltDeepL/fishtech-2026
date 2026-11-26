@@ -7,9 +7,33 @@ export type AskInput = {
 
 // template は、LLM が使えないとき（や魚が 0 件のとき）にサーバーが返す定型の文
 export type AskSource = "claude" | "gemini" | "groq" | "template";
+// 答えの出典（Web 検索の引用）。サーバーが付けたときだけある（ADR 0003）
+export type WebSource = { url: string; title: string };
 export type AskOutcome =
-  | { ok: true; text: string; source: AskSource }
+  | { ok: true; text: string; source: AskSource; sources?: WebSource[] }
   | { ok: false; error: string };
+
+const SOURCES_MAX = 3;
+
+// 画面にリンクとして出すので、http(s) の URL と文字列の題名だけを通す。形の違うものは黙って捨てる
+function parseSources(value: unknown): WebSource[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .flatMap((v) => {
+      if (typeof v !== "object" || v === null) return [];
+      const { url, title } = v as Record<string, unknown>;
+      if (typeof url !== "string" || typeof title !== "string") return [];
+      try {
+        const { protocol } = new URL(url);
+        return protocol === "https:" || protocol === "http:"
+          ? [{ url, title }]
+          : [];
+      } catch {
+        return [];
+      }
+    })
+    .slice(0, SOURCES_MAX);
+}
 
 type Deps = {
   fetchFn?: typeof fetch; // テストで差し替えるため
@@ -53,14 +77,25 @@ export async function requestAnswer(
       "source" in data &&
       SOURCES.includes(data.source as AskSource)
     ) {
-      return { ok: true, text: data.text, source: data.source as AskSource };
+      const sources = "sources" in data ? parseSources(data.sources) : [];
+      return {
+        ok: true,
+        text: data.text,
+        source: data.source as AskSource,
+        ...(sources.length > 0 && { sources }),
+      };
     }
     console.error("質問への答えの形が違う", data);
     return { ok: false, error: `答えを取得できませんでした。${RETRY}` };
   } catch (e) {
     console.error("質問への答えの取得で通信に失敗", e);
     // jsdom などでは DOMException が別物になるので、name で見分ける
-    if (typeof e === "object" && e !== null && "name" in e && e.name === "TimeoutError") {
+    if (
+      typeof e === "object" &&
+      e !== null &&
+      "name" in e &&
+      e.name === "TimeoutError"
+    ) {
       return { ok: false, error: `時間がかかっています。${RETRY}` };
     }
     return {

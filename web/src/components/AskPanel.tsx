@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +14,16 @@ const QUESTION_MAX_LENGTH = 100; // サーバー（api/_lib/ask.ts）の検査�
 
 // 例の質問。消費者版には、値段・購入の話を入れない（答えにも使わないため）
 const EXAMPLES: Record<AskAudience, string[]> = {
-  buyer: ["いま競り中の魚は？", "いちばん安いのはどれ？", "神経締めの魚はある？"],
-  consumer: ["この魚の産地は？", "ほかに神経締めの魚はある？", "出品者はだれ？"],
+  buyer: [
+    "いま競り中の魚は？",
+    "いちばん安いのはどれ？",
+    "神経締めの魚はある？",
+  ],
+  consumer: [
+    "この魚の産地は？",
+    "ほかに神経締めの魚はある？",
+    "出品者はだれ？",
+  ],
 };
 
 // 購入者向けの対話（#32）。答えの材料はサーバーが DB から取る。ここは質問を送って答えを出すだけ
@@ -97,11 +106,41 @@ export function AskPanel({ audience, lotId = null }: Props) {
             }
           >
             <p className="whitespace-pre-line">{outcome.text}</p>
-            {outcome.source !== "template" && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                出品されている魚の情報だけから答えています
-              </p>
-            )}
+            {outcome.source !== "template" &&
+              (outcome.sources ? (
+                <div className="mt-3 flex flex-col gap-1.5 border-t pt-3">
+                  <p className="text-xs text-muted-foreground">
+                    出品されている魚の情報と、次の Web
+                    ページをもとに答えています。Web
+                    の情報は、出品されている魚そのものの情報ではありません
+                  </p>
+                  <ul
+                    aria-label="参考にした Web ページ"
+                    className="flex flex-col gap-1"
+                  >
+                    {outcome.sources.map(({ url, title }) => (
+                      <li key={url}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-sm text-primary underline underline-offset-2"
+                        >
+                          <ExternalLink
+                            className="size-3.5 shrink-0"
+                            aria-hidden
+                          />
+                          <span className="truncate">{title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  出品されている魚の情報だけから答えています
+                </p>
+              ))}
           </div>
         )}
       </div>
