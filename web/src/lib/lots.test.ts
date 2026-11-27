@@ -208,7 +208,10 @@ test("fetchLots は新しい順に LOTS_LIMIT 件を、「食べたい」の件�
     lots: [{ ...stored, wants_count: 3, wants_by_reason: { sashimi: 2 } }],
   });
   expect(from).toHaveBeenCalledWith("lots");
-  expect(select).toHaveBeenCalledWith("*, wants(reason)");
+  // 小分けの行（#66）も同じ取得で読む（買い手と値段は読まない）
+  expect(select).toHaveBeenCalledWith(
+    "*, wants(reason), lot_portions(id, no, sold_at)",
+  );
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);
 });
@@ -708,7 +711,7 @@ function stubSelectIn(result: unknown) {
   };
 }
 
-test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold_at・starts_at・duration_sec と小分けの残り（#66）だけを足した列で、値段の列を含まない", () => {
+test("WANTED_COLUMNS は魚の情報に buyer・buyer_region・sold_at・starts_at・duration_sec と小分けの残り（#66）だけを足した列で、値段の列を含まない", () => {
   expect(WANTED_COLUMNS.endsWith(`, ${PORTION_COLUMNS}`)).toBe(true);
   const columns = WANTED_COLUMNS.replace(`, ${PORTION_COLUMNS}`, "")
     .split(",")
@@ -716,7 +719,6 @@ test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
     "buyer",
-    "buyer_kind",
     "buyer_region",
     "sold_at",
     "starts_at",

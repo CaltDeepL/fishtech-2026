@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search, ShoppingBag } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { FreshnessBadges } from "@/components/FreshnessBadges";
@@ -8,6 +8,8 @@ import { WantedList } from "@/components/WantedList";
 import { Button } from "@/components/ui/button";
 import {
   consumerOffer,
+  portionKg,
+  remainingPortions,
   formatCountdown,
   secondsUntilOfferEnd,
   type FishCard,
@@ -15,8 +17,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { badgesFor, brandBadges } from "@/lib/badges";
 import { formatElapsed } from "@/lib/elapsed";
-import { formatDateTime, kg } from "@/lib/format";
+import { formatDateTime, grams, kg } from "@/lib/format";
 import { fetchFishCards } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 import {
   FISH_SORTS,
   matchesQuery,
@@ -47,19 +50,29 @@ export function FishList() {
   const [sort, setSort] = useState<FishSort>("new");
   const now = useNow();
 
+  // 取り直しは、初回・購読の成立・合図と重なる。後から始めた取得があれば、古い応答は捨てる。
+  // 取り直しに失敗しても、すでに出ている一覧は消さない
+  const latest = useRef(0);
   const reload = useCallback(async () => {
     if (!client) return;
+    const id = ++latest.current;
     const result = await fetchFishCards(client);
-    setLoad(
+    if (id !== latest.current) return;
+    setLoad((prev) =>
       result.error
-        ? { state: "error", error: result.error }
+        ? prev.state === "ready"
+          ? prev
+          : { state: "error", error: result.error }
         : { state: "ready", lots: result.lots },
     );
   }, [client]);
 
+  // ほかの人が小分けを買ったら、取り直して残り n / m を減らす（#66）。購読が成立したときも取り直される
   useEffect(() => {
     void reload();
-  }, [reload]);
+    if (!client) return;
+    return subscribeLotChanges(client, () => void reload());
+  }, [client, reload]);
 
   return (
     <ConsumerShell
@@ -243,11 +256,20 @@ function ReadyList({
                   />
                   <SellerBadge seller={lot.seller} profile={lot} />
                   {consumerOffer(lot, now) === "open" && (
-                    <span className="flex w-fit items-center gap-1 rounded-lg bg-shu/10 px-2 py-0.5 text-xs font-bold text-shu tabular-nums">
-                      <ShoppingBag className="size-3.5" aria-hidden />
-                      いま買える・あと{" "}
-                      {formatCountdown(secondsUntilOfferEnd(lot, now))}
-                    </span>
+                    <>
+                      <span className="flex w-fit items-center gap-1 rounded-lg bg-shu/10 px-2 py-0.5 text-xs font-bold text-shu tabular-nums">
+                        <ShoppingBag className="size-3.5" aria-hidden />
+                        いま買える・あと{" "}
+                        {formatCountdown(secondsUntilOfferEnd(lot, now))}
+                      </span>
+                      {lot.portions > 1 && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          1 つ {grams(portionKg(lot.amount_kg, lot.portions))}
+                          ・残り {remainingPortions(lot.lot_portions)} /{" "}
+                          {lot.portions}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
                 <ChevronRight

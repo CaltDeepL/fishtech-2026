@@ -25,11 +25,12 @@ export type Lot = {
   seller_note: string | null; // ひとこと
   seller_face_url: string | null; // 顔写真の公開 URL
   buyer: string | null;
-  buyer_kind: BuyerKind; // 買ったのが業者か消費者か（#49）。売れていない行と、0010 より前の購入は business
+  buyer_kind: BuyerKind; // 0010 の列。消費者の購入は小分けの行へ移したので（0015）、画面はもう読まない。lots の購入は業者だけ
   buyer_region: Region | null; // 買い手の届け先の地域（#48）。0009 より前の購入と、地域を送らない購入は null
   sold_price: number | null;
   sold_at: string | null;
   created_at: string;
+  lot_portions: LotPortion[]; // 小分けの行（#66）。出品の 2 段目に失敗したロットは空。買い手と値段は読まない
   wants_count: number;
   wants_by_reason: ReasonCounts; // 「食べたい」の理由ごとの数（#50）。理由なしは含めない（wants_count には入る）
 };
@@ -40,7 +41,7 @@ export type BuyerKind = "business" | "consumer";
 export type LotPortion = { id: string; no: number; sold_at: string | null };
 
 // 小分けの持ち方：分ける数と、その行。lots の埋め込み（select("..., lot_portions(id, no, sold_at)")）で読む
-export type PortionState = { portions: number; lot_portions: LotPortion[] };
+export type PortionState = Pick<Lot, "portions" | "lot_portions">;
 
 // 1 つの値段 = ceil(下限価格 ÷ 分ける数)。円未満は切り上げ。
 // supabase/migrations/0015_lot_portions.sql の lot_portions_buy の with check（sold_price）と同じ。変えるときは両方を直す
@@ -55,6 +56,11 @@ export function portionKg(amountKg: number, portions: number): number {
 
 export function remainingPortions(rows: LotPortion[]): number {
   return rows.filter((p) => p.sold_at === null).length;
+}
+
+// 小分けが 1 つ以上あり、全部売れている。行が 0 件のロット（2 段目に失敗したもの）は「全部売れた」ではない
+export function portionsAllSold(rows: LotPortion[]): boolean {
+  return rows.length > 0 && remainingPortions(rows) === 0;
 }
 
 // 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない
@@ -80,13 +86,12 @@ export type SellerProfileInfo = Pick<
 >;
 
 // 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない
-// 買い手が消費者のときは、画面が名前を出さない（#49。deliveryNote）。そのために buyer_kind を持つ。
+// 消費者が買った分は、小分けの行（lot_portions）に持つ（#66）。名前は読まず、売れた数だけで「売れました」を決める（deliveryNote）。
 // starts_at・duration_sec は、売れ残りを買える残り時間（consumerOffer）を出すため
 export type WantedFish = FishInfo &
   Pick<
     Lot,
     | "buyer"
-    | "buyer_kind"
     | "buyer_region"
     | "sold_at"
     | "starts_at"
@@ -164,8 +169,9 @@ export function reachedFloor(lot: PriceFields, now: Date): boolean {
   return (now.getTime() - startMs(lot)) / 1000 >= lot.decline_sec;
 }
 
+// "sold"：業者が競りで買った（lots.sold_at）か、消費者が小分けを全部買った（#66）。小分けが残っていれば終了のまま
 export function lotStatus(lot: Lot, now: Date): LotStatus {
-  if (lot.sold_at !== null) return "sold";
+  if (lot.sold_at !== null || portionsAllSold(lot.lot_portions)) return "sold";
   const t = now.getTime();
   if (t < startMs(lot)) return "waiting";
   if (t >= endMs(lot)) return "ended";
@@ -190,7 +196,7 @@ export function consumerOffer(
 ): ConsumerOffer {
   if (lot.sold_at !== null) return "sold";
   const rows = lot.lot_portions;
-  if (rows && rows.length > 0 && remainingPortions(rows) === 0) return "sold";
+  if (rows && portionsAllSold(rows)) return "sold";
   const t = now.getTime();
   const end = endMs(lot);
   if (t < end) return "before";

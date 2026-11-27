@@ -48,6 +48,7 @@ const active: Lot = {
   wants_by_reason: {},
   shipping_payer: "seller",
   portions: 1,
+  lot_portions: [{ id: "p1", no: 1, sold_at: null }],
   photo_url: null,
   seller_boat: null,
   seller_method: null,
@@ -129,6 +130,27 @@ test("業者版の材料：魚の項目・今の値段・状態・食べたい�
   expect(ctx).toContain("売り切れ");
   expect(ctx).not.toContain("銀座の寿司店");
   expect(ctx).not.toContain("4200");
+});
+
+test("業者版の材料：小分けのロットは、消費者に売れた数を添え、終了を「売れなかった」とだけは言わない（#66）", () => {
+  // active は 12:00 開始・15 分の競り。12:30 には終了している
+  const ended = new Date("2026-11-15T12:30:00.000Z");
+  const partly: Lot = {
+    ...active,
+    portions: 4,
+    lot_portions: [
+      { id: "p1", no: 1, sold_at: "2026-11-15T12:20:00.000Z" },
+      { id: "p2", no: 2, sold_at: "2026-11-15T12:21:00.000Z" },
+      { id: "p3", no: 3, sold_at: null },
+      { id: "p4", no: 4, sold_at: null },
+    ],
+  };
+  const ctx = buyerContext([partly], ended, null);
+  expect(ctx).toContain("消費者への小分け：2 / 4 売れた");
+  expect(ctx).not.toContain("終了（売れなかった）");
+  expect(ctx).not.toContain("はなこ"); // 買い手の名前は渡さない（読んでもいない）
+  // 分けない・売れていないロットには、小分けの行を足さない
+  expect(buyerContext([active], NOW, null)).not.toContain("消費者への小分け");
 });
 
 test("業者版の材料：開いている魚（lotId）に印が付く", () => {

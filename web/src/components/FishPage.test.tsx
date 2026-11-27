@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -16,11 +17,13 @@ vi.mock("@/lib/lots", () => ({
   buyPortion: vi.fn(),
 }));
 vi.mock("@/lib/ask", () => ({ requestAnswer: vi.fn() }));
+vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 
 import { FishPage } from "./FishPage";
 import { requestAnswer } from "@/lib/ask";
 import { addWant, buyPortion, fetchLot } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 import { shippingFee } from "@/lib/shipping";
 import { useNow } from "@/lib/useNow";
 
@@ -765,4 +768,84 @@ test("小分けの行が無いロット（出品の 2 段目に失敗したも�
   render(<FishPage lotId={ID} />);
   expect(await screen.findByText("この魚の受付は終わりました")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+});
+
+test("変更の合図（ほかの人が小分けを買った）が来ると魚を取り直し、残りが減る。購入欄の文言も変わる（Realtime。#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot)
+    .mockResolvedValueOnce({ lot: dividedLot([true, false, false, false]) })
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, false, false]) });
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText(/1 つ 625g・残り 3 \/ 4/)).toBeTruthy();
+  expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText(/1 つ 625g・残り 2 \/ 4/)).toBeTruthy();
+  expect(fetchLot).toHaveBeenCalledTimes(2);
+});
+
+test("最後の 1 つが売れた合図で、「この魚は売れました」に変わる（Realtime。#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot)
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, true, false]) })
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, true, true]) });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText(/残り 1 \/ 4/);
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText("この魚は売れました")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
+});
+
+test("魚のページを離れたら購読を解除する（#66）", async () => {
+  const unsubscribe = vi.fn();
+  vi.mocked(subscribeLotChanges).mockReturnValue(unsubscribe);
+  const { unmount } = render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  unmount();
+  expect(unsubscribe).toHaveBeenCalled();
+});
+
+test("取り直しの応答が前後しても、古い応答で新しい残りを上書きしない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  let first: (v: { lot: ReturnType<typeof dividedLot> }) => void = () => {};
+  vi.mocked(fetchLot)
+    .mockReturnValueOnce(new Promise((r) => (first = r))) // 初回（遅れて届く）
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, false, false]) }); // 合図のあとの取り直し（先に届く）
+  render(<FishPage lotId={ID} />);
+  await waitFor(() => expect(subscribeLotChanges).toHaveBeenCalledTimes(1));
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText(/残り 2 \/ 4/)).toBeTruthy();
+  // 古い取得（残り 3 / 4 の時点）が、あとから届く
+  await act(async () => first({ lot: dividedLot([true, false, false, false]) }));
+  expect(screen.getByText(/残り 2 \/ 4/)).toBeTruthy();
+  expect(screen.queryByText(/残り 3 \/ 4/)).toBeNull();
+});
+
+test("購入のあとに取り直しが失敗しても、「購入しました」を消さない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:consumer-name", "はなこ");
+  vi.mocked(fetchLot).mockResolvedValue({ lot: dividedLot() });
+  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750 });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.click(buyButton());
+  expect(await screen.findByText(/で購入しました/)).toBeTruthy();
+
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: null,
+    error: "通信に失敗しました。",
+  });
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  await waitFor(() => expect(fetchLot).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(/で購入しました/)).toBeTruthy();
+  expect(screen.queryByText("通信に失敗しました。")).toBeNull(); // 出ている画面を、エラーで置き換えない
+});
+
+test("最初の取得が失敗したときは、これまでどおりエラーを出す", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({ lot: null, error: "読み込めませんでした。" });
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText("読み込めませんでした。")).toBeTruthy();
 });
