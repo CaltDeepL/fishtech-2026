@@ -59,6 +59,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     seller_boat: null,
     seller_method: null,
     seller_note: null,
+    brand: null,
     seller_face_url: null,
   });
   expect(await screen.findByRole("status")).toHaveProperty(
@@ -262,4 +263,34 @@ test("送料の負担を購入者にして出品すると、shipping_payer が b
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onSubmit.mock.calls[0][0]).toMatchObject({ shipping_payer: "buyer" });
+});
+
+test("ブランド（任意）：選択肢は「なし」と許可リストの 6 品目だけ。選ばなければ brand は null（#62）", async () => {
+  const onSubmit = setup();
+  fillValid();
+  const select = screen.getByLabelText(/^ブランド/) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.textContent)).toEqual([
+    "なし",
+    "加能ガニ",
+    "香箱ガニ",
+    "天然能登寒ぶり",
+    "能登とり貝",
+    "輪島海女採りあわび",
+    "輪島海女採りさざえ",
+  ]);
+  expect(select.value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ brand: null });
+});
+
+test("ブランドを選んで出品すると、brand にコードが入る（#62）", async () => {
+  const onSubmit = setup();
+  fillValid();
+  fireEvent.change(screen.getByLabelText(/^ブランド/), {
+    target: { value: "wajima_sazae" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ brand: "wajima_sazae" });
 });

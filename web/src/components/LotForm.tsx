@@ -13,6 +13,7 @@ import { Proceeds } from "@/components/Proceeds";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
 import { usePhotoPicker } from "@/components/usePhotoPicker";
 import type { Lot } from "@/lib/auction";
+import { BRANDS } from "@/lib/brand";
 import { isPhotoUrl, resizeToJpeg, type ResizeResult } from "@/lib/photo";
 import { browserDeps } from "@/lib/photoBrowser";
 import { SHIPPING_PAYERS, isShippingPayer } from "@/lib/shipping";
@@ -349,6 +350,20 @@ export function LotForm({
         </Field>
         <Field id="origin" label="産地" error={errors.origin}>
           <Input {...bind("origin")} className={controlClass} />
+        </Field>
+        <Field
+          id="brand"
+          label="ブランド（任意・出品者の申告として出ます）"
+          error={errors.brand}
+        >
+          <select {...bind("brand")} className={selectClass}>
+            <option value="">なし</option>
+            {BRANDS.map((b) => (
+              <option key={b.code} value={b.code}>
+                {b.label}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field id="landedAt" label="水揚げ時刻" error={errors.landedAt}>
           <Input

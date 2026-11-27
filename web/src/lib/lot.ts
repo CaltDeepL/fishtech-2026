@@ -1,3 +1,4 @@
+import { isBrand, type BrandCode } from "./brand.ts";
 import { isShippingPayer, type ShippingPayer } from "./shipping.ts";
 
 export const METHODS = [
@@ -31,6 +32,7 @@ export type LotFormValues = {
   startInMin: string;
   description: string; // 任意。出品者が手で入れる紹介文（空なら出さない）
   shippingPayer: string; // "seller" か "buyer"（#44）
+  brand: string; // 任意（#62）。空 = なし、それ以外は BRANDS のコード
   // 出品者のプロフィール（#51）。すべて任意（空なら送らない）。顔写真は写真の選択と別に持つ（sellerFaceUrl は前回の URL）
   sellerBoat: string;
   sellerMethod: string;
@@ -55,6 +57,7 @@ export type LotInsert = {
   decline_sec: number;
   description: string | null;
   shipping_payer: ShippingPayer;
+  brand: BrandCode | null; // ブランド（任意。#62）。空欄は null
   photo_url: string | null; // 写真（任意）。縮めて Storage に置いた公開 URL（#47）
   seller_boat: string | null; // プロフィール（#51）。空欄は null
   seller_method: string | null;
@@ -110,6 +113,7 @@ export function initialValues(
     startInMin: "0",
     description: "",
     shippingPayer: "seller",
+    brand: "",
   };
 }
 
@@ -193,6 +197,10 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.shippingPayer = "送料の負担者を選んでください";
   }
 
+  if (v.brand !== "" && !isBrand(v.brand)) {
+    errors.brand = "ブランドは、一覧から選んでください";
+  }
+
   return errors;
 }
 
@@ -221,6 +229,7 @@ export function toLotInsert(
     decline_sec: Number(v.declineMin) * 60,
     description: v.description.trim() === "" ? null : v.description.trim(),
     shipping_payer: v.shippingPayer === "buyer" ? "buyer" : "seller",
+    brand: isBrand(v.brand) ? v.brand : null,
     photo_url: photoUrl,
     seller_boat: orNull(v.sellerBoat),
     seller_method: orNull(v.sellerMethod),

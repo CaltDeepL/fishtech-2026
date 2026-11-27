@@ -1,3 +1,4 @@
+import type { BrandCode } from "./brand.ts";
 import type { Region, ShippingPayer } from "./shipping.ts";
 import type { ReasonCounts } from "./wantReason.ts";
 // lots の 1 行（select("*") の結果）に、「食べたい」の件数（端末数）を足したもの（fetchLots）
@@ -17,6 +18,7 @@ export type Lot = {
   description: string | null; // 出品者が直した説明文。無ければ null
   shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
   photo_url: string | null; // 出品の写真の公開 URL（#47）。無ければ null
+  brand: BrandCode | null; // 出品者が選んだブランド（#62）。任意で、無ければ null。出品後は書き換えられない
   seller_boat: string | null; // 出品者のプロフィール（#51）。すべて任意で、無ければ null。出品後は書き換えられない
   seller_method: string | null; // 漁法のこだわり
   seller_note: string | null; // ひとこと
@@ -75,7 +77,12 @@ export type FishCard = FishInfo &
   SellerProfileInfo &
   Pick<
     Lot,
-    "wants_count" | "created_at" | "starts_at" | "duration_sec" | "sold_at"
+    | "brand"
+    | "wants_count"
+    | "created_at"
+    | "starts_at"
+    | "duration_sec"
+    | "sold_at"
   >;
 
 // 消費者版の魚のページ（#49）。魚の情報に、売れ残りを買うのに要る列（下限価格・時刻・送料の目安に使う量と負担者）を足す。
@@ -90,6 +97,7 @@ export type FishOffer = FishInfo &
     | "sold_at"
     | "amount_kg"
     | "shipping_payer"
+    | "brand" // ブランドのバッジ（#62）
     | "wants_count" // 「人気」のバッジ（#52）に使う
   >;
 

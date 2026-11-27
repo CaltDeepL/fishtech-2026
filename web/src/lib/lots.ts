@@ -293,10 +293,10 @@ export const SELLER_PROFILE_COLUMNS =
 
 // 消費者の魚のページ（#49）の列。魚の情報に、売れ残りを買うのに要る列を足す。
 // 買い手（buyer）と売れた値段（sold_price）は取らない。floor_price を取るが、画面は consumerOffer が "open" のときしか出さない
-export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer`;
+export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer, brand`;
 
 // 消費者の一覧（#49）の列。魚の情報に出品時刻と、「いま買える」の判定に要る列を足す（値段は含めない）
-export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at`;
+export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand`;
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(

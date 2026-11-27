@@ -10,6 +10,7 @@ const STYLE: Record<BadgeKind, string> = {
   season: "bg-primary/10 text-primary",
   popular: "bg-shu/10 text-shu",
   rare: "bg-muted text-foreground",
+  brand: "bg-accent text-accent-foreground",
 };
 
 // 魚のバッジ（旬・人気・めずらしい。#52）。魚のページでは、バッジごとにしきい値と根拠を添える
@@ -38,6 +39,20 @@ export function FreshnessBadges({ badges, detail = false }: Props) {
           {badges.map((b) => (
             <li key={b.kind}>
               <span className="font-bold">{b.label}</span>：{b.reason}
+              {b.source && (
+                <>
+                  （出典：
+                  <a
+                    href={b.source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    {b.source.label}
+                  </a>
+                  ）
+                </>
+              )}
             </li>
           ))}
         </ul>

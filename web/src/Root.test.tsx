@@ -52,6 +52,7 @@ const lot: Lot = {
   seller_boat: null,
   seller_method: null,
   seller_note: null,
+  brand: null,
   seller_face_url: null,
 };
 

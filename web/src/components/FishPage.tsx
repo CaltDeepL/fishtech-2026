@@ -10,7 +10,7 @@ import { LotPhoto } from "@/components/LotPhoto";
 import { SellerProfile } from "@/components/SellerProfile";
 import type { FishOffer } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
-import { badgesFor } from "@/lib/badges";
+import { badgesFor, brandBadges } from "@/lib/badges";
 import { formatElapsed } from "@/lib/elapsed";
 import { formatDateTime } from "@/lib/format";
 import { isPhotoUrl } from "@/lib/photo";
@@ -137,10 +137,11 @@ export function FishPage({ lotId }: Props) {
     ["水揚げ", formatDateTime(lot.landed_at), formatElapsed(lot.landed_at, now)],
     ["出品者", lot.seller],
   ];
-  const badges = badgesFor(
-    { species: lot.species, wantsCount: lot.wants_count },
-    now,
-  );
+  // ブランド（出品者の申告）を先頭に。旬・人気・めずらしいの判定には混ぜない
+  const badges = [
+    ...brandBadges(lot.brand),
+    ...badgesFor({ species: lot.species, wantsCount: lot.wants_count }, now),
+  ];
   return (
     <ConsumerShell
       backToList
