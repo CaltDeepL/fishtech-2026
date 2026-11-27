@@ -17,7 +17,7 @@ import {
   saveRegion,
   validateConsumerName,
 } from "@/lib/buyer";
-import { yen } from "@/lib/format";
+import { kg, pricePer100g, yen } from "@/lib/format";
 import { buyLotAsConsumer, type BuyResult } from "@/lib/lots";
 import {
   REGIONS,
@@ -157,6 +157,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
   }
 
   const fee = buyerFee(lot, region);
+  const per100g = pricePer100g(lot.floor_price, lot.amount_kg);
   return (
     <section
       aria-label="売れ残りを買う"
@@ -173,6 +174,10 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
       </p>
       <p className="text-4xl leading-none font-bold tracking-tight text-shu tabular-nums">
         {yen(lot.floor_price)}
+      </p>
+      <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
+        <span>{kg(lot.amount_kg)} まるごとの値段</span>
+        {per100g !== null && <span>100g あたり {yen(per100g)}（目安）</span>}
       </p>
       <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
         <span>{shippingLabel(lot, region)}</span>

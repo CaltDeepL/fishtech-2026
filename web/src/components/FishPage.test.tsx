@@ -93,6 +93,15 @@ test("魚種・産地・締め方・水揚げ時刻・出品者が出る", async
   expect(fetchLot).toHaveBeenCalledWith(expect.anything(), ID);
 });
 
+test("魚の量（kg）が項目の札に出る。競りのあいだも出し、値段は出さない（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(-1)); // 競り中
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.getByText("量")).toBeTruthy();
+  expect(screen.getByText("2.5 kg")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
 test("説明文があれば出し、無ければ何も出さない", async () => {
   render(<FishPage lotId={ID} />);
   await screen.findByRole("heading", { name: "ノドグロ" });
@@ -348,6 +357,16 @@ test("売れ残って終了したあとの 30 分は、下限価格・残り時�
   expect(screen.getByLabelText(/名前/)).toBeTruthy();
   expect(buyButton()).toBeTruthy();
   expect(document.body.textContent).not.toContain("¥5,000"); // 開始価格は出さない
+});
+
+test("売れ残りを買う欄に、量とまるごとの値段、100g あたりの目安が出る（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  const offer = screen.getByRole("region", { name: "売れ残りを買う" });
+  // 2.5 kg・¥3,000 → 100g あたり ¥120
+  expect(within(offer).getByText(/2\.5 kg まるごとの値段/)).toBeTruthy();
+  expect(within(offer).getByText(/100g あたり ¥120（目安）/)).toBeTruthy();
 });
 
 test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ちょうどで「買う」は消える（#49）", async () => {
