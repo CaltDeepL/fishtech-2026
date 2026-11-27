@@ -6,7 +6,6 @@ import { LotPhoto } from "@/components/LotPhoto";
 import { SellerBadge } from "@/components/SellerBadge";
 
 import { UnsoldOfferMenu } from "@/components/UnsoldOfferMenu";
-import { WantedList } from "@/components/WantedList";
 
 import { Button } from "@/components/ui/button";
 import {
