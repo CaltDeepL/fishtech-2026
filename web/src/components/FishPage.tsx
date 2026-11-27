@@ -12,7 +12,7 @@ import type { FishOffer } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { badgesFor, brandBadges } from "@/lib/badges";
 import { formatElapsed } from "@/lib/elapsed";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, kg } from "@/lib/format";
 import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
 import { supabase } from "@/lib/supabase";
@@ -135,6 +135,7 @@ export function FishPage({ lotId }: Props) {
     ["産地", lot.origin],
     ["締め方", lot.method],
     ["水揚げ", formatDateTime(lot.landed_at), formatElapsed(lot.landed_at, now)],
+    ["量", kg(lot.amount_kg)],
     ["出品者", lot.seller],
   ];
   // ブランド（出品者の申告）を先頭に。旬・人気・めずらしいの判定には混ぜない
@@ -169,7 +170,13 @@ export function FishPage({ lotId }: Props) {
         )}
       >
         {rows.map(([label, value, sub]) => (
-          <div key={label} className="flex flex-col gap-1 bg-card p-3">
+          <div
+            key={label}
+            className={cn(
+              "flex flex-col gap-1 bg-card p-3",
+              label === "出品者" && "col-span-2", // 札が 5 つで奇数のため、最後を 2 列幅にして余りのマスを出さない
+            )}
+          >
             <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
             <dd className="text-base font-bold break-words">{value}</dd>
             {sub && (

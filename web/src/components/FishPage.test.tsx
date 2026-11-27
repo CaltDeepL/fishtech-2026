@@ -93,6 +93,15 @@ test("魚種・産地・締め方・水揚げ時刻・出品者が出る", async
   expect(fetchLot).toHaveBeenCalledWith(expect.anything(), ID);
 });
 
+test("魚の量（kg）が項目の札に出る。競りのあいだも出し、値段は出さない（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(-1)); // 競り中
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.getByText("量")).toBeTruthy();
+  expect(screen.getByText("2.5 kg")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
 test("説明文があれば出し、無ければ何も出さない", async () => {
   render(<FishPage lotId={ID} />);
   await screen.findByRole("heading", { name: "ノドグロ" });
@@ -350,6 +359,26 @@ test("売れ残って終了したあとの 30 分は、下限価格・残り時�
   expect(document.body.textContent).not.toContain("¥5,000"); // 開始価格は出さない
 });
 
+test("売れ残りを買う欄に、量とまるごとの値段、100g あたりの目安が出る（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  const offer = screen.getByRole("region", { name: "売れ残りを買う" });
+  // 2.5 kg・¥3,000 → 100g あたり ¥120
+  expect(within(offer).getByText(/2\.5 kg まるごとの値段/)).toBeTruthy();
+  expect(within(offer).getByText(/100g あたり ¥120（目安）/)).toBeTruthy();
+});
+
+test("量が 0 のような異常な値でも、100g あたりの行だけ消えて、ほかは崩れない（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, amount_kg: 0 } });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  expect(screen.queryByText(/100g あたり/)).toBeNull();
+  expect(screen.getByText(/0 kg まるごとの値段/)).toBeTruthy();
+  expect(buyButton()).toBeTruthy();
+});
+
 test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ちょうどで「買う」は消える（#49）", async () => {
   vi.mocked(useNow).mockReturnValue(nowAt(WINDOW_MS - 1));
   const { unmount } = render(<FishPage lotId={ID} />);
@@ -362,6 +391,7 @@ test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ち�
   expect(await screen.findByText("この魚の受付は終わりました")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(document.body.textContent).not.toContain("¥");
+  expect(screen.queryByText(/100g あたり/)).toBeNull(); // 窓が閉じたら目安も出さない（#65）
 });
 
 test("すでに売れた魚は、窓の中でも「売れました」で、買えない", async () => {
@@ -373,6 +403,7 @@ test("すでに売れた魚は、窓の中でも「売れました」で、買�
   expect(await screen.findByText("この魚は売れました")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(document.body.textContent).not.toContain("¥");
+  expect(screen.queryByText(/100g あたり/)).toBeNull(); // 売れたあとは目安も出さない（#65）
 });
 
 test("名前を入れずに買おうとすると、エラーを出して送らない", async () => {

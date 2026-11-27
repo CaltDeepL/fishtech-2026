@@ -296,7 +296,7 @@ export const SELLER_PROFILE_COLUMNS =
 export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer, brand`;
 
 // 消費者の一覧（#49）の列。魚の情報に出品時刻と、「いま買える」の判定に要る列を足す（値段は含めない）
-export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand`;
+export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg`;
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(
