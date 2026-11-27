@@ -132,18 +132,67 @@ test("新しい質問を送ると、前の答えは消える", async () => {
   await waitFor(() => expect(screen.getByText("次の答え")).toBeTruthy());
 });
 
-test("例の質問を押すと入力に入る（送信はしない）。消費者版の例に値段・購入の語は無い", () => {
+const chips = () =>
+  screen.getAllByRole("button").filter((b) => b.textContent !== "聞く");
+const chipTexts = () => chips().map((b) => b.textContent);
+
+test("消費者版には「旬は？」「おすすめの食べ方」「締め方って？」の候補があり、値段・購入の語は無い", () => {
+  render(<AskPanel audience="consumer" lotId={ID} />);
+  expect(chipTexts()).toEqual(["旬は？", "おすすめの食べ方", "締め方って？"]);
+  for (const t of chipTexts())
+    expect(t).not.toMatch(/円|値段|価格|いくら|安|買|購入/);
+});
+
+test("業者版の候補は、消費者版と別のもの", () => {
   const { unmount } = render(<AskPanel audience="consumer" lotId={ID} />);
-  const examples = screen
-    .getAllByRole("button")
-    .filter((b) => b.textContent !== "聞く");
-  expect(examples.length).toBeGreaterThan(0);
-  for (const b of examples)
-    expect(b.textContent).not.toMatch(/円|値段|価格|いくら|安|買|購入/);
-  fireEvent.click(examples[0]!);
-  expect(input().value).toBe(examples[0]!.textContent);
-  expect(ask).not.toHaveBeenCalled();
+  const consumer = chipTexts();
   unmount();
+  render(<AskPanel audience="buyer" />);
+  expect(chipTexts()).toEqual([
+    "いま競り中の魚は？",
+    "下限価格がいちばん低いのは？",
+    "「食べたい」が多い魚は？",
+  ]);
+  for (const t of chipTexts()) expect(consumer).not.toContain(t);
+});
+
+test("候補を押すと、入力を待たずにそのまま質問が送られ、答えが出る", async () => {
+  render(<AskPanel audience="consumer" lotId={ID} />);
+  fireEvent.click(screen.getByRole("button", { name: "旬は？" }));
+  expect(await screen.findByText("石川県輪島です。")).toBeTruthy();
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(ask).toHaveBeenCalledWith({
+    audience: "consumer",
+    question: "旬は？",
+    lotId: ID,
+  });
+  expect(input().value).toBe("旬は？");
+});
+
+test("業者版の候補を押すと、lotId なしで送られる", async () => {
+  render(<AskPanel audience="buyer" />);
+  fireEvent.click(screen.getByRole("button", { name: "いま競り中の魚は？" }));
+  await screen.findByText("石川県輪島です。");
+  expect(ask).toHaveBeenCalledWith({
+    audience: "buyer",
+    question: "いま競り中の魚は？",
+    lotId: null,
+  });
+});
+
+test("答えを待っている間は候補も押せず、連打しても 1 回しか送られない", async () => {
+  let resolve!: (v: AskOutcome) => void;
+  ask.mockReturnValue(new Promise<AskOutcome>((r) => (resolve = r)));
+  render(<AskPanel audience="consumer" lotId={ID} />);
+  const chip = screen.getByRole("button", { name: "旬は？" });
+  fireEvent.click(chip);
+  fireEvent.click(chip);
+  for (const b of chips()) expect((b as HTMLButtonElement).disabled).toBe(true);
+  expect(ask).toHaveBeenCalledTimes(1);
+  resolve({ ok: true, text: "答え", source: "groq" });
+  await screen.findByText("答え");
+  for (const b of chips())
+    expect((b as HTMLButtonElement).disabled).toBe(false);
 });
 
 test("質問は 100 字までしか入れられない", () => {

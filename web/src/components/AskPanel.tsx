@@ -12,18 +12,16 @@ type Props = {
 
 const QUESTION_MAX_LENGTH = 100; // サーバー（api/_lib/ask.ts）の検査と同じ
 
-// 例の質問。消費者版には、値段・購入の話を入れない（答えにも使わないため）
-const EXAMPLES: Record<AskAudience, string[]> = {
+// ワンタップの候補（#53）。押すとそのまま質問が送られる。
+// 消費者版には、値段・購入の話を入れない（答えにも使わないため）。
+// 業者版は、サーバーが渡す材料（出品中の魚・値段・「食べたい」の件数）から答えられるものだけにする
+const SUGGESTIONS: Record<AskAudience, string[]> = {
   buyer: [
     "いま競り中の魚は？",
-    "いちばん安いのはどれ？",
-    "神経締めの魚はある？",
+    "下限価格がいちばん低いのは？",
+    "「食べたい」が多い魚は？",
   ],
-  consumer: [
-    "この魚の産地は？",
-    "ほかに神経締めの魚はある？",
-    "出品者はだれ？",
-  ],
+  consumer: ["旬は？", "おすすめの食べ方", "締め方って？"],
 };
 
 // 購入者向けの対話（#32）。答えの材料はサーバーが DB から取る。ここは質問を送って答えを出すだけ
@@ -33,8 +31,8 @@ export function AskPanel({ audience, lotId = null }: Props) {
   const [outcome, setOutcome] = useState<AskOutcome | null>(null);
   const sending = useRef(false); // state の反映を待たずに二重送信を止める
 
-  async function send() {
-    const q = question.trim();
+  async function send(text: string) {
+    const q = text.trim();
     if (q === "" || sending.current) return;
     sending.current = true;
     setBusy(true);
@@ -54,7 +52,7 @@ export function AskPanel({ audience, lotId = null }: Props) {
         className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs"
         onSubmit={(e) => {
           e.preventDefault();
-          void send();
+          void send(question);
         }}
       >
         <div className="flex flex-col gap-1.5">
@@ -69,15 +67,19 @@ export function AskPanel({ audience, lotId = null }: Props) {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          {EXAMPLES[audience].map((example) => (
+          {SUGGESTIONS[audience].map((suggestion) => (
             <Button
-              key={example}
+              key={suggestion}
               type="button"
               variant="outline"
               className="h-9 rounded-full border-primary/25 px-3 text-sm text-primary"
-              onClick={() => setQuestion(example)}
+              disabled={busy}
+              onClick={() => {
+                setQuestion(suggestion);
+                void send(suggestion);
+              }}
             >
-              {example}
+              {suggestion}
             </Button>
           ))}
         </div>
