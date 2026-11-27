@@ -101,7 +101,9 @@ function LotCard({
   const offerOpen = status === "ended" && consumerOffer(lot, now) === "open";
   // 消費者に売れた小分けの数（#66）。分けているか、1 つでも売れていれば「n / m 売れた」を出す
   const soldN = lot.lot_portions.length - remainingPortions(lot.lot_portions);
-  const showCount = lot.portions > 1 || soldN > 0;
+  // 小分けの行が無いロット（2 段目に失敗したもの）は、売れ行きがあるように読めるので出さない
+  const showCount =
+    lot.lot_portions.length > 0 && (lot.portions > 1 || soldN > 0);
   // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
   const fee = buyerFee(lot, region);
   const buyerTotal = fee === null ? null : price + fee;

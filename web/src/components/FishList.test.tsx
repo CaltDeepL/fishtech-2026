@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { FishCard } from "@/lib/auction";
 
@@ -399,4 +399,42 @@ test("一覧を離れたら購読を解除する（#66）", async () => {
   await screen.findByText("ノドグロ");
   unmount();
   expect(unsubscribe).toHaveBeenCalled();
+});
+
+test("取り直しの応答が前後しても、古い応答で新しい残りを上書きしない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  const lotWith = (...sold: boolean[]) =>
+    card({ id: "a", species: "ノドグロ", amount_kg: 2, portions: 4, lot_portions: rowsOf(...sold) });
+  let first: (v: { lots: FishCard[] }) => void = () => {};
+  vi.mocked(fetchFishCards)
+    .mockReturnValueOnce(new Promise((r) => (first = r)))
+    .mockResolvedValueOnce({ lots: [lotWith(true, true, false, false)] });
+  render(<FishList />);
+  await waitFor(() => expect(subscribeLotChanges).toHaveBeenCalledTimes(1));
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText("1 つ 500g・残り 2 / 4")).toBeTruthy();
+  await act(async () => first({ lots: [lotWith(true, false, false, false)] }));
+  expect(screen.getByText("1 つ 500g・残り 2 / 4")).toBeTruthy();
+  expect(screen.queryByText(/残り 3 \/ 4/)).toBeNull();
+});
+
+test("取り直しが失敗しても、出ている一覧をエラー表示に置き換えない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchFishCards)
+    .mockResolvedValueOnce({ lots: fish })
+    .mockResolvedValueOnce({ lots: [], error: "通信に失敗しました。" });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  await waitFor(() => expect(fetchFishCards).toHaveBeenCalledTimes(2));
+  expect(screen.getByText("ノドグロ")).toBeTruthy();
+  expect(screen.queryByText("通信に失敗しました。")).toBeNull();
+});
+
+test("最初の取得が失敗したときは、これまでどおりエラーを出す", async () => {
+  vi.mocked(fetchFishCards).mockResolvedValue({ lots: [], error: "一覧を読み込めませんでした。" });
+  render(<FishList />);
+  expect(await screen.findByText(/一覧を読み込めませんでした/)).toBeTruthy();
 });

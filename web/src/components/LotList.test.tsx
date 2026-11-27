@@ -225,6 +225,21 @@ test("小分けが 1 つも売れていない（分ける数 4）ロットは、
   expect(screen.getByText("終了・消費者に開放中（あと 30:00）")).toBeTruthy();
 });
 
+test("小分けの行が無いロット（出品の 2 段目に失敗したもの）は、「0 / 4 売れた」と出さず、開放中にもならない（#66）", () => {
+  const noRows = lot({
+    id: "n",
+    species: "カレイ",
+    starts_at: at(-900).toISOString(),
+    portions: 4,
+    lot_portions: [],
+  });
+  render(<LotList lots={[noRows]} now={NOW} />);
+  fireEvent.click(tab("終了（1）"));
+  expect(screen.getByText("終了")).toBeTruthy();
+  expect(screen.queryByText(/売れた/)).toBeNull();
+  expect(screen.queryByText(/開放中/)).toBeNull();
+});
+
 test("業者が丸ごと買ったロットは、小分けが残っていても「売約済み」だけ（#66）", () => {
   const bizSold = lot({
     id: "b",

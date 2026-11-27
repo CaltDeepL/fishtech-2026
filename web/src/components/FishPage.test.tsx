@@ -805,3 +805,47 @@ test("魚のページを離れたら購読を解除する（#66）", async () =>
   unmount();
   expect(unsubscribe).toHaveBeenCalled();
 });
+
+test("取り直しの応答が前後しても、古い応答で新しい残りを上書きしない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  let first: (v: { lot: ReturnType<typeof dividedLot> }) => void = () => {};
+  vi.mocked(fetchLot)
+    .mockReturnValueOnce(new Promise((r) => (first = r))) // 初回（遅れて届く）
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, false, false]) }); // 合図のあとの取り直し（先に届く）
+  render(<FishPage lotId={ID} />);
+  await waitFor(() => expect(subscribeLotChanges).toHaveBeenCalledTimes(1));
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText(/残り 2 \/ 4/)).toBeTruthy();
+  // 古い取得（残り 3 / 4 の時点）が、あとから届く
+  await act(async () => first({ lot: dividedLot([true, false, false, false]) }));
+  expect(screen.getByText(/残り 2 \/ 4/)).toBeTruthy();
+  expect(screen.queryByText(/残り 3 \/ 4/)).toBeNull();
+});
+
+test("購入のあとに取り直しが失敗しても、「購入しました」を消さない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:consumer-name", "はなこ");
+  vi.mocked(fetchLot).mockResolvedValue({ lot: dividedLot() });
+  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750 });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.click(buyButton());
+  expect(await screen.findByText(/で購入しました/)).toBeTruthy();
+
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: null,
+    error: "通信に失敗しました。",
+  });
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  await waitFor(() => expect(fetchLot).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(/で購入しました/)).toBeTruthy();
+  expect(screen.queryByText("通信に失敗しました。")).toBeNull(); // 出ている画面を、エラーで置き換えない
+});
+
+test("最初の取得が失敗したときは、これまでどおりエラーを出す", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({ lot: null, error: "読み込めませんでした。" });
+  render(<FishPage lotId={ID} />);
+  expect(await screen.findByText("読み込めませんでした。")).toBeTruthy();
+});

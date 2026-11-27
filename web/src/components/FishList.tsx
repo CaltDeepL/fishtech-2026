@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search, ShoppingBag } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { FreshnessBadges } from "@/components/FreshnessBadges";
@@ -50,12 +50,19 @@ export function FishList() {
   const [sort, setSort] = useState<FishSort>("new");
   const now = useNow();
 
+  // 取り直しは、初回・購読の成立・合図と重なる。後から始めた取得があれば、古い応答は捨てる。
+  // 取り直しに失敗しても、すでに出ている一覧は消さない
+  const latest = useRef(0);
   const reload = useCallback(async () => {
     if (!client) return;
+    const id = ++latest.current;
     const result = await fetchFishCards(client);
-    setLoad(
+    if (id !== latest.current) return;
+    setLoad((prev) =>
       result.error
-        ? { state: "error", error: result.error }
+        ? prev.state === "ready"
+          ? prev
+          : { state: "error", error: result.error }
         : { state: "ready", lots: result.lots },
     );
   }, [client]);

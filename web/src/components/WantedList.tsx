@@ -86,7 +86,7 @@ export function WantedList({ now }: { now: Date }) {
 }
 
 function WantedRow({ fish, now }: { fish: WantedFish; now: Date }) {
-  const note = deliveryNote(fish);
+  const note = deliveryNote(fish, now);
   return (
     <li>
       <a

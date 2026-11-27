@@ -47,12 +47,23 @@ export function FishPage({ lotId }: Props) {
   const [reason, setReason] = useState<WantReason | null>(null); // 理由のスタンプ（#50）。選ばなくてもよい
   const busy = useRef(false); // state の反映を待たずに二重送信を止める
 
+  // 取り直しは、初回・購読の成立・合図・購入のあとと重なる。後から始めた取得があれば、古い応答は捨てる。
+  // 取り直しに失敗しても、すでに出ている魚（「購入しました」の表示を含む）は消さない
+  const latest = useRef(0);
   const reload = useCallback(async () => {
     if (!lotId || !client) return;
+    const id = ++latest.current;
     const result = await fetchLot(client, lotId);
-    if (result.error) setLoad({ state: "error", error: result.error });
-    else if (result.lot) setLoad({ state: "ready", lot: result.lot });
-    else setLoad({ state: "notFound" });
+    if (id !== latest.current) return;
+    setLoad((prev) =>
+      result.error
+        ? prev.state === "ready"
+          ? prev
+          : { state: "error", error: result.error }
+        : result.lot
+          ? { state: "ready", lot: result.lot }
+          : { state: "notFound" },
+    );
   }, [client, lotId]);
 
   // ほかの人が小分けを買ったら、取り直して残り n / m を減らす（#66）。購読が成立したときも取り直される
