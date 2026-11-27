@@ -254,16 +254,15 @@ test("fetchLots：通信が失敗（reject）したときも { lots: [], error }
 // 開始 12:00、5000 円 → 600 秒で下限 3000 円（stored と同じ）。12:05 は半分の 4000 円
 const NOW = new Date("2026-11-15T12:05:00.000Z");
 
-// 1 回目 from("lots").update(...).eq(...).is(...).select(...)、
-// 2 回目（0 行のときだけ）from("lots").select("sold_at").eq(...).maybeSingle()
+// 1 回目 from("lots").update(...).in("id", ids).is(...).select(...)、
+// 2 回目（0 行のときだけ）from("lots").select("sold_at").in("id", ids)（売れた時刻の配列を返す）
 function stubBuy(updateResult: unknown, readResult?: unknown) {
   const select = vi.fn().mockResolvedValue(updateResult);
   const is = vi.fn().mockReturnValue({ select });
-  const eq = vi.fn().mockReturnValue({ is });
-  const update = vi.fn().mockReturnValue({ eq });
-  const maybeSingle = vi.fn().mockResolvedValue(readResult);
-  const readEq = vi.fn().mockReturnValue({ maybeSingle });
-  const readSelect = vi.fn().mockReturnValue({ eq: readEq });
+  const inIds = vi.fn().mockReturnValue({ is });
+  const update = vi.fn().mockReturnValue({ in: inIds });
+  const readIn = vi.fn().mockResolvedValue(readResult);
+  const readSelect = vi.fn().mockReturnValue({ in: readIn });
   const from = vi
     .fn()
     .mockReturnValueOnce({ update })
@@ -272,21 +271,23 @@ function stubBuy(updateResult: unknown, readResult?: unknown) {
     client: { from } as unknown as SupabaseClient,
     from,
     update,
-    eq,
+    inIds,
     is,
     select,
     readSelect,
+    readIn,
   };
 }
 
 test("buyLot：売れていない行だけを 1 回の更新で買い、押した瞬間の値段を記録する", async () => {
-  const { client, from, update, eq, is, select } = stubBuy({
+  const { client, from, update, inIds, is, select } = stubBuy({
     data: [{ id: stored.id }],
     error: null,
   });
   expect(await buyLot(client, stored, "山田鮮魚", NOW, "関東")).toEqual({
     status: "bought",
     price: 4000,
+    count: 1,
   });
   expect(from).toHaveBeenCalledTimes(1); // 成功したら読み直さない
   expect(from).toHaveBeenCalledWith("lots");
@@ -296,7 +297,7 @@ test("buyLot：売れていない行だけを 1 回の更新で買い、押し�
     sold_price: 4000,
     sold_at: NOW.toISOString(),
   });
-  expect(eq).toHaveBeenCalledWith("id", stored.id);
+  expect(inIds).toHaveBeenCalledWith("id", [stored.id]);
   expect(is).toHaveBeenCalledWith("sold_at", null);
   expect(select).toHaveBeenCalledWith("id");
 });
@@ -321,6 +322,7 @@ test("buyLot：下がり切ったあとは下限価格を記録する", async ()
   expect(await buyLot(client, stored, "山田鮮魚", late, "関東")).toEqual({
     status: "bought",
     price: 3000,
+    count: 1,
   });
   expect(update).toHaveBeenCalledWith(
     expect.objectContaining({ sold_price: 3000 }),
@@ -330,7 +332,7 @@ test("buyLot：下がり切ったあとは下限価格を記録する", async ()
 test("buyLot：更新が 0 行で、読み直すと売れていれば「売り切れ」", async () => {
   const { client, readSelect } = stubBuy(
     { data: [], error: null },
-    { data: { sold_at: "2026-11-15T12:04:59.000Z" }, error: null },
+    { data: [{ sold_at: "2026-11-15T12:04:59.000Z" }], error: null },
   );
   expect(await buyLot(client, stored, "山田鮮魚", NOW, "関東")).toEqual({
     status: "sold_out",
@@ -341,7 +343,7 @@ test("buyLot：更新が 0 行で、読み直すと売れていれば「売り�
 test("buyLot：更新が 0 行で、売れていなければ「受付時間外」", async () => {
   const { client } = stubBuy(
     { data: [], error: null },
-    { data: { sold_at: null }, error: null },
+    { data: [{ sold_at: null }], error: null },
   );
   expect(await buyLot(client, stored, "山田鮮魚", NOW, "関東")).toEqual({
     status: "closed",
@@ -373,7 +375,7 @@ test("buyLot：通信が失敗（reject）したときも { status: error } を�
   vi.spyOn(console, "error").mockImplementation(() => {});
   const select = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
   const from = vi.fn().mockReturnValue({
-    update: () => ({ eq: () => ({ is: () => ({ select }) }) }),
+    update: () => ({ in: () => ({ is: () => ({ select }) }) }),
   });
   const result = await buyLot(
     { from } as unknown as SupabaseClient,
@@ -398,7 +400,7 @@ test("buyLot：業者の購入は buyer_kind を送らない（列の既定 busi
 const PORTION = "33333333-3333-3333-3333-333333333333";
 
 test("buyPortion：売れていない小分けだけを、ceil(下限価格 ÷ 分ける数) で、地域と一緒に 1 回の更新で買う（#66）", async () => {
-  const { client, from, update, eq, is, select } = stubBuy({
+  const { client, from, update, inIds, is, select } = stubBuy({
     data: [{ id: PORTION }],
     error: null,
   });
@@ -406,8 +408,8 @@ test("buyPortion：売れていない小分けだけを、ceil(下限価格 ÷ �
   const after = new Date("2026-11-15T12:20:00.000Z");
   const lot = { floor_price: 3001, portions: 4 };
   expect(
-    await buyPortion(client, lot, PORTION, "はなこ", after, "九州"),
-  ).toEqual({ status: "bought", price: 751 }); // 750.25 → 751
+    await buyPortion(client, lot, [PORTION], "はなこ", after, "九州"),
+  ).toEqual({ status: "bought", price: 751, count: 1 }); // 750.25 → 751
   expect(from).toHaveBeenCalledTimes(1);
   expect(from).toHaveBeenCalledWith("lot_portions");
   expect(update).toHaveBeenCalledWith({
@@ -417,27 +419,118 @@ test("buyPortion：売れていない小分けだけを、ceil(下限価格 ÷ �
     sold_at: after.toISOString(),
   });
   expect(update.mock.calls[0][0]).not.toHaveProperty("buyer_kind");
-  expect(eq).toHaveBeenCalledWith("id", PORTION);
+  expect(inIds).toHaveBeenCalledWith("id", [PORTION]);
   expect(is).toHaveBeenCalledWith("sold_at", null);
   expect(select).toHaveBeenCalledWith("id");
+});
+
+const PORTION_B = "44444444-4444-4444-4444-444444444444";
+const PORTION_C = "55555555-5555-5555-5555-555555555555";
+
+test("buyPortion：まとめ買い。選んだ行すべてを 1 回の更新で買い、買えた数を count に入れる（ADR 0007）", async () => {
+  const { client, from, update, inIds } = stubBuy({
+    data: [{ id: PORTION }, { id: PORTION_B }, { id: PORTION_C }],
+    error: null,
+  });
+  const lot = { floor_price: 3000, portions: 4 };
+  expect(
+    await buyPortion(
+      client,
+      lot,
+      [PORTION, PORTION_B, PORTION_C],
+      "はなこ",
+      NOW,
+      "関東",
+    ),
+  ).toEqual({ status: "bought", price: 750, count: 3 });
+  expect(from).toHaveBeenCalledTimes(1); // 更新は 1 回だけ
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(inIds).toHaveBeenCalledWith("id", [PORTION, PORTION_B, PORTION_C]);
+});
+
+test("buyPortion：一部が先に売れていたら、買えた分だけが count になる（頼んだ数より少ない）", async () => {
+  const { client } = stubBuy({
+    data: [{ id: PORTION_B }],
+    error: null,
+  });
+  const lot = { floor_price: 3000, portions: 4 };
+  expect(
+    await buyPortion(client, lot, [PORTION, PORTION_B], "はなこ", NOW, "関東"),
+  ).toEqual({ status: "bought", price: 750, count: 1 });
+});
+
+test("buyPortion：買う行が空なら、更新せずに error を返す", async () => {
+  const { client, from } = stubBuy({ data: [], error: null });
+  const result = await buyPortion(
+    client,
+    { floor_price: 3000, portions: 4 },
+    [],
+    "はなこ",
+    NOW,
+    "関東",
+  );
+  expect(result.status).toBe("error");
+  expect(from).not.toHaveBeenCalled();
+});
+
+test("buyPortion：まとめ買いで更新が 0 行：全部売れていれば「売り切れ」、売れていない行があれば「受付時間外」", async () => {
+  const lot = { floor_price: 3000, portions: 4 };
+  const soldOut = stubBuy(
+    { data: [], error: null },
+    {
+      data: [
+        { sold_at: "2026-11-15T12:20:00.000Z" },
+        { sold_at: "2026-11-15T12:21:00.000Z" },
+      ],
+      error: null,
+    },
+  );
+  expect(
+    await buyPortion(
+      soldOut.client,
+      lot,
+      [PORTION, PORTION_B],
+      "はなこ",
+      NOW,
+      "関東",
+    ),
+  ).toEqual({ status: "sold_out" });
+  expect(soldOut.readIn).toHaveBeenCalledWith("id", [PORTION, PORTION_B]);
+  const closed = stubBuy(
+    { data: [], error: null },
+    {
+      data: [{ sold_at: "2026-11-15T12:20:00.000Z" }, { sold_at: null }],
+      error: null,
+    },
+  );
+  expect(
+    await buyPortion(
+      closed.client,
+      lot,
+      [PORTION, PORTION_B],
+      "はなこ",
+      NOW,
+      "関東",
+    ),
+  ).toEqual({ status: "closed" });
 });
 
 test("buyPortion：更新が 0 行で、読み直すと売れていれば「売り切れ」、売れていなければ「受付時間外」", async () => {
   const lot = { floor_price: 3000, portions: 1 };
   const soldOut = stubBuy(
     { data: [], error: null },
-    { data: { sold_at: "2026-11-15T12:20:00.000Z" }, error: null },
+    { data: [{ sold_at: "2026-11-15T12:20:00.000Z" }], error: null },
   );
   expect(
-    await buyPortion(soldOut.client, lot, PORTION, "はなこ", NOW, "関東"),
+    await buyPortion(soldOut.client, lot, [PORTION], "はなこ", NOW, "関東"),
   ).toEqual({ status: "sold_out" });
   expect(soldOut.from).toHaveBeenNthCalledWith(2, "lot_portions");
   const closed = stubBuy(
     { data: [], error: null },
-    { data: { sold_at: null }, error: null },
+    { data: [{ sold_at: null }], error: null },
   );
   expect(
-    await buyPortion(closed.client, lot, PORTION, "はなこ", NOW, "関東"),
+    await buyPortion(closed.client, lot, [PORTION], "はなこ", NOW, "関東"),
   ).toEqual({ status: "closed" });
 });
 
@@ -449,18 +542,18 @@ test("buyPortion：サーバーのエラーは固定文にし、通信の失敗�
   };
   vi.spyOn(console, "error").mockImplementation(() => {});
   const { client } = stubBuy({ data: null, error: detail });
-  const result = await buyPortion(client, lot, PORTION, "はなこ", NOW, "関東");
+  const result = await buyPortion(client, lot, [PORTION], "はなこ", NOW, "関東");
   expect(result.status).toBe("error");
   expect(JSON.stringify(result)).not.toContain("row-level");
 
   const select = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
   const from = vi.fn().mockReturnValue({
-    update: () => ({ eq: () => ({ is: () => ({ select }) }) }),
+    update: () => ({ in: () => ({ is: () => ({ select }) }) }),
   });
   const failed = await buyPortion(
     { from } as unknown as SupabaseClient,
     lot,
-    PORTION,
+    [PORTION],
     "はなこ",
     NOW,
     "関東",

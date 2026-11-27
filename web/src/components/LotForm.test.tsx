@@ -311,20 +311,32 @@ test("ブランドを選んで出品すると、brand にコードが入る（#6
   expect(onSubmit.mock.calls[0][0]).toMatchObject({ brand: "wajima_sazae" });
 });
 
-test("分ける数（#66）：既定は「分けない」で、1・2・4 だけ選べる。選んだ数が portions に入る", async () => {
+test("分ける数（#66、ADR 0007）：既定は 1 で、1〜10 の整数を入れられる。入れた数が portions に入る", async () => {
   const onSubmit = setup();
-  const select = screen.getByLabelText("分ける数") as HTMLSelectElement;
-  expect(select.value).toBe("1");
-  expect([...select.options].map((o) => o.value)).toEqual(["1", "2", "4"]);
+  const input = screen.getByLabelText("分ける数") as HTMLInputElement;
+  expect(input.value).toBe("1");
   fillValid();
-  type("分ける数", "4");
+  type("分ける数", "7");
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onSubmit.mock.calls[0][0].portions).toBe(4);
+  expect(onSubmit.mock.calls[0][0].portions).toBe(7);
 });
 
-test("分ける数の説明：売れ残ったら 30 分、消費者が 1 つずつ先着で買える。業者の競りは丸ごと（#66）", () => {
+test("分ける数：範囲の外・整数でない値は出品できず、エラーが出る", async () => {
+  const onSubmit = setup();
+  fillValid();
+  for (const bad of ["0", "11", "2.5", ""]) {
+    type("分ける数", bad);
+    fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+    expect(
+      await screen.findByText(/分ける数は、1〜10 の整数で入れてください/),
+    ).toBeTruthy();
+  }
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("分ける数の説明：売れ残ったら 30 分、消費者が何個でもまとめて先着で買える。業者の競りは丸ごと（#66）", () => {
   setup();
-  expect(screen.getByText(/小分けを 1 つずつ先着で買えます/)).toBeTruthy();
+  expect(screen.getByText(/1 人で何個でもまとめて先着で買えます/)).toBeTruthy();
   expect(screen.getByText(/業者の競りは、これまでどおり丸ごと/)).toBeTruthy();
 });

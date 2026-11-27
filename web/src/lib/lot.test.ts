@@ -15,7 +15,9 @@ import {
   charCount,
   EMPTY_PROFILE,
   validateSellerProfile,
-  PORTIONS,
+  PORTIONS_MAX,
+  PORTIONS_MIN,
+  parsePortions,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
@@ -384,31 +386,42 @@ test("validateSellerProfile：前後の空白を除いて数え、上限を超�
   });
 });
 
-test("小分けの数（#66）：初期値は 1。1・2・4 だけ通し、それ以外は弾く", () => {
+test("小分けの数（#66、ADR 0007）：初期値は 1。1〜10 の整数だけ通し、それ以外は弾く", () => {
   expect(initialValues(NOW).portions).toBe("1");
-  for (const p of ["1", "2", "4"]) {
+  for (const p of ["1", "2", "3", "4", "7", "10", " 5 "]) {
     expect(
       validateLotForm({ ...valid, portions: p }, NOW).portions,
     ).toBeUndefined();
   }
-  for (const p of ["", "0", "3", "8", "-1", "1.5", "abc"]) {
+  for (const p of ["", " ", "0", "11", "100", "-1", "1.5", "1e1", "0x3", "abc"]) {
     expect(validateLotForm({ ...valid, portions: p }, NOW).portions).toBeTruthy();
   }
+});
+
+test("parsePortions：整数の数字だけ数にし、範囲の外は null", () => {
+  expect(parsePortions("1")).toBe(1);
+  expect(parsePortions("10")).toBe(10);
+  expect(parsePortions(" 3 ")).toBe(3);
+  expect(parsePortions("0")).toBeNull();
+  expect(parsePortions("11")).toBeNull();
+  expect(parsePortions("2.5")).toBeNull();
+  expect(parsePortions("")).toBeNull();
 });
 
 test("toLotInsert：小分けの数を portions に入れる（#66）", () => {
   expect(toLotInsert({ ...valid, portions: "4" }, NOW).portions).toBe(4);
   expect(toLotInsert({ ...valid, portions: "2" }, NOW).portions).toBe(2);
+  expect(toLotInsert({ ...valid, portions: "7" }, NOW).portions).toBe(7);
+  expect(toLotInsert({ ...valid, portions: "10" }, NOW).portions).toBe(10);
   expect(toLotInsert(valid, NOW).portions).toBe(1);
 });
 
-test("小分けの数の選択肢：DB の check 制約（0015）と同じ（#66）", () => {
+test("小分けの数の範囲：DB の check 制約（0016）と同じ（#66、ADR 0007）", () => {
   const sql = readFileSync(
-    resolve(process.cwd(), "../supabase/migrations/0015_lot_portions.sql"),
+    resolve(process.cwd(), "../supabase/migrations/0016_portions_range.sql"),
     "utf8",
   );
-  const m = /check \(portions in \(([\d, ]+)\)\)/.exec(sql);
+  const m = /check \(portions between (\d+) and (\d+)\)/.exec(sql);
   expect(m).not.toBeNull();
-  const inSql = (m?.[1] ?? "").split(",").map((x) => Number(x.trim()));
-  expect(inSql).toEqual([...PORTIONS]);
+  expect([Number(m?.[1]), Number(m?.[2])]).toEqual([PORTIONS_MIN, PORTIONS_MAX]);
 });

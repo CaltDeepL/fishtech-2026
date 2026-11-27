@@ -433,7 +433,7 @@ test("設定の名前で買うと、下限価格で購入し、結果だけを�
   localStorage.setItem("fishtech:consumer-name", "  はなこ  ");
   vi.mocked(buyPortion).mockResolvedValue({
     status: "bought",
-    price: 3000,
+    price: 3000, count: 1
   });
   render(<FishPage lotId={ID} />);
   await screen.findByText("¥3,000");
@@ -444,7 +444,7 @@ test("設定の名前で買うと、下限価格で購入し、結果だけを�
   expect(buyPortion).toHaveBeenCalledWith(
     expect.anything(),
     expect.objectContaining({ floor_price: 3000, portions: 1 }),
-    "portion-1",
+    ["portion-1"],
     "はなこ",
     expect.any(Date),
     "関東",
@@ -471,7 +471,7 @@ test("購入者負担の魚は、設定の地域の送料の目安と合計を�
   });
   vi.mocked(buyPortion).mockResolvedValue({
     status: "bought",
-    price: 3000,
+    price: 3000, count: 1
   });
   render(<FishPage lotId={ID} />);
   await screen.findByText("¥3,000");
@@ -489,7 +489,7 @@ test("購入者負担の魚は、設定の地域の送料の目安と合計を�
   expect(buyPortion).toHaveBeenCalledWith(
     expect.anything(),
     expect.anything(),
-    "portion-1",
+    ["portion-1"],
     "はなこ",
     expect.any(Date),
     "九州",
@@ -665,7 +665,7 @@ test("小分けのロットは、1 つの値段・量・残り n / m・100g あ�
   expect(within(offer).getByText(/1 つ 625g・残り 2 \/ 4/)).toBeTruthy();
   // 625g・¥750 → 100g あたり ¥120
   expect(within(offer).getByText(/100g あたり ¥120（目安）/)).toBeTruthy();
-  expect(within(offer).getByText(/先着で 1 つずつ買えます/)).toBeTruthy();
+  expect(within(offer).getByText(/先着で、1 人で何個でも買えます/)).toBeTruthy();
   expect(within(offer).queryByText(/まるごとの値段/)).toBeNull();
   expect(document.body.textContent).not.toContain("¥3,000");
   expect(screen.getByRole("button", { name: "ノドグロを買う" }).textContent).toBe(
@@ -686,7 +686,7 @@ test("小分けを買うと、売れていない小分けのうち番号がい�
   vi.mocked(useNow).mockReturnValue(nowAt(0));
   localStorage.setItem("fishtech:consumer-name", "はなこ");
   vi.mocked(fetchLot).mockResolvedValue({ lot: dividedLot() });
-  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750 });
+  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750, count: 1 });
   render(<FishPage lotId={ID} />);
   await screen.findByText("¥750");
   fireEvent.click(buyButton());
@@ -696,7 +696,7 @@ test("小分けを買うと、売れていない小分けのうち番号がい�
   expect(buyPortion).toHaveBeenCalledWith(
     expect.anything(),
     expect.objectContaining({ floor_price: 3000, portions: 4 }),
-    "portion-3", // 1・2 は売れている。次は 3
+    ["portion-3"], // 1・2 は売れている。次は 3
     "はなこ",
     expect.any(Date),
     "関東",
@@ -709,12 +709,12 @@ test("売れた順が前後していても、売れていない中でいちば�
   vi.mocked(fetchLot).mockResolvedValue({
     lot: dividedLot([false, true, false, false]),
   });
-  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750 });
+  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750, count: 1 });
   render(<FishPage lotId={ID} />);
   await screen.findByText("¥750");
   fireEvent.click(buyButton());
   await waitFor(() => expect(buyPortion).toHaveBeenCalledTimes(1));
-  expect(vi.mocked(buyPortion).mock.calls[0][2]).toBe("portion-1");
+  expect(vi.mocked(buyPortion).mock.calls[0][2]).toEqual(["portion-1"]);
 });
 
 test("小分けの購入者負担の送料は、1 つぶんの量（625g）で目安を出す（#66）", async () => {
@@ -729,6 +729,112 @@ test("小分けの購入者負担の送料は、1 つぶんの量（625g）で�
   expect(
     screen.getByText(`合計 ¥${(750 + fee).toLocaleString("ja-JP")}`),
   ).toBeTruthy();
+});
+
+const qtySelect = () => screen.getByLabelText("買う数") as HTMLSelectElement;
+
+test("まとめ買い（ADR 0007）：残りの数まで個数を選べ、選ぶと合計とボタンの文言が変わる", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot).mockResolvedValue({ lot: dividedLot() }); // 残り 2
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  expect([...qtySelect().options].map((o) => o.value)).toEqual(["1", "2"]);
+  expect(qtySelect().value).toBe("1");
+  fireEvent.change(qtySelect(), { target: { value: "2" } });
+  expect(screen.getByText("2 つで ¥1,500・1,250g")).toBeTruthy();
+  expect(buyButton().textContent).toBe("2 つ買う");
+});
+
+test("まとめ買い：残りが 1 つ以下のときは、個数の選択を出さない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: dividedLot([true, true, true, false]),
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  expect(screen.queryByLabelText("買う数")).toBeNull();
+  expect(buyButton().textContent).toBe("1 つ買う");
+});
+
+test("まとめ買い：選んだ個数ぶん、番号が小さい売れていない小分けを 1 回で買い、合計を知らせる", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:consumer-name", "はなこ");
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: dividedLot([true, false, false, false]),
+  });
+  vi.mocked(buyPortion).mockResolvedValue({
+    status: "bought",
+    price: 750,
+    count: 3,
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.change(qtySelect(), { target: { value: "3" } });
+  fireEvent.click(buyButton());
+  expect(
+    await screen.findByText("ノドグロを 3 つ（1,875g）合計 ¥2,250 で購入しました"),
+  ).toBeTruthy();
+  expect(buyPortion).toHaveBeenCalledTimes(1);
+  expect(buyPortion).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ floor_price: 3000, portions: 4 }),
+    ["portion-2", "portion-3", "portion-4"], // 1 は売れている
+    "はなこ",
+    expect.any(Date),
+    "関東",
+  );
+});
+
+test("まとめ買い：一部が先に買われていたら、買えた数だけ知らせて魚を取り直す", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:consumer-name", "はなこ");
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: dividedLot([false, false, false, false]),
+  });
+  vi.mocked(buyPortion).mockResolvedValue({
+    status: "bought",
+    price: 750,
+    count: 2,
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.change(qtySelect(), { target: { value: "3" } });
+  fireEvent.click(buyButton());
+  expect(
+    await screen.findByText(
+      "ノドグロを 3 つのうち 2 つ（1,250g）合計 ¥1,500 で購入しました。残りの 1 つは先に買われました",
+    ),
+  ).toBeTruthy();
+  expect(fetchLot).toHaveBeenCalledTimes(2); // 取り直す
+});
+
+test("まとめ買い：購入者負担の送料は、買う個数ぶんの合計の量で目安を出す", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  localStorage.setItem("fishtech:region", "九州");
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...dividedLot(), shipping_payer: "buyer" },
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.change(qtySelect(), { target: { value: "2" } });
+  const fee = shippingFee(0.625 * 2, "九州") as number;
+  expect(
+    screen.getByText(`合計 ¥${(1500 + fee).toLocaleString("ja-JP")}`),
+  ).toBeTruthy();
+});
+
+test("まとめ買い：選んだ個数が、取り直して減った残りより多ければ、残りまでに丸める", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot)
+    .mockResolvedValueOnce({ lot: dividedLot([false, false, false, false]) })
+    .mockResolvedValueOnce({ lot: dividedLot([true, true, true, false]) });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥750");
+  fireEvent.change(qtySelect(), { target: { value: "4" } });
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText(/残り 1 \/ 4/)).toBeTruthy();
+  expect(buyButton().textContent).toBe("1 つ買う");
 });
 
 test("小分けが先に買われたら、その 1 つが売れたことを知らせて魚を取り直す。残りがあれば買える（#66）", async () => {
@@ -827,7 +933,7 @@ test("購入のあとに取り直しが失敗しても、「購入しました�
   vi.mocked(useNow).mockReturnValue(nowAt(0));
   localStorage.setItem("fishtech:consumer-name", "はなこ");
   vi.mocked(fetchLot).mockResolvedValue({ lot: dividedLot() });
-  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750 });
+  vi.mocked(buyPortion).mockResolvedValue({ status: "bought", price: 750, count: 1 });
   render(<FishPage lotId={ID} />);
   await screen.findByText("¥750");
   fireEvent.click(buyButton());

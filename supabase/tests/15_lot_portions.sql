@@ -234,13 +234,16 @@ begin
   perform pg_temp.expect('小分けの行を、売れた状態で作れない', ok, false);
 end $$;
 
--- 11. 出品：分ける数は 1・2・4 だけ（既定は 1）
+-- 11. 出品：分ける数は 1〜10 の整数（既定は 1。0016 で 1・2・4 から広げた。ADR 0007）
 select pg_temp.expect('出品：分ける数 1 は通る', pg_temp.sell(1), true);
 select pg_temp.expect('出品：分ける数 2 は通る', pg_temp.sell(2), true);
+select pg_temp.expect('出品：分ける数 3 は通る', pg_temp.sell(3), true);
 select pg_temp.expect('出品：分ける数 4 は通る', pg_temp.sell(4), true);
-select pg_temp.expect('出品：分ける数 3 は拒否', pg_temp.sell(3), false);
+select pg_temp.expect('出品：分ける数 8 は通る', pg_temp.sell(8), true);
+select pg_temp.expect('出品：分ける数 10（上限）は通る', pg_temp.sell(10), true);
 select pg_temp.expect('出品：分ける数 0 は拒否', pg_temp.sell(0), false);
-select pg_temp.expect('出品：分ける数 8 は拒否', pg_temp.sell(8), false);
+select pg_temp.expect('出品：分ける数 11（上限を超える）は拒否', pg_temp.sell(11), false);
+select pg_temp.expect('出品：分ける数 -1 は拒否', pg_temp.sell(-1), false);
 do $$
 declare p int;
 begin

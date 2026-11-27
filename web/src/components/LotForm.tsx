@@ -26,7 +26,8 @@ import {
   DURATIONS_MIN,
   METHODS,
   START_IN_MIN,
-  PORTIONS,
+  PORTIONS_MAX,
+  PORTIONS_MIN,
   initialValues,
   toLotInsert,
   validateLotForm,
@@ -55,8 +56,6 @@ const selectClass = cn(
   "w-full rounded-lg border border-input bg-transparent px-2.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive",
   controlClass,
 );
-
-const portionsLabel = (n: number) => (n === 1 ? "分けない（1）" : `${n} つに分ける`);
 
 const startLabel = (min: number) =>
   min === 0 ? "今すぐ" : min === 60 ? "1 時間後" : `${min} 分後`;
@@ -374,17 +373,15 @@ export function LotForm({
       </Group>
       <Group title="売れ残ったとき">
         <Field id="portions" label="分ける数" error={errors.portions}>
-          <select {...bind("portions")} className={selectClass}>
-            {PORTIONS.map((n) => (
-              <option key={n} value={String(n)}>
-                {portionsLabel(n)}
-              </option>
-            ))}
-          </select>
+          <Input
+            {...bind("portions")}
+            className={controlClass}
+            inputMode="numeric"
+          />
         </Field>
         <p className="text-sm text-muted-foreground">
-          競りが売れ残ったら、終了後 30
-          分のあいだ、消費者が小分けを 1 つずつ先着で買えます。重さと値段は均等に割ります（業者の競りは、これまでどおり丸ごと・先着 1 人です）。
+          {PORTIONS_MIN}〜{PORTIONS_MAX} の整数（1 なら分けません）。競りが売れ残ったら、終了後 30
+          分のあいだ、消費者が小分けを、1 人で何個でもまとめて先着で買えます。重さと値段は均等に割ります。業者の競りは、これまでどおり丸ごと・先着 1 人です。
         </p>
       </Group>
       {onUploadPhoto && (

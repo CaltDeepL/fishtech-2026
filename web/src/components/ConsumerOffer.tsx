@@ -39,36 +39,47 @@ type Props = {
 
 type Notice = { tone: "ok" | "ng"; text: string };
 
-// 小分け 1 つぶんの量で数える送料の目安の対象（#66。送料は箱の大きさ＝量で決まる）
-function portionTarget(lot: FishOffer) {
+// 買う小分け count 個ぶんの量で数える送料の目安の対象（#66。送料は箱の大きさ＝量で決まる。まとめ買いは合計の量。ADR 0007）
+function portionTarget(lot: FishOffer, count: number) {
   return {
     shipping_payer: lot.shipping_payer,
-    amount_kg: portionKg(lot.amount_kg, lot.portions),
+    amount_kg: portionKg(lot.amount_kg, lot.portions) * count,
   };
 }
 
+// requested は、買おうとした個数。買えた数（result.count）がそれより少なければ、一部が先に買われている
 function noticeOf(
   lot: FishOffer,
   result: BuyResult,
   region: Region,
+  requested: number,
 ): Notice | null {
   const divided = lot.portions > 1;
   switch (result.status) {
     case "bought": {
       // 購入者負担なら、送料の目安も添える（送料は記録しない。#44 の範囲外）
-      const fee = buyerFee(portionTarget(lot), region);
+      const fee = buyerFee(portionTarget(lot, result.count), region);
+      const total = result.price * result.count;
+      const partial = result.count < requested;
       return {
         tone: "ok",
         text:
-          `${lot.species}を ${divided ? `1 つ（${grams(portionKg(lot.amount_kg, lot.portions))}）` : ""}${yen(result.price)} で購入しました` +
-          (fee === null ? "" : `（別に送料 ${yen(fee)} の目安）`),
+          `${lot.species}を ` +
+          (divided
+            ? `${partial ? `${requested} つのうち ` : ""}${result.count} つ（${grams(portionKg(lot.amount_kg, lot.portions) * result.count)}）`
+            : "") +
+          `${result.count > 1 ? "合計 " : ""}${yen(total)} で購入しました` +
+          (fee === null ? "" : `（別に送料 ${yen(fee)} の目安）`) +
+          (partial ? `。残りの ${requested - result.count} つは先に買われました` : ""),
       };
     }
     case "sold_out":
       return {
         tone: "ng",
         text: divided
-          ? `${lot.species}のその 1 つは、先に買われました。残りを取り直しました`
+          ? requested > 1
+            ? `${lot.species}の選んだ小分けは、先に買われました。残りを取り直しました`
+            : `${lot.species}のその 1 つは、先に買われました。残りを取り直しました`
           : `${lot.species}は売り切れです`,
       };
     case "closed":
@@ -80,8 +91,8 @@ function noticeOf(
 
 // 消費者版の魚のページの、売れ残りを買う部分（#49）。
 // 競りが終わって売れ残ったあと 30 分のあいだだけ、値段と「買う」を出す。競り中・待機中は何も出さない（値段を見せない）。
-// 売れ残りは小分け（1・2・4。#66）にして、先着で 1 つずつ買える。1 つの値段は ceil(下限価格 ÷ 分ける数)。
-// 押すと、売れていない小分けのうち番号がいちばん小さい 1 つを買う。送料は目安を出すだけで、請求も決済もしない
+// 売れ残りは小分け（1〜10。#66、ADR 0007）にして、先着で、1 人で何個でもまとめて買える。1 つの値段は ceil(下限価格 ÷ 分ける数)。
+// 個数を選んで押すと、売れていない小分けのうち番号が小さいほうから、その個数を 1 回の更新で買う。送料は目安を出すだけで、請求も決済もしない
 export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
   const offer = consumerOffer(lot, now);
   // 買うときの名前と届け先は、設定画面で決める（#72）。ここは読むだけ
@@ -91,7 +102,10 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
   const [buying, setBuying] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [bought, setBought] = useState(false); // この端末で買えた。以降は結果だけ出す
+  const [wanted, setWanted] = useState(1); // まとめ買いで選んだ個数（残りより多いときは、画面では残りまでに丸める）
   const busy = useRef(false); // state の反映を待たずに二重送信を止める
+  const remaining = remainingPortions(lot.lot_portions);
+  const qty = Math.min(Math.max(wanted, 1), Math.max(remaining, 1)); // 買う個数（1〜残り）
 
   async function handleBuy() {
     if (busy.current) return;
@@ -103,11 +117,12 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
       });
       return;
     }
-    // 売れていない小分けのうち、番号がいちばん小さい 1 つ（売れていれば、この時点で offer は sold で、ここへは来ない）
-    const target = [...lot.lot_portions]
+    // 売れていない小分けのうち、番号が小さいほうから、選んだ個数（売れていれば、この時点で offer は sold で、ここへは来ない）
+    const targets = [...lot.lot_portions]
       .sort((a, b) => a.no - b.no)
-      .find((p) => p.sold_at === null);
-    if (!target) {
+      .filter((p) => p.sold_at === null)
+      .slice(0, qty);
+    if (targets.length === 0) {
       setNotice({ tone: "ng", text: `${lot.species}は売り切れです` });
       onSettled();
       return;
@@ -119,15 +134,19 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
       const result = await buyPortion(
         client,
         lot,
-        target.id,
+        targets.map((t) => t.id),
         check.buyer,
         new Date(),
         region,
       );
-      setNotice(noticeOf(lot, result, region));
+      setNotice(noticeOf(lot, result, region, targets.length));
       if (result.status === "bought") setBought(true);
-      if (result.status === "sold_out" || result.status === "closed") {
-        onSettled();
+      if (
+        result.status === "sold_out" ||
+        result.status === "closed" ||
+        (result.status === "bought" && result.count < targets.length)
+      ) {
+        onSettled(); // 先に買われた分があるので、残りを取り直す
       }
     } catch (e) {
       console.error("購入の呼び出しで例外", e);
@@ -191,9 +210,10 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
   const divided = lot.portions > 1;
   const price = portionPrice(lot.floor_price, lot.portions);
   const eachKg = portionKg(lot.amount_kg, lot.portions);
-  const target = portionTarget(lot);
+  const target = portionTarget(lot, qty);
   const fee = buyerFee(target, region);
   const per100g = pricePer100g(price, eachKg);
+  const total = price * qty;
   return (
     <section
       aria-label="売れ残りを買う"
@@ -207,7 +227,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
         競りは終わりました。あと{" "}
         {formatCountdown(secondsUntilOfferEnd(lot, now))}
         のあいだ、
-        {divided ? "先着で 1 つずつ" : "先着 1 人が下限価格で"}買えます
+        {divided ? "先着で、1 人で何個でも" : "先着 1 人が下限価格で"}買えます
       </p>
       <p className="text-4xl leading-none font-bold tracking-tight text-shu tabular-nums">
         {yen(price)}
@@ -215,7 +235,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
       <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground tabular-nums">
         {divided ? (
           <span>
-            1 つ {grams(eachKg)}・残り {remainingPortions(lot.lot_portions)} /{" "}
+            1 つ {grams(eachKg)}・残り {remaining} /{" "}
             {lot.portions}
           </span>
         ) : (
@@ -227,7 +247,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
         <span>{shippingLabel(target, region)}</span>
         {fee !== null && (
           <span className="font-medium text-foreground">
-            合計 {yen(price + fee)}
+            合計 {yen(total + fee)}
           </span>
         )}
       </p>
@@ -247,6 +267,34 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
           買うには、名前（ニックネームでも構いません）が必要です
         </SettingsSummary>
       )}
+      {divided && remaining > 1 && (
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="portion-qty"
+            className="text-sm font-medium text-foreground"
+          >
+            買う数
+          </label>
+          <select
+            id="portion-qty"
+            value={qty}
+            disabled={buying}
+            onChange={(e) => setWanted(Number(e.target.value))}
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {Array.from({ length: remaining }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} つ
+              </option>
+            ))}
+          </select>
+          {qty > 1 && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {qty} つで {yen(total)}・{grams(eachKg * qty)}
+            </p>
+          )}
+        </div>
+      )}
       <Button
         variant="shu"
         size="lg"
@@ -255,7 +303,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
         disabled={buying}
         onClick={() => void handleBuy()}
       >
-        {divided ? "1 つ買う" : "買う"}
+        {divided ? `${qty} つ買う` : "買う"}
       </Button>
       {noticeBox}
     </section>
