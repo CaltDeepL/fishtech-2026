@@ -111,7 +111,7 @@ function App() {
             <Fish className="size-5" aria-hidden />
           </span>
           <h1 className="min-w-0 truncate text-lg font-bold tracking-wide">
-            FishTech 競り下げ
+            ゆくさき
           </h1>
           <span className="shrink-0 rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
             業者版

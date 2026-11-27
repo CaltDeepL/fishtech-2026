@@ -39,7 +39,7 @@ export function Home() {
             <Fish className="size-7" aria-hidden />
           </span>
           <h1 className="text-3xl font-bold tracking-wide">
-            FishTech 競り下げ
+            ゆくさき
           </h1>
           <p className="text-base leading-relaxed text-primary-foreground/85">
             石川の少量・珍しい魚を、出荷前に買い手へつなぐ
