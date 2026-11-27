@@ -4,7 +4,7 @@
     "target": "es2023",
     "lib": ["ES2023", "DOM"],
     "module": "esnext",
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"], // テストが node:fs / process を使う。これまでは @types/qrcode 経由で、たまたま入っていた
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
 
