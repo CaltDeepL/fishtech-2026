@@ -126,7 +126,7 @@ export function LotForm({
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
   });
 
-  // 需給ボードと価格の目安が過去の水揚げを引く月。水揚げ時刻の月（未入力・不正なら今月）
+  // 価格の目安が過去の水揚げを引く月。水揚げ時刻の月（未入力・不正なら今月）
   const landed = new Date(values.landedAt);
   const landedMonth =
     (Number.isNaN(landed.getTime()) ? now() : landed).getMonth() + 1;
@@ -236,7 +236,6 @@ export function LotForm({
         {lots && (
           <SupplyDemandBoard
             species={values.species}
-            month={landedMonth}
             lots={lots}
             now={boardNow ?? now()}
           />

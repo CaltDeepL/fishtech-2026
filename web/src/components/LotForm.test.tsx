@@ -213,14 +213,6 @@ test("lots を渡すと、魚種を入れたときだけ需給ボードが出る
   expect(screen.getByRole("region", { name: "需給ボード" })).toBeTruthy();
 });
 
-test("需給ボードの過去の水揚げは、水揚げ時刻の月で引く（#31）", () => {
-  render(<LotForm onSubmit={vi.fn()} now={() => NOW} lots={[]} />);
-  type("魚種（カタカナ）", "ノドグロ");
-  expect(screen.getByText(/11 月の過去の水揚げ/)).toBeTruthy(); // NOW は 11 月
-  type("水揚げ時刻", "2026-07-10T05:00");
-  expect(screen.getByText(/7 月の過去の水揚げ/)).toBeTruthy();
-});
-
 test("lots を渡さなければ、需給ボードは出ない", () => {
   setup();
   type("魚種（カタカナ）", "ノドグロ");
