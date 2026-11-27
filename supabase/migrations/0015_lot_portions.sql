@@ -110,10 +110,13 @@ create policy lots_buy_guard on public.lots as restrictive for update to anon, a
 
 -- 4. 既存のロットを、小分けの行に寄せる（0015 より前の出品と、消費者の購入）。
 -- どれも何度流しても同じ結果になる。
--- 4-a. 小分けの行を持たない全ロットに、番号 1 の行を作る（分ける数の既定は 1）
+-- 4-a. 小分けの行を持たない全ロットに、番号 1〜portions の行を作る。
+-- 0015 を最初に流すときは、全ロットが portions = 1（既定）なので、番号 1 の行が 1 つできる。
+-- アプリが出たあとに流し直したときは、出品の 2 段目に失敗した portions = 2・4 のロットにも、番号 1〜portions の行ができる
 insert into public.lot_portions (lot_id, no)
-select l.id, 1
+select l.id, g.no
 from public.lots l
+cross join lateral generate_series(1, l.portions) as g(no)
 where not exists (select 1 from public.lot_portions p where p.lot_id = l.id)
 on conflict (lot_id, no) do nothing;
 

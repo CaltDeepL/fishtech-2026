@@ -14,7 +14,8 @@ import { PHOTO_BUCKET, photoPath } from "./photo.ts";
 import type { Region } from "./shipping.ts";
 import { tallyReasons, type WantReason } from "./wantReason.ts";
 
-export type SaveResult = { error?: string };
+// registered：error があっても、競り（lots の行）は登録できている（小分けの行だけ作れなかった。#66）。画面は一覧を取り直す
+export type SaveResult = { error?: string; registered?: boolean };
 export type FetchResult = { lots: Lot[]; error?: string };
 
 // 定義は auction.ts（画面の部品が、lots.ts をモックしたテストでも読めるようにするため）
@@ -65,7 +66,7 @@ export async function insertLot(
       console.error(`lot_portions の insert で通信に失敗（${attempt} 回目）`, e);
     }
   }
-  return { error: PORTIONS_FAILED };
+  return { error: PORTIONS_FAILED, registered: true };
 }
 
 export type UploadPhotoResult = { url: string } | { error: string };

@@ -190,7 +190,8 @@ function App() {
                 onUploadPhoto={(blob) => uploadPhoto(client, blob)}
                 onSubmit={async (row) => {
                   const result = await insertLot(client, row);
-                  if (!result.error) void reload(); // 出品できたら一覧を取り直す
+                  // 出品できたら一覧を取り直す。小分けの行だけ作れなかったときも、競りは走っているので取り直す
+                  if (!result.error || result.registered) void reload();
                   return result;
                 }}
               />

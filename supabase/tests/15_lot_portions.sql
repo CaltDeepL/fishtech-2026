@@ -276,6 +276,7 @@ declare
   a uuid := '00000000-0000-4000-8000-0000000000a1';
   b uuid := '00000000-0000-4000-8000-0000000000b1';
   c uuid := '00000000-0000-4000-8000-0000000000c1';
+  d uuid := '00000000-0000-4000-8000-0000000000d1';
 begin
   if (select count(*) from public.lot_portions where lot_id in (a, b, c)) <> 3 then
     raise exception '失敗: 既存の 3 ロットが、1 ロット 1 行の小分けを持っていない';
@@ -301,6 +302,22 @@ begin
     raise exception '失敗: 業者が買った・売れ残りの小分けが、売れた記録になった';
   end if;
   raise notice 'ok: 業者の購入はそのまま、売れ残りは売れていないまま';
+
+  -- 分ける数が 4 で行を持たないロットには、番号 1〜4 の 4 行ができる（番号 1 だけにならない）。
+  -- migration は 3 回流している（1 回目のあとに seed を入れ、2 回目で移し、3 回目は移行済みのデータへの流し直し）
+  if (select array_agg(p.no order by p.no) from public.lot_portions p where p.lot_id = d) is distinct from array[1, 2, 3, 4] then
+    raise exception '失敗: 分ける数 4 のロットの小分けが、番号 1〜4 の 4 行になっていない';
+  end if;
+  if exists (select 1 from public.lot_portions p where p.lot_id = d and p.sold_at is not null) then
+    raise exception '失敗: 流し直しで、小分けが売れた記録になった';
+  end if;
+  raise notice 'ok: 分ける数 4 で行の無いロットは、番号 1〜4 の行ができる。3 回流しても変わらない';
+
+  -- 3 回目の流し直しのあとも、移した購入は残る
+  if not exists (select 1 from public.lot_portions p where p.lot_id = a and p.no = 1 and p.buyer = '消費者A' and p.sold_price = 400) then
+    raise exception '失敗: 流し直しで、移した購入が変わった';
+  end if;
+  raise notice 'ok: 流し直しても、移した購入は変わらない';
 end $$;
 
 rollback;

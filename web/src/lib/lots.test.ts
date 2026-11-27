@@ -139,6 +139,7 @@ test("サーバーのエラーは固定文にし、内部の名前を画面に�
   const { client, portionInsert } = stubInsert({ data: null, error: detail });
   const result = await insertLot(client, row);
   expect(result.error).toBeTruthy();
+  expect(result.registered).toBeUndefined(); // 競りは登録できていない
   expect(result.error).not.toContain("lots_floor_le_start");
   expect(result.error).not.toContain(detail.message);
   expect(consoleError).toHaveBeenCalled();
@@ -175,6 +176,7 @@ test("小分けの行の作成に 2 回続けて失敗したら、競りは登�
   const result = await insertLot(client, row);
   expect(portionInsert).toHaveBeenCalledTimes(2);
   expect(result.error).toContain("小分け");
+  expect(result.registered).toBe(true); // 競りは登録できている（画面は一覧を取り直す）
   expect(result.error).not.toContain("row-level");
   expect(consoleError).toHaveBeenCalled();
 });

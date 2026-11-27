@@ -170,6 +170,33 @@ test("出品に成功すると、一覧を取り直す", async () => {
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
 });
 
+test("小分けの登録に失敗しても、競りは登録できているので、一覧を取り直す（#66）", async () => {
+  localStorage.setItem("fishtech:buyer", "山田水産");
+  vi.mocked(insertLot).mockResolvedValue({
+    error: "競りは登録できましたが、売れ残りの小分けを登録できませんでした",
+    registered: true,
+  });
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  fireEvent.click(screen.getByRole("button", { name: "出品" }));
+  fireEvent.change(screen.getByLabelText("魚種（カタカナ）"), {
+    target: { value: "アジ" },
+  });
+  fireEvent.change(screen.getByLabelText("量（kg）"), {
+    target: { value: "1" },
+  });
+  fireEvent.change(screen.getByLabelText("開始価格（円）"), {
+    target: { value: "800" },
+  });
+  fireEvent.change(screen.getByLabelText("下限価格（円）"), {
+    target: { value: "500" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(insertLot).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText(/小分けを登録できませんでした/)).toBeTruthy();
+});
+
 test("出品画面で魚種を入れると需給ボードが出て、ほかの端末の変更で数が変わる（#31）", async () => {
   render(<App />);
   await screen.findByText("食べたい 0");
