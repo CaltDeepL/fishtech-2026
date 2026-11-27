@@ -4,8 +4,10 @@ import { ConsumerShell } from "@/components/ConsumerShell";
 import { FreshnessBadges } from "@/components/FreshnessBadges";
 import { LotPhoto } from "@/components/LotPhoto";
 import { SellerBadge } from "@/components/SellerBadge";
+
 import { UnsoldOfferMenu } from "@/components/UnsoldOfferMenu";
 import { WantedList } from "@/components/WantedList";
+
 import { Button } from "@/components/ui/button";
 import {
   consumerOffer,
@@ -88,7 +90,6 @@ export function FishList() {
       }
     >
       <section aria-label="魚の一覧" className="-mt-10 flex flex-col gap-3">
-        <WantedList now={now} />
         {load.state === "loading" && (
           <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground shadow-sm">
             読み込み中…

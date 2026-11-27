@@ -12,11 +12,13 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 ## 今の状態（2026-11-27）
 | 分野 | 状態 |
 | --- | --- |
-| 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md)。その後の判断は `docs/adr/` の 0002〜0007 |
-| データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/` の 0001〜0016）も用意した |
+| 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md)。その後の判断は `docs/adr/` の 0002〜0008 |
+| データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/` の 0001〜0017）も用意した。出品は購入できる時間が終わって 7 日で自動で消える（[ADR 0008](docs/adr/0008-retention.md)） |
 | アプリ（業者版） | 出品（説明文・写真・小分けの数 1〜10・送料の負担者）、開始価格と下限価格の提案、競り下げの一覧と先着 1 人の購入、手取りと送料の目安、需給ボード、今日の成果のサマリ、出品者プロフィール・ブランドのバッジ、「食べたい」の件数と理由 |
+
 | アプリ（消費者版） | 魚の一覧・検索と、魚の情報ページ（`/?lot=<lots の id>`）。水揚げからの時間と旬・めずらしさのバッジ、魚の量（kg）と 100g あたりの目安、「食べたい」（理由のスタンプ付き）と、押した魚の港・売れ先の一覧、売れ残りの小分けの購入（終了後 30 分、まとめ買い可。一覧の上のプルダウンで「売れ残りで買える魚」をまとめて見られる）、質問欄（ワンタップの候補つき。答えは DB の情報と、魚の一般的なことの Web 検索から。`web/api/ask.ts`） |
 | 共通 | 他の端末の出品・購入・「食べたい」を 1 秒以内に反映（Realtime）。スマホ・タブレット・PC の幅に対応。設定画面（屋号・名前・届け先の地域・プロフィール。履歴の欄は見た目だけ）。[Vercel で公開](https://fishtech-2026-iota.vercel.app/)済み |
+
 | 未着手・途中 | #14 人に触ってもらって直す、#15 DAY2 の準備、#28 買った店名の公開（買う側が選ぶ） |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
@@ -106,7 +108,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `web/src/` | 画面のコード。`components/` が画面の部品、`lib/` が競り下げ・小分け・送料・バッジなどの計算と Supabase の読み書き（それぞれ `*.test.ts(x)` が隣にある）。`App.tsx` が業者版、`Root.tsx` が入口・消費者版・設定画面・魚のページの振り分け |
 | `web/api/` | Vercel Functions。`ask.ts` が購入者向けの対話（#32）。LLM のキーはここだけが読む（`web/.env.example` の下半分） |
 | `supabase/tests/`・`scripts/test_db.sh` | DB の権限（policy）のテスト。使い捨ての Postgres（Docker）に migration を流し、anon ロールで購入の境界（終了ちょうど・30 分ちょうど・小分けのまとめ買い など）を確かめる。`scripts/test_db.sh` で流す（Docker が動いていること） |
-| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）→ `0007_shipping_payer.sql`（送料の負担者）→ `0008_lot_photo.sql`（写真の列と Storage のバケット。[ADR 0004](docs/adr/0004-photo-storage.md)） → `0009_buyer_region.sql`（買い手の届け先の地域。#48）→ `0010_consumer_buy.sql`（売れ残りを消費者が買える。`buyer_kind` と policy。[ADR 0005](docs/adr/0005-consumer-buys-unsold.md)）→ `0011_want_reason.sql`（「食べたい」の理由のスタンプ。`wants.reason` と check 制約。#50）→ `0012_seller_profile.sql`（出品者のプロフィール。`seller_boat`・`seller_method`・`seller_note`・`seller_face_url`・`seller_icon` と check 制約。#51）→ `0013_drop_seller_icon.sql`（アイコンをやめ、`seller_icon` を落とす。#51）→ `0014_brand.sql`（出品者が選ぶブランド。`lots.brand` と、許可リストの check 制約。#62）→ `0015_lot_portions.sql`（売れ残りの小分け。`lots.portions` と `lot_portions` 表、消費者の購入を小分けの行へ寄せる。[ADR 0006](docs/adr/0006-portions.md)。#66）→ `0016_portions_range.sql`（分ける数を 1・2・4 から 1〜10 の整数へ。消費者のまとめ買いに合わせた。[ADR 0007](docs/adr/0007-multi-buy-and-portions-range.md)）の順に流す |
+| `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）→ `0007_shipping_payer.sql`（送料の負担者）→ `0008_lot_photo.sql`（写真の列と Storage のバケット。[ADR 0004](docs/adr/0004-photo-storage.md)） → `0009_buyer_region.sql`（買い手の届け先の地域。#48）→ `0010_consumer_buy.sql`（売れ残りを消費者が買える。`buyer_kind` と policy。[ADR 0005](docs/adr/0005-consumer-buys-unsold.md)）→ `0011_want_reason.sql`（「食べたい」の理由のスタンプ。`wants.reason` と check 制約。#50）→ `0012_seller_profile.sql`（出品者のプロフィール。`seller_boat`・`seller_method`・`seller_note`・`seller_face_url`・`seller_icon` と check 制約。#51）→ `0013_drop_seller_icon.sql`（アイコンをやめ、`seller_icon` を落とす。#51）→ `0014_brand.sql`（出品者が選ぶブランド。`lots.brand` と、許可リストの check 制約。#62）→ `0015_lot_portions.sql`（売れ残りの小分け。`lots.portions` と `lot_portions` 表、消費者の購入を小分けの行へ寄せる。[ADR 0006](docs/adr/0006-portions.md)。#66）→ `0016_portions_range.sql`（分ける数を 1・2・4 から 1〜10 の整数へ。消費者のまとめ買いに合わせた。[ADR 0007](docs/adr/0007-multi-buy-and-portions-range.md)）→ `0017_purge_old_lots.sql`（購入窓が終わって 7 日たった出品を消す `purge_old_lots()` と、pg_cron での毎日 1 回の登録。本番では先に pg_cron を有効にする。[ADR 0008](docs/adr/0008-retention.md)）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）
 魚種 → 月 の入れ子。JSON に無い魚種・月は「目安なし」として扱う。

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, MapPin, ShoppingBag, Truck } from "lucide-react";
+import { MapPin, ShoppingBag, Truck } from "lucide-react";
 import { LotPhoto } from "@/components/LotPhoto";
+import { Group } from "@/components/SettingsParts";
 import {
   consumerOffer,
   formatCountdown,
@@ -11,6 +12,7 @@ import { loadWanted } from "@/lib/device";
 import { fetchWantedFish } from "@/lib/lots";
 import { subscribeLotChanges } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
+import { useNow } from "@/lib/useNow";
 import { deliveryNote } from "@/lib/wanted";
 import { lotUrl } from "@/lib/route";
 import { cn } from "cn";
@@ -20,12 +22,17 @@ type Load =
   | { state: "error"; error: string }
   | { state: "ready"; lots: WantedFish[] };
 
-// 消費者版の一覧の上に出す、「食べたい」を押した魚（この端末の分。#48）。
+// 消費者版の設定画面に出す、「食べたい」を押した魚（この端末の分。#48）。
 // 水揚げした港（origin）と、売れたら「〇〇の△△に届きます」。値段は出さない。
-// 売れ残って終了したあとの 30 分は、「いま買える・あと mm:ss」を出す（#49。FishList の印と同じ）。時計（now）は画面全体で 1 つ（FishList が渡す）。
-// 押した魚が無ければ何も出さず、取得も購読もしない。業者の購入は、変更の合図（realtime）で取り直して反映する
-export function WantedList({ now }: { now: Date }) {
+// 売れ残って終了したあとの 30 分は、「いま買える・あと mm:ss」を出す（#49。FishList の印と同じ）。
+// 時計（useNow）は、この欄の中だけで持つ（設定画面全体を毎秒描き直さないため）。
+// 押した魚が無ければ、見出しと案内だけを出し、取得も購読もしない。業者の購入は、変更の合図（realtime）で取り直して反映する。
+// 魚の情報は、買える時間が終わって 7 日たつと消える（ADR 0008）ので、その案内を付ける
+const WANTED_TITLE = "「食べたい」を押した魚";
+
+export function WantedList() {
   const client = supabase;
+  const now = useNow();
   const [ids] = useState(loadWanted); // 開いた時点の記録。「食べたい」は魚のページで押すので、ここでは増えない
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const latest = useRef(0);
@@ -51,16 +58,18 @@ export function WantedList({ now }: { now: Date }) {
     return subscribeLotChanges(client, () => void reload());
   }, [client, ids, reload]);
 
-  if (!client || ids.length === 0) return null;
+  if (!client || ids.length === 0) {
+    return (
+      <Group title={WANTED_TITLE}>
+        <p className="text-sm text-muted-foreground">
+          「食べたい」を押した魚が、ここに出ます
+        </p>
+        <RetentionNote />
+      </Group>
+    );
+  }
   return (
-    <section
-      aria-label="食べたい した魚"
-      className="flex flex-col gap-3 rounded-2xl border border-shu/40 bg-card p-4 shadow-sm"
-    >
-      <h2 className="flex items-center gap-1.5 text-base font-bold">
-        <Heart className="size-4 fill-shu text-shu" aria-hidden />
-        食べたい した魚
-      </h2>
+    <Group title={WANTED_TITLE}>
       {load.state === "loading" && (
         <p className="text-sm text-muted-foreground">読み込み中…</p>
       )}
@@ -81,7 +90,16 @@ export function WantedList({ now }: { now: Date }) {
           ))}
         </ul>
       )}
-    </section>
+      <RetentionNote />
+    </Group>
+  );
+}
+
+function RetentionNote() {
+  return (
+    <p className="text-xs text-muted-foreground">
+      魚の情報は、買える時間が終わって 7 日たつと消えます
+    </p>
   );
 }
 

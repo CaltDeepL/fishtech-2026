@@ -12,14 +12,13 @@ import type { FishCard } from "@/lib/auction";
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/lib/lots", () => ({
   fetchFishCards: vi.fn(),
-  fetchWantedFish: vi.fn(),
 }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
 vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 
 import { FishList } from "./FishList";
 import { markWanted } from "@/lib/device";
-import { fetchFishCards, fetchWantedFish } from "@/lib/lots";
+import { fetchFishCards } from "@/lib/lots";
 import { subscribeLotChanges } from "@/lib/realtime";
 import { useNow } from "@/lib/useNow";
 
@@ -160,28 +159,13 @@ test("写真のある魚は一覧に写真が出る。無い魚は今までど�
   vi.unstubAllEnvs();
 });
 
-test("「食べたい」を押した魚があれば、一覧の上にその魚と売れ先を出す（#48）", async () => {
+test("「食べたい」を押した魚の欄は、一覧には出さない（設定画面へ移した）", async () => {
   markWanted("a");
-  vi.mocked(fetchWantedFish).mockResolvedValue({
-    lots: [
-      {
-        ...card({ id: "a", species: "ノドグロ" }),
-        buyer: "銀座の寿司店",
-        buyer_region: "関東",
-        sold_at: "2026-11-27T09:00:00+09:00",
-      },
-    ],
-  });
-  render(<FishList />);
-  expect(await screen.findByText("関東の銀座の寿司店に届きます")).toBeTruthy();
-  expect(screen.getByRole("region", { name: "食べたい した魚" })).toBeTruthy();
-});
-
-test("押した魚が無いときは、その欄を出さない", async () => {
   render(<FishList />);
   await screen.findByText("ノドグロ");
+  expect(screen.queryByText("「食べたい」を押した魚")).toBeNull();
   expect(screen.queryByRole("region", { name: "食べたい した魚" })).toBeNull();
-  expect(fetchWantedFish).not.toHaveBeenCalled();
+  expect(subscribeLotChanges).toHaveBeenCalledTimes(1); // 一覧の分だけ
 });
 
 test("売れ残って終了した魚には、30 分のあいだ「いま買える」と残り時間を出す。値段は出さない（#49）", async () => {
@@ -350,27 +334,6 @@ test("競り中・待機中・売れた魚には「いま買える」を出さ�
   expect(screen.getAllByText(/いま買える/)).toHaveLength(1); // 甘エビだけ
 });
 
-test("「食べたい」を押した魚の欄にも、売れ残りの買える残り時間を出す（#49）", async () => {
-  markWanted("a");
-  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000)); // 終了の 1 分後
-  vi.mocked(fetchWantedFish).mockResolvedValue({
-    lots: [
-      {
-        ...card({ id: "a", species: "ノドグロ" }),
-        buyer: null,
-        buyer_region: null,
-      },
-    ],
-  });
-  render(<FishList />);
-  const section = await screen.findByRole("region", {
-    name: "食べたい した魚",
-  });
-  expect(
-    await within(section).findByText("いま買える・あと 29:00"),
-  ).toBeTruthy();
-});
-
 test("プロフィールのある魚は、一覧に顔写真と「屋号（船名）」が出る。無い魚は今までどおり（#51）", async () => {
   vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co");
   vi.mocked(fetchFishCards).mockResolvedValue({
@@ -506,7 +469,7 @@ test("変更の合図（小分けが売れた）が来ると一覧を取り直�
     .mockResolvedValueOnce({ lots: [lotWith(true, true, false, false)] });
   render(<FishList />);
   expect(await screen.findByText("1 つ 500g・残り 3 / 4")).toBeTruthy();
-  // WantedList は押した魚が無いので購読しない。一覧の購読が 1 本だけ張られている
+  // 一覧の購読が 1 本だけ張られている（「食べたい」を押した魚の欄は設定画面にあり、ここでは購読しない）
   expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
   const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
   await act(async () => onChange());

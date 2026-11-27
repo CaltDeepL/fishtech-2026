@@ -5,11 +5,13 @@ import type { WantedFish } from "@/lib/auction";
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/lib/lots", () => ({ fetchWantedFish: vi.fn() }));
 vi.mock("@/lib/realtime", () => ({ subscribeLotChanges: vi.fn() }));
+vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 
 import { WantedList } from "./WantedList";
 import { markWanted } from "@/lib/device";
 import { fetchWantedFish } from "@/lib/lots";
 import { subscribeLotChanges } from "@/lib/realtime";
+import { useNow } from "@/lib/useNow";
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -43,6 +45,7 @@ let onChange: () => void = () => {};
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(useNow).mockReturnValue(NOW);
   vi.mocked(subscribeLotChanges).mockImplementation((_client, cb) => {
     onChange = cb;
     return unsubscribe;
@@ -54,11 +57,34 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("「食べたい」を押した魚がなければ、何も出さず、取得も購読もしない", () => {
-  const { container } = render(<WantedList now={NOW} />);
-  expect(container.innerHTML).toBe("");
+test("「食べたい」を押した魚がなければ、見出しと案内だけを出し、取得も購読もしない", () => {
+  render(<WantedList />);
+  expect(
+    screen.getByRole("group", { name: "「食べたい」を押した魚" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("「食べたい」を押した魚が、ここに出ます"),
+  ).toBeTruthy();
   expect(fetchWantedFish).not.toHaveBeenCalled();
   expect(subscribeLotChanges).not.toHaveBeenCalled();
+});
+
+test("魚の情報が 7 日で消えることを案内する（ADR 0008）", async () => {
+  render(<WantedList />);
+  expect(screen.getByText(/7 日たつと消えます/)).toBeTruthy();
+  cleanup();
+  markWanted(A);
+  vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [fish({})] });
+  render(<WantedList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getByText(/7 日たつと消えます/)).toBeTruthy();
+});
+
+test("押した魚が、期限で消えて 1 件も見つからなければ、そう伝える", async () => {
+  markWanted(A);
+  vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [] });
+  render(<WantedList />);
+  expect(await screen.findByText("押した魚は、もう見つかりません")).toBeTruthy();
 });
 
 test("この端末で押した魚だけを取り、魚種・水揚げした港・まだ売れていないことを出す。値段は出さない", async () => {
@@ -67,7 +93,7 @@ test("この端末で押した魚だけを取り、魚種・水揚げした港�
   vi.mocked(fetchWantedFish).mockResolvedValue({
     lots: [fish({}), fish({ id: B, species: "甘エビ", origin: "石川県金沢" })],
   });
-  render(<WantedList now={NOW} />);
+  render(<WantedList />);
   await screen.findByText("ノドグロ");
   expect(fetchWantedFish).toHaveBeenCalledWith(expect.anything(), [A, B]);
   expect(screen.getByText(/石川県輪島/)).toBeTruthy();
@@ -87,7 +113,7 @@ test("売れた魚には「地域の屋号に届きます」が出る", async ()
       }),
     ],
   });
-  render(<WantedList now={NOW} />);
+  render(<WantedList />);
   expect(await screen.findByText("関東の銀座の寿司店に届きます")).toBeTruthy();
   expect(screen.queryByText("まだ売れていません")).toBeNull();
 });
@@ -105,7 +131,7 @@ test("変更の合図が来ると取り直し、売れたら表示が変わる�
         }),
       ],
     });
-  render(<WantedList now={NOW} />);
+  render(<WantedList />);
   await screen.findByText("まだ売れていません");
   expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
 
@@ -120,7 +146,7 @@ test("取り直しに失敗しても、出ている一覧は消さない", async
   vi.mocked(fetchWantedFish)
     .mockResolvedValueOnce({ lots: [fish({})] })
     .mockResolvedValueOnce({ lots: [], error: "通信に失敗しました。" });
-  render(<WantedList now={NOW} />);
+  render(<WantedList />);
   await screen.findByText("ノドグロ");
   await act(async () => onChange());
   expect(screen.getByText("ノドグロ")).toBeTruthy();
@@ -132,7 +158,7 @@ test("最初の取得に失敗したら、エラーを出す", async () => {
     lots: [],
     error: "一覧を読み込めませんでした。もう一度試してください",
   });
-  render(<WantedList now={NOW} />);
+  render(<WantedList />);
   expect((await screen.findByRole("alert")).textContent).toContain(
     "読み込めませんでした",
   );
@@ -141,7 +167,7 @@ test("最初の取得に失敗したら、エラーを出す", async () => {
 test("画面を離れると購読を解除する", async () => {
   markWanted(A);
   vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [fish({})] });
-  const { unmount } = render(<WantedList now={NOW} />);
+  const { unmount } = render(<WantedList />);
   await screen.findByText("ノドグロ");
   unmount();
   expect(unsubscribe).toHaveBeenCalled();
@@ -168,7 +194,8 @@ test("売れ残って終了したあとの 30 分は「いま買える・あと 
   ];
   for (const [label, now, o, expected] of cases) {
     vi.mocked(fetchWantedFish).mockResolvedValue({ lots: [fish(o)] });
-    const { unmount } = render(<WantedList now={now} />);
+    vi.mocked(useNow).mockReturnValue(now);
+    const { unmount } = render(<WantedList />);
     await screen.findByText("ノドグロ");
     if (expected === null) {
       expect(screen.queryByText(/いま買える/), label).toBeNull();
