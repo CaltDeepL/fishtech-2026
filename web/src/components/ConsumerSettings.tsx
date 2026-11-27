@@ -5,6 +5,7 @@ import {
   Group,
   HistoryPlaceholder,
 } from "@/components/SettingsParts";
+import { WantedList } from "@/components/WantedList";
 import {
   BUYER_MAX_LENGTH,
   loadConsumerName,
@@ -17,7 +18,7 @@ const NOTICES = [
   "旬の魚が出品されたとき",
 ];
 
-// 消費者版の設定画面（#64）。名前と届け先の地域は実際に保存される（#72）。通知と履歴の欄は見た目だけ
+// 消費者版の設定画面（#64）。名前と届け先の地域は実際に保存される（#72）。通知と購入履歴の欄は見た目だけ（「食べたい」を押した魚は実際に出る）
 export function ConsumerSettings() {
   return (
     <ConsumerShell
@@ -63,10 +64,7 @@ export function ConsumerSettings() {
             </label>
           ))}
         </Group>
-        <HistoryPlaceholder
-          title="「食べたい」を押した魚"
-          empty="「食べたい」を押した魚が、ここに出ます"
-        />
+        <WantedList />
         <HistoryPlaceholder
           title="購入履歴"
           empty="買った魚の履歴が、ここに出ます"
