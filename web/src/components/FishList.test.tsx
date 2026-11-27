@@ -37,6 +37,11 @@ const card = (o: Partial<FishCard>): FishCard => ({
   created_at: "2026-11-27T08:00:00+09:00",
   wants_count: 0,
   photo_url: null,
+  seller_boat: null,
+  seller_method: null,
+  seller_note: null,
+  seller_face_url: null,
+  seller_icon: null,
   starts_at: START,
   duration_sec: 900,
   sold_at: null,
@@ -223,4 +228,28 @@ test("「食べたい」を押した魚の欄にも、売れ残りの買える�
   expect(
     await within(section).findByText("いま買える・あと 29:00"),
   ).toBeTruthy();
+});
+
+test("プロフィールのある魚は、一覧に顔写真かアイコンと「屋号（船名）」が出る。無い魚は今までどおり（#51）", async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "p",
+        species: "ノドグロ",
+        seller: "山田水産",
+        seller_boat: "第三海幸丸",
+        seller_icon: "boat",
+      }),
+      card({ id: "n", species: "甘エビ", seller: "加賀水産" }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  const badges = screen.getAllByTestId("seller-badge");
+  expect(badges).toHaveLength(1);
+  expect(badges[0].textContent).toContain("山田水産（第三海幸丸）");
+  expect(within(badges[0]).getByRole("img", { name: "アイコン：船" })).toBeTruthy();
+  expect(screen.queryByText(/加賀水産/)).toBeNull();
+  vi.unstubAllEnvs();
 });

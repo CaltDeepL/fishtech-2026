@@ -1,6 +1,4 @@
 import {
-  useEffect,
-  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -9,18 +7,29 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LotPhoto } from "@/components/LotPhoto";
 import { PriceSuggestion } from "@/components/PriceSuggestion";
 import { Proceeds } from "@/components/Proceeds";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
+import { usePhotoPicker } from "@/components/usePhotoPicker";
 import type { Lot } from "@/lib/auction";
-import { resizeToJpeg, type ResizeResult } from "@/lib/photo";
+import { isPhotoUrl, resizeToJpeg, type ResizeResult } from "@/lib/photo";
 import { browserDeps } from "@/lib/photoBrowser";
 import { SHIPPING_PAYERS, isShippingPayer } from "@/lib/shipping";
-import { loadSeller, saveSeller } from "@/lib/seller";
+import {
+  loadSeller,
+  loadSellerProfile,
+  saveSeller,
+  saveSellerProfile,
+} from "@/lib/seller";
+import { SELLER_ICONS } from "@/lib/sellerIcon";
 import {
   DECLINES_MIN,
   DURATIONS_MIN,
   METHODS,
+  SELLER_BOAT_MAX_LENGTH,
+  SELLER_METHOD_MAX_LENGTH,
+  SELLER_NOTE_MAX_LENGTH,
   START_IN_MIN,
   initialValues,
   toLotInsert,
@@ -37,13 +46,10 @@ type Props = {
   // 需給ボード用。lots を渡したときだけボードを出す。boardNow は 1 秒ごとに進む表示用の時刻（値段が下がるため）
   lots?: Lot[];
   boardNow?: Date;
-  // 写真（#47）。渡したときだけ、写真の欄を出す。縮めた JPEG を Storage に置き、公開 URL かエラーを返す
+  // 写真（#47）と、出品者の顔写真（#51）。渡したときだけ、写真の欄を出す。縮めた JPEG を Storage に置き、公開 URL かエラーを返す
   onUploadPhoto?: (blob: Blob) => Promise<{ url: string } | { error: string }>;
   resizePhoto?: (file: File) => Promise<ResizeResult>; // テストで差し替える
 };
-
-// 選んだ写真（縮め済み）。previewUrl は表示用の blob: URL
-type Photo = { blob: Blob; previewUrl: string };
 
 const defaultResize = (file: File) => resizeToJpeg(file, browserDeps);
 
@@ -94,6 +100,94 @@ function Field({
   );
 }
 
+type PickerState = ReturnType<typeof usePhotoPicker>;
+
+// 写真を 1 枚選ぶ欄（魚の写真・顔写真で共通）。選び直す（スマホでは撮り直し）・外すができる。
+// remembered は前回の顔写真の URL。選んだ写真が無いときだけ、これを出す
+function PhotoField({
+  id,
+  label,
+  picker,
+  submitting,
+  previewAlt,
+  previewClass,
+  removeLabel,
+  onChange,
+  onRemove,
+  remembered = "",
+}: {
+  id: string;
+  label: string;
+  picker: PickerState;
+  submitting: boolean;
+  previewAlt: string;
+  previewClass: string;
+  removeLabel: string;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+  remembered?: string;
+}) {
+  const showRemembered = !picker.photo && !picker.busy && remembered !== "";
+  return (
+    <>
+      <Field id={id} label={label} error={picker.error ?? undefined}>
+        {/* capture は付けない：スマホでは「写真を撮る／ライブラリ」を選べる（撮り直しもここから） */}
+        <input
+          key={picker.inputKey}
+          id={id}
+          type="file"
+          accept="image/*"
+          onChange={onChange}
+          disabled={submitting} // 写真を置いている間に、選び直し・取り外しをさせない
+          aria-invalid={picker.error ? true : undefined}
+          aria-describedby={picker.error ? `${id}-error` : undefined}
+          className="w-full text-base file:mr-3 file:h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-4 file:text-base file:font-medium"
+        />
+      </Field>
+      {picker.busy && (
+        <p role="status" className="text-sm text-muted-foreground">
+          写真を縮めています…
+        </p>
+      )}
+      {picker.photo && (
+        <div className="flex flex-col gap-2">
+          <img
+            src={picker.photo.previewUrl}
+            alt={previewAlt}
+            className={previewClass}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 text-base"
+            disabled={submitting}
+            onClick={onRemove}
+          >
+            {removeLabel}
+          </Button>
+        </div>
+      )}
+      {showRemembered && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted-foreground">
+            前回の顔写真を使います。変えるときは、上から選び直してください。
+          </p>
+          <LotPhoto url={remembered} alt="前回の顔写真" className={previewClass} />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 text-base"
+            disabled={submitting}
+            onClick={onRemove}
+          >
+            {removeLabel}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function LotForm({
   onSubmit,
   now = () => new Date(),
@@ -103,56 +197,31 @@ export function LotForm({
   resizePhoto = defaultResize,
 }: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
-    initialValues(now(), loadSeller()),
+    initialValues(now(), loadSeller(), loadSellerProfile()),
   );
   const [errors, setErrors] = useState<LotFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false); // 縮めている間
-  const [photoInputKey, setPhotoInputKey] = useState(0); // 外したあと、同じ写真をもう一度選べるように入力欄を作り直す
-  const photoSeq = useRef(0); // 続けて選んだとき、古い結果を捨てる
-  const uploaded = useRef<{ blob: Blob; url: string } | null>(null); // 出品だけ失敗したとき、同じ写真を置き直さない
+  const fish = usePhotoPicker(resizePhoto); // 魚の写真（#47）
+  const face = usePhotoPicker(resizePhoto); // 出品者の顔写真（#51）
 
-  // blob: URL は使い終わったら解放する
-  const previewUrl = photo?.previewUrl;
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  function clearPhoto() {
-    photoSeq.current += 1;
-    uploaded.current = null;
-    setPhoto(null);
-    setPhotoError(null);
-    setPhotoBusy(false);
-    setPhotoInputKey((k) => k + 1);
+  // 顔写真を選んだらアイコンを外す（どちらか一方）
+  async function handleFaceChange(e: ChangeEvent<HTMLInputElement>) {
+    const picked = await face.select(e);
+    if (picked) setValues((v) => ({ ...v, sellerIcon: "" }));
   }
 
-  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const seq = ++photoSeq.current;
-    uploaded.current = null;
-    setPhoto(null);
-    setPhotoError(null);
-    setPhotoBusy(true);
-    const result = await resizePhoto(file);
-    if (seq !== photoSeq.current) return; // 外した・選び直した
-    setPhotoBusy(false);
-    if ("error" in result) {
-      setPhotoError(result.error);
-      setPhotoInputKey((k) => k + 1); // 選んだファイルを入力欄に残さない
-      return;
-    }
-    setPhoto({
-      blob: result.blob,
-      previewUrl: URL.createObjectURL(result.blob),
-    });
+  // 顔写真（選んだもの・前回のもの）を外す。外したあと出品に成功すると、前回の URL も端末から消える
+  function removeFace() {
+    face.clear();
+    setValues((v) => ({ ...v, sellerFaceUrl: "" }));
+  }
+
+  // アイコンを選ぶ（もう一度押すと外す）。選んだら顔写真を外す
+  function toggleIcon(key: string) {
+    setValues((v) => ({ ...v, sellerIcon: v.sellerIcon === key ? "" : key }));
+    if (values.sellerIcon !== key) removeFace();
   }
 
   const bind = (key: keyof LotFormValues) => ({
@@ -174,7 +243,7 @@ export function LotForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting || photoBusy) return;
+    if (submitting || fish.busy || face.busy) return;
     const current = now();
     const found = validateLotForm(values, current);
     setErrors(found);
@@ -184,29 +253,44 @@ export function LotForm({
     setSubmitError(null);
 
     // 入力の検査に通ってから写真を置く。置けなければ、出品しない（黙って写真なしにしない）
-    let photoUrl: string | null = null;
-    if (photo && onUploadPhoto) {
-      if (uploaded.current?.blob === photo.blob) {
-        photoUrl = uploaded.current.url;
-      } else {
-        const up = await onUploadPhoto(photo.blob);
-        if ("error" in up) {
-          setSubmitting(false);
-          setSubmitError(up.error); // 入力と写真は残す
-          return;
-        }
-        uploaded.current = { blob: photo.blob, url: up.url };
-        photoUrl = up.url;
-      }
+    const fishUp = await fish.upload(onUploadPhoto);
+    if ("error" in fishUp) {
+      setSubmitting(false);
+      setSubmitError(fishUp.error); // 入力と写真は残す
+      return;
     }
+    const faceUp = await face.upload(onUploadPhoto);
+    if ("error" in faceUp) {
+      setSubmitting(false);
+      setSubmitError(faceUp.error);
+      return;
+    }
+    // 顔写真：今選んだもの、無ければ前回の URL（自分の接続先のものだけ）。アイコンを選んでいれば顔写真は無い
+    const faceUrl =
+      values.sellerIcon !== "" || !onUploadPhoto
+        ? null
+        : (faceUp.url ??
+          (isPhotoUrl(values.sellerFaceUrl, import.meta.env.VITE_SUPABASE_URL)
+            ? values.sellerFaceUrl
+            : null));
+    const photoUrl = fishUp.url;
 
-    const result = await onSubmit(toLotInsert(values, current, photoUrl));
+    const result = await onSubmit(
+      toLotInsert(values, current, photoUrl, faceUrl),
+    );
     setSubmitting(false);
     if (result.error) {
       setSubmitError(result.error); // 入力は残す
       return;
     }
     saveSeller(values.seller.trim());
+    saveSellerProfile({
+      sellerBoat: values.sellerBoat.trim(),
+      sellerMethod: values.sellerMethod.trim(),
+      sellerNote: values.sellerNote.trim(),
+      sellerIcon: faceUrl === null ? values.sellerIcon : "",
+      sellerFaceUrl: faceUrl ?? "", // 外したときは、前回の URL を端末から消す
+    });
     setDone(true);
   }
 
@@ -220,9 +304,12 @@ export function LotForm({
           size="lg"
           className="h-11 w-full text-base"
           onClick={() => {
-            setValues(initialValues(now(), loadSeller()));
+            setValues(
+              initialValues(now(), loadSeller(), loadSellerProfile()),
+            );
             setErrors({});
-            clearPhoto();
+            fish.clear();
+            face.clear();
             setDone(false);
           }}
         >
@@ -376,45 +463,109 @@ export function LotForm({
       </Group>
       {onUploadPhoto && (
         <Group title="写真">
-          <Field id="photo" label="写真（任意）" error={photoError ?? undefined}>
-            {/* capture は付けない：スマホでは「写真を撮る／ライブラリ」を選べる */}
-            <input
-              key={photoInputKey}
-              id="photo"
-              type="file"
-              accept="image/*"
-              onChange={(e) => void handlePhotoChange(e)}
-              disabled={submitting} // 写真を置いている間に、選び直し・取り外しをさせない
-              aria-invalid={photoError ? true : undefined}
-              aria-describedby={photoError ? "photo-error" : undefined}
-              className="w-full text-base file:mr-3 file:h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-4 file:text-base file:font-medium"
-            />
-          </Field>
-          {photoBusy && (
-            <p role="status" className="text-sm text-muted-foreground">
-              写真を縮めています…
-            </p>
-          )}
-          {photo && (
-            <div className="flex flex-col gap-2">
-              <img
-                src={photo.previewUrl}
-                alt="選んだ写真"
-                className="aspect-[4/3] w-full rounded-xl bg-muted object-cover"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 text-base"
-                disabled={submitting}
-                onClick={clearPhoto}
-              >
-                写真を外す
-              </Button>
-            </div>
-          )}
+          <PhotoField
+            id="photo"
+            label="写真（任意）"
+            picker={fish}
+            submitting={submitting}
+            previewAlt="選んだ写真"
+            previewClass="aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+            removeLabel="写真を外す"
+            onChange={(e) => void fish.select(e)}
+            onRemove={fish.clear}
+          />
         </Group>
       )}
+      <Group title="出品者のプロフィール（任意）">
+        <p className="text-sm text-muted-foreground">
+          魚のページに出ます。次の出品でも、この端末に覚えて自動で入ります。
+        </p>
+        <Field
+          id="sellerBoat"
+          label={`船名（${SELLER_BOAT_MAX_LENGTH} 文字まで）`}
+          error={errors.sellerBoat}
+        >
+          <Input
+            {...bind("sellerBoat")}
+            className={controlClass}
+            autoComplete="off"
+          />
+        </Field>
+        <Field
+          id="sellerMethod"
+          label={`漁法のこだわり（${SELLER_METHOD_MAX_LENGTH} 文字まで）`}
+          error={errors.sellerMethod}
+        >
+          <textarea
+            {...bind("sellerMethod")}
+            rows={3}
+            className={cn(selectClass, "h-auto py-2")}
+            placeholder="例：一本釣りで、釣ってすぐ神経締め"
+          />
+        </Field>
+        <Field
+          id="sellerNote"
+          label={`ひとこと（${SELLER_NOTE_MAX_LENGTH} 文字まで）`}
+          error={errors.sellerNote}
+        >
+          <textarea
+            {...bind("sellerNote")}
+            rows={3}
+            className={cn(selectClass, "h-auto py-2")}
+            placeholder="例：今朝の海はおだやかでした"
+          />
+        </Field>
+        <div
+          role="group"
+          aria-labelledby="sellerIcon-label"
+          className="flex flex-col gap-1.5"
+        >
+          <span id="sellerIcon-label" className="text-sm font-medium">
+            顔写真の代わりのアイコン（任意）
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {SELLER_ICONS.map(({ key, emoji, label }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={values.sellerIcon === key}
+                aria-label={label}
+                disabled={submitting}
+                onClick={() => toggleIcon(key)}
+                className={cn(
+                  "flex size-12 items-center justify-center rounded-full border text-2xl",
+                  values.sellerIcon === key
+                    ? "border-shu bg-shu/10 ring-2 ring-shu"
+                    : "bg-background",
+                )}
+              >
+                <span aria-hidden>{emoji}</span>
+              </button>
+            ))}
+          </div>
+          {errors.sellerIcon && (
+            <p role="alert" className="text-sm text-destructive">
+              {errors.sellerIcon}
+            </p>
+          )}
+        </div>
+        {onUploadPhoto && (
+          <PhotoField
+            id="facePhoto"
+            label="顔写真（任意。選ぶとアイコンは外れます）"
+            picker={face}
+            submitting={submitting}
+            previewAlt="選んだ顔写真"
+            previewClass="size-24 rounded-full bg-muted object-cover"
+            removeLabel="顔写真を外す"
+            onChange={(e) => void handleFaceChange(e)}
+            onRemove={removeFace}
+            remembered={
+              values.sellerIcon === "" ? values.sellerFaceUrl : ""
+            }
+          />
+        )}
+      </Group>
       <Group title="説明">
         <Field
           id="description"
@@ -438,7 +589,7 @@ export function LotForm({
       <Button
         type="submit"
         size="lg"
-        disabled={submitting || photoBusy}
+        disabled={submitting || fish.busy || face.busy}
         className="h-12 w-full gap-2 text-lg font-bold"
       >
         {submitting ? "送信中…" : "出品する"}

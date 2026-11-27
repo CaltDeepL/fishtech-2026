@@ -43,6 +43,11 @@ function lot(overrides: Partial<Lot>): Lot {
     wants_by_reason: {},
     shipping_payer: "seller",
     photo_url: null,
+    seller_boat: null,
+    seller_method: null,
+    seller_note: null,
+    seller_face_url: null,
+    seller_icon: null,
     ...overrides,
   };
 }
@@ -479,4 +484,30 @@ test("自分の Storage でない写真の URL は、読み込まない（#47）
     />,
   );
   expect(screen.queryByRole("img")).toBeNull();
+});
+
+test("プロフィールのあるロットはカードに「屋号（船名）」と顔写真が出る。無いロットは今までどおり（#51）", () => {
+  const face =
+    "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/33333333-3333-4333-8333-333333333333.jpg";
+  render(
+    <LotList
+      lots={[
+        lot({
+          id: "p",
+          species: "ノドグロ",
+          seller: "山田水産",
+          seller_boat: "第三海幸丸",
+          seller_face_url: face,
+        }),
+        lot({ id: "n", species: "ブリ" }),
+      ]}
+      now={NOW}
+    />,
+  );
+  const badges = screen.getAllByTestId("seller-badge");
+  expect(badges).toHaveLength(1);
+  expect(badges[0].textContent).toContain("山田水産（第三海幸丸）");
+  expect(
+    screen.getByRole("img", { name: "山田水産の顔写真" }).getAttribute("src"),
+  ).toBe(face);
 });

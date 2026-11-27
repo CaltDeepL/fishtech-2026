@@ -6,6 +6,7 @@ import { Heart, MapPin } from "lucide-react";
 import { ConsumerOffer } from "@/components/ConsumerOffer";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { LotPhoto } from "@/components/LotPhoto";
+import { SellerProfile } from "@/components/SellerProfile";
 import type { FishOffer } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
 import { formatDateTime } from "@/lib/format";
@@ -175,6 +176,7 @@ export function FishPage({ lotId }: Props) {
           </p>
         </section>
       )}
+      <SellerProfile seller={lot.seller} profile={lot} />
       <ConsumerOffer
         lot={lot}
         now={now}

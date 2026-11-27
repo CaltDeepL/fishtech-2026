@@ -49,6 +49,11 @@ const lot: Lot = {
   wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
+  seller_boat: null,
+  seller_method: null,
+  seller_note: null,
+  seller_face_url: null,
+  seller_icon: null,
 };
 
 // QR を読むのは買われたあとなので、売約済みでも開ける
@@ -501,4 +506,32 @@ test("受付時間外・エラーは文言を出し、買えていなければ�
   fireEvent.click(buyButton());
   expect(await screen.findByText("購入できません（テスト）")).toBeTruthy();
   expect(buyLotAsConsumer).toHaveBeenCalledTimes(2);
+});
+
+test("出品者のプロフィールがあれば魚のページに枠を出し、無ければ枠ごと出さない（#51）", async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: {
+      ...lot,
+      seller_boat: "第三海幸丸",
+      seller_method: "一本釣りで、釣ってすぐ神経締め",
+      seller_note: "今朝の海はおだやかでした",
+      seller_icon: "wave",
+    },
+  });
+  const { unmount } = render(<FishPage lotId={ID} />);
+  const frame = await screen.findByRole("region", {
+    name: "出品者のプロフィール",
+  });
+  expect(frame.textContent).toContain("船：第三海幸丸");
+  expect(frame.textContent).toContain("一本釣りで、釣ってすぐ神経締め");
+  expect(frame.textContent).toContain("今朝の海はおだやかでした");
+  expect(screen.getByRole("img", { name: "アイコン：波" })).toBeTruthy();
+  unmount();
+
+  vi.mocked(fetchLot).mockResolvedValue({ lot });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.queryByRole("region", { name: "出品者のプロフィール" })).toBeNull();
+  vi.unstubAllEnvs();
 });

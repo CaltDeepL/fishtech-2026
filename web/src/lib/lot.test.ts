@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import {
   initialValues,
@@ -7,6 +9,11 @@ import {
   type LotFormValues,
   SELLER_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
+  SELLER_BOAT_MAX_LENGTH,
+  SELLER_METHOD_MAX_LENGTH,
+  SELLER_NOTE_MAX_LENGTH,
+  charCount,
+  EMPTY_PROFILE,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
@@ -25,6 +32,11 @@ const valid: LotFormValues = {
   startInMin: "0",
   description: "",
   shippingPayer: "seller",
+  sellerBoat: "",
+  sellerMethod: "",
+  sellerNote: "",
+  sellerIcon: "",
+  sellerFaceUrl: "",
 };
 
 test("出品者は必須で、前後の空白を除いて 30 文字まで", () => {
@@ -174,6 +186,11 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     description: null,
     shipping_payer: "seller",
     photo_url: null,
+    seller_boat: null,
+    seller_method: null,
+    seller_note: null,
+    seller_face_url: null,
+    seller_icon: null,
   });
   expect(Object.keys(row)).not.toContain("buyer");
 });
@@ -234,4 +251,106 @@ test("送料の負担者は出品者か購入者。既定は出品者で、ほ�
     toLotInsert({ ...valid, shippingPayer: "buyer" }, NOW).shipping_payer,
   ).toBe("buyer");
   expect(toLotInsert(valid, NOW).shipping_payer).toBe("seller");
+});
+
+// ── 出品者のプロフィール（#51） ──────────────────────────────
+
+const FACE =
+  "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/33333333-3333-4333-8333-333333333333.jpg";
+
+test("船名は任意で、前後の空白を除いて 30 文字まで", () => {
+  const ok = (sellerBoat: string) =>
+    validateLotForm({ ...valid, sellerBoat }, NOW).sellerBoat;
+  expect(ok("")).toBeUndefined();
+  expect(ok("  ")).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_BOAT_MAX_LENGTH))).toBeUndefined();
+  expect(ok(` ${"あ".repeat(SELLER_BOAT_MAX_LENGTH)} `)).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_BOAT_MAX_LENGTH + 1))).toMatch(/30 文字以内/);
+});
+
+test("漁法のこだわりは任意で、100 文字まで", () => {
+  const ok = (sellerMethod: string) =>
+    validateLotForm({ ...valid, sellerMethod }, NOW).sellerMethod;
+  expect(ok("")).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_METHOD_MAX_LENGTH))).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_METHOD_MAX_LENGTH + 1))).toMatch(/100 文字以内/);
+});
+
+test("ひとことは任意で、100 文字まで", () => {
+  const ok = (sellerNote: string) =>
+    validateLotForm({ ...valid, sellerNote }, NOW).sellerNote;
+  expect(ok("")).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_NOTE_MAX_LENGTH))).toBeUndefined();
+  expect(ok("あ".repeat(SELLER_NOTE_MAX_LENGTH + 1))).toMatch(/100 文字以内/);
+});
+
+test("プロフィールの文字数は、絵文字 1 つを 1 文字と数える（DB の char_length と同じ）", () => {
+  expect(charCount("🐟")).toBe(1);
+  expect("🐟".length).toBe(2); // JS の length だと 2 になる
+  const boat = (sellerBoat: string) =>
+    validateLotForm({ ...valid, sellerBoat }, NOW).sellerBoat;
+  expect(boat("🐟".repeat(SELLER_BOAT_MAX_LENGTH))).toBeUndefined();
+  expect(boat("🐟".repeat(SELLER_BOAT_MAX_LENGTH + 1))).toBeDefined();
+});
+
+test("アイコンは決まったキーか空だけ", () => {
+  const icon = (sellerIcon: string) =>
+    validateLotForm({ ...valid, sellerIcon }, NOW).sellerIcon;
+  expect(icon("")).toBeUndefined();
+  expect(icon("boat")).toBeUndefined();
+  expect(icon("ship")).toBeDefined();
+  expect(icon("⛵")).toBeDefined();
+});
+
+test("toLotInsert：プロフィールは前後の空白を除き、空欄は null にする", () => {
+  const row = toLotInsert(
+    {
+      ...valid,
+      sellerBoat: " 第三海幸丸 ",
+      sellerMethod: "   ",
+      sellerNote: "よろしくお願いします",
+    },
+    NOW,
+  );
+  expect(row.seller_boat).toBe("第三海幸丸");
+  expect(row.seller_method).toBeNull();
+  expect(row.seller_note).toBe("よろしくお願いします");
+});
+
+test("toLotInsert：アイコンを送る。顔写真があるときはアイコンを送らない（どちらか一方）", () => {
+  const v = { ...valid, sellerIcon: "boat" };
+  expect(toLotInsert(v, NOW)).toMatchObject({
+    seller_icon: "boat",
+    seller_face_url: null,
+  });
+  expect(toLotInsert(v, NOW, null, FACE)).toMatchObject({
+    seller_icon: null,
+    seller_face_url: FACE,
+  });
+  expect(toLotInsert({ ...valid, sellerIcon: "ship" }, NOW).seller_icon).toBeNull();
+});
+
+test("initialValues：プロフィールを渡さなければ空、渡せばそのまま入る", () => {
+  expect(initialValues(NOW)).toMatchObject(EMPTY_PROFILE);
+  expect(
+    initialValues(NOW, "山田水産", { ...EMPTY_PROFILE, sellerBoat: "海幸丸" }),
+  ).toMatchObject({ seller: "山田水産", sellerBoat: "海幸丸" });
+});
+
+// 画面の上限と、DB の check 制約（0012）の上限を同じにしておく
+test("プロフィールの上限：DB の check 制約（0012）と同じ", () => {
+  const sql = readFileSync(
+    // vitest は web/ で動く。jsdom では import.meta.url が file URL にならない
+    resolve(process.cwd(), "../supabase/migrations/0012_seller_profile.sql"),
+    "utf8",
+  );
+  const max = (col: string) => {
+    const m = new RegExp(
+      `check \\(${col} is null or char_length\\(${col}\\) between 1 and (\\d+)\\)`,
+    ).exec(sql);
+    return m ? Number(m[1]) : null;
+  };
+  expect(max("seller_boat")).toBe(SELLER_BOAT_MAX_LENGTH);
+  expect(max("seller_method")).toBe(SELLER_METHOD_MAX_LENGTH);
+  expect(max("seller_note")).toBe(SELLER_NOTE_MAX_LENGTH);
 });

@@ -36,6 +36,7 @@ import type { BuyResult } from "@/lib/lots";
 import { lotUrl } from "@/lib/route";
 import { reasonSummary } from "@/lib/wantReason";
 import { LotPhoto } from "@/components/LotPhoto";
+import { SellerBadge } from "@/components/SellerBadge";
 import { QrPanel } from "@/components/QrPanel";
 
 type Props = {
@@ -148,6 +149,7 @@ function LotCard({
       <p className="-mt-2 text-sm text-muted-foreground">
         {lot.method}・{lot.origin}・水揚げ {formatDateTime(lot.landed_at)}
       </p>
+      <SellerBadge seller={lot.seller} profile={lot} />
 
       <div className="flex items-end justify-between gap-2">
         <p
