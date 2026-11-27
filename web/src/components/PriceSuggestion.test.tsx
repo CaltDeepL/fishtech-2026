@@ -50,6 +50,7 @@ test("量が未入力なら、1kg あたりの目安と根拠を出し、量を�
   expect(text).toContain("数量加重平均 ¥1,000/kg");
   expect(text).toContain("1.3 倍");
   expect(text).toContain("0.8 倍");
+  expect(text).toContain("同じ期間の水揚げ量：合計 5,000 kg");
   expect(text).toContain("豊洲での売値ではありません");
 });
 
