@@ -34,7 +34,7 @@ export function Home() {
   return (
     <div className="min-h-svh bg-background">
       <header className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-8 pb-16">
+        <div className="page-narrow flex flex-col gap-3 px-4 pt-8 pb-16">
           <span className="grid size-11 place-items-center rounded-lg bg-shu text-shu-foreground">
             <Fish className="size-7" aria-hidden />
           </span>
@@ -46,7 +46,7 @@ export function Home() {
           </p>
         </div>
       </header>
-      <main className="mx-auto -mt-10 flex max-w-md flex-col gap-4 px-4 pb-10">
+      <main className="page-narrow -mt-10 flex flex-col gap-4 px-4 pb-10">
         <h2 className="sr-only">版を選ぶ</h2>
         {VERSIONS.map(({ href, icon: Icon, name, who, can, signIn, tone }) => (
           <a

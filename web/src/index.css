@@ -135,3 +135,26 @@
     @apply bg-background text-foreground;}
   html {
     @apply font-sans;}}
+
+/* 画面の幅（#63）。スマホ 448px、タブレット（768px〜）、PC（1024px〜）で広げる。
+   page-wide は一覧の画面、page-narrow は 1 列で読む画面（魚のページ・設定・入口・フォーム） */
+@utility page-wide {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 28rem;
+  @media (width >= 48rem) {
+    max-width: 48rem;
+  }
+  @media (width >= 64rem) {
+    max-width: 72rem;
+  }
+}
+
+@utility page-narrow {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 28rem;
+  @media (width >= 48rem) {
+    max-width: 42rem;
+  }
+}

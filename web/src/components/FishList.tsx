@@ -76,6 +76,7 @@ export function FishList() {
 
   return (
     <ConsumerShell
+      wide
       hero={
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold tracking-wide">今日の魚</h1>
@@ -203,12 +204,12 @@ function ReadyList({
           条件に合う魚はありません
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((lot) => (
-            <li key={lot.id}>
+            <li key={lot.id} className="flex">
               <a
                 href={lotUrl(window.location.origin, lot.id)}
-                className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <LotPhoto
                   url={lot.photo_url}

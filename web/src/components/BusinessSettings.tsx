@@ -26,7 +26,7 @@ export function BusinessSettings({ onUploadPhoto = defaultUpload }: Props) {
     <div className="min-h-svh bg-background">
       <DemoNotice audience="business" />
       <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
-        <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-4">
+        <div className="page-narrow flex h-14 items-center gap-2 px-4">
           <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
             <Fish className="size-5" aria-hidden />
           </span>
@@ -43,7 +43,7 @@ export function BusinessSettings({ onUploadPhoto = defaultUpload }: Props) {
           </a>
         </div>
       </header>
-      <main className="mx-auto max-w-md p-4">
+      <main className="page-narrow p-4">
         <NameRegionForm
           ariaLabel="屋号と届け先"
           title="屋号と届け先"
