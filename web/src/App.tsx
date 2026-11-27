@@ -104,9 +104,9 @@ function App() {
 
   return (
     <div className="min-h-svh bg-background">
-      <DemoNotice audience="business" />
+      <DemoNotice audience="business" wide />
       <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
-        <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-4">
+        <div className="page-wide flex h-14 items-center gap-2 px-4">
           <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
             <Fish className="size-5" aria-hidden />
           </span>
@@ -143,8 +143,41 @@ function App() {
 
       {client ? (
         <>
+          {/* 画面の切り替え。スマホ・タブレットは下に固定、PC（1024px〜）はヘッダーの下 */}
+          <nav
+            aria-label="画面の切り替え"
+            className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:sticky lg:top-14 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
+          >
+            <div className="page-wide grid h-16 grid-cols-3 lg:flex lg:h-12 lg:px-4">
+              {VIEWS.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={view === key ? "page" : undefined}
+                  onClick={() => {
+                    setView(key);
+                    document.documentElement.scrollTop = 0; // 切り替えた画面は上から見せる
+                  }}
+                  className={cn(
+                    "relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium outline-none focus-visible:bg-muted lg:flex-row lg:gap-2 lg:px-6 lg:text-sm",
+                    view === key ? "text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {view === key && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-shu lg:inset-x-0 lg:top-auto lg:bottom-0"
+                    />
+                  )}
+                  <Icon className="size-6 lg:size-5" aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
           {/* 3 つの画面は消さずに隠す。出品の入力途中で「競り」を見に行っても、入力が残る */}
-          <main className="mx-auto max-w-md px-4 pt-4 pb-28">
+          <main className="page-wide px-4 pt-4 pb-28 lg:pb-8">
             <section
               aria-label="競り"
               hidden={view !== "auction"}
@@ -181,7 +214,7 @@ function App() {
             <section
               aria-label="出品"
               hidden={view !== "list"}
-              className="flex flex-col gap-4"
+              className="page-narrow flex flex-col gap-4"
             >
               <h2 className="text-xl font-bold">出品する</h2>
               <LotForm
@@ -196,45 +229,17 @@ function App() {
                 }}
               />
             </section>
-            <section aria-label="質問" hidden={view !== "ask"}>
+            <section
+              aria-label="質問"
+              hidden={view !== "ask"}
+              className="page-narrow"
+            >
               <AskPanel audience="buyer" />
             </section>
           </main>
-
-          <nav
-            aria-label="画面の切り替え"
-            className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-          >
-            <div className="mx-auto grid h-16 max-w-md grid-cols-3">
-              {VIEWS.map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-current={view === key ? "page" : undefined}
-                  onClick={() => {
-                    setView(key);
-                    document.documentElement.scrollTop = 0; // 切り替えた画面は上から見せる
-                  }}
-                  className={cn(
-                    "relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium outline-none focus-visible:bg-muted",
-                    view === key ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {view === key && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-shu"
-                    />
-                  )}
-                  <Icon className="size-6" aria-hidden />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </nav>
         </>
       ) : (
-        <main className="mx-auto max-w-md p-4">
+        <main className="page-narrow p-4">
           <p role="alert" className="text-sm text-destructive">
             接続先が未設定です（VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY
             を設定してください）

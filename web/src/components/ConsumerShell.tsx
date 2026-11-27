@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "cn";
 import { ChevronLeft, Fish, Settings } from "lucide-react";
 import { DemoNotice } from "@/components/DemoNotice";
 import { CONSUMER_PATH, CONSUMER_SETTINGS_PATH } from "@/lib/route";
@@ -9,18 +10,25 @@ export function ConsumerShell({
   hero,
   backToList = false,
   showSettings = true,
+  wide = false,
   children,
 }: {
   hero?: ReactNode;
   backToList?: boolean; // 魚のページでは、一覧へ戻るリンクを出す
   showSettings?: boolean; // 設定画面への入口（#64）。設定画面自身では出さない
+  wide?: boolean; // 一覧の画面は、タブレット・PC で幅を広げる（#63）
   children: ReactNode;
 }) {
   return (
     <div className="min-h-svh bg-background">
-      <DemoNotice audience="consumer" />
+      <DemoNotice audience="consumer" wide={wide} />
       <header className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-14">
+        <div
+          className={cn(
+            wide ? "page-wide" : "page-narrow",
+            "flex flex-col gap-4 px-4 pt-4 pb-14",
+          )}
+        >
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-primary-foreground/70">
               <Fish className="size-4" aria-hidden />
@@ -50,7 +58,12 @@ export function ConsumerShell({
           {hero}
         </div>
       </header>
-      <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
+      <main
+        className={cn(
+          wide ? "page-wide" : "page-narrow",
+          "flex flex-col gap-6 p-4",
+        )}
+      >
         {children}
       </main>
     </div>

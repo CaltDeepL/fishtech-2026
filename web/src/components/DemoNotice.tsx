@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ArrowLeftRight, Info } from "lucide-react";
 import { BUSINESS_PATH, CONSUMER_PATH, HOME_PATH } from "@/lib/route";
 
@@ -15,11 +16,22 @@ const OTHER: Record<Audience, { label: string; href: string }> = {
 };
 
 // 体験版であることと、もう一方の版への切り替え。画面のいちばん上に置く
-export function DemoNotice({ audience }: { audience: Audience }) {
+export function DemoNotice({
+  audience,
+  wide = false,
+}: {
+  audience: Audience;
+  wide?: boolean; // 一覧の画面（page-wide）と左右をそろえる
+}) {
   const other = OTHER[audience];
   return (
     <aside aria-label="体験版のお知らせ" className="bg-ai-soft text-primary">
-      <div className="mx-auto flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs">
+      <div
+        className={cn(
+          wide ? "page-wide" : "page-narrow",
+          "flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs",
+        )}
+      >
         <p className="flex min-w-0 flex-1 items-start gap-1.5">
           <Info className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>

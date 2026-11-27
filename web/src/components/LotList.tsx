@@ -404,7 +404,7 @@ export function LotList({
                 : "いまはありません"}
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {shown.map((lot) => (
               <LotCard
                 key={lot.id}
