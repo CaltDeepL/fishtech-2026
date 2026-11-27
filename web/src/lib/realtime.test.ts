@@ -60,6 +60,14 @@ test("購読ごとにチャネル名を変える（解除が終わる前の古�
   expect(first).not.toBe(second);
 });
 
+test("サーバーが postgres_changes の購読を始めてから SUBSCRIBED を受ける（wait: true）", () => {
+  const { client, channelFn } = stubRealtime();
+  subscribeLotChanges(client, vi.fn());
+  expect(channelFn.mock.calls[0][1]).toEqual({
+    config: { postgres_changes_options: { wait: true } },
+  });
+});
+
 test("合図はまとめて、少し待ってから 1 回だけ onChange を呼ぶ", () => {
   const { client, emit } = stubRealtime();
   const onChange = vi.fn();
