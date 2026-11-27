@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search, ShoppingBag } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
+import { FreshnessBadges } from "@/components/FreshnessBadges";
 import { LotPhoto } from "@/components/LotPhoto";
 import { SellerBadge } from "@/components/SellerBadge";
 import { WantedList } from "@/components/WantedList";
@@ -12,6 +13,8 @@ import {
   type FishCard,
 } from "@/lib/auction";
 import { Input } from "@/components/ui/input";
+import { badgesFor } from "@/lib/badges";
+import { formatElapsed } from "@/lib/elapsed";
 import { formatDateTime } from "@/lib/format";
 import { fetchFishCards } from "@/lib/lots";
 import {
@@ -221,6 +224,15 @@ function ReadyList({
                       {formatDateTime(lot.landed_at)}
                     </span>
                   </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {formatElapsed(lot.landed_at, now)}
+                  </span>
+                  <FreshnessBadges
+                    badges={badgesFor(
+                      { species: lot.species, wantsCount: lot.wants_count },
+                      now,
+                    )}
+                  />
                   <SellerBadge seller={lot.seller} profile={lot} />
                   {consumerOffer(lot, now) === "open" && (
                     <span className="flex w-fit items-center gap-1 rounded-lg bg-shu/10 px-2 py-0.5 text-xs font-bold text-shu tabular-nums">

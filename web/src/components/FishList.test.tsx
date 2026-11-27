@@ -253,3 +253,32 @@ test("プロフィールのある魚は、一覧に顔写真と「屋号（船�
   expect(screen.queryByText(/加賀水産/)).toBeNull();
   vi.unstubAllEnvs();
 });
+
+test("カードに、水揚げからの経過時間が出て、時計が進むと変わる（#52）", async () => {
+  // 水揚げ 05:30 JST → 画面の時計は 10:15 JST（4 時間 45 分）
+  const { rerender } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getAllByText("水揚げから 4 時間").length).toBe(3);
+  vi.mocked(useNow).mockReturnValue(nowAt(2 * 60 * 60 * 1000));
+  rerender(<FishList />);
+  expect(screen.getAllByText("水揚げから 5 時間").length).toBe(3);
+});
+
+test("カードに、旬・人気のバッジが出る。付かない魚には出ない（#52）", async () => {
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({ id: "s", species: "サケ", wants_count: 0 }), // 11 月が旬
+      card({ id: "p", species: "ノドグロ", wants_count: 5 }), // 人気だけ
+      card({ id: "n", species: "ないさかな", wants_count: 0 }), // なし
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("サケ");
+  const badgesOf = (species: string) =>
+    within(screen.getByText(species).closest("a") as HTMLElement).queryByTestId(
+      "fish-badges",
+    );
+  expect(badgesOf("サケ")?.textContent).toBe("旬");
+  expect(badgesOf("ノドグロ")?.textContent).toBe("人気");
+  expect(badgesOf("ないさかな")).toBeNull();
+});

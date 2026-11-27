@@ -5,10 +5,13 @@ import { cn } from "cn";
 import { Heart, MapPin } from "lucide-react";
 import { ConsumerOffer } from "@/components/ConsumerOffer";
 import { ConsumerShell } from "@/components/ConsumerShell";
+import { FreshnessBadges } from "@/components/FreshnessBadges";
 import { LotPhoto } from "@/components/LotPhoto";
 import { SellerProfile } from "@/components/SellerProfile";
 import type { FishOffer } from "@/lib/auction";
 import { getDeviceId, hasWanted, markWanted } from "@/lib/device";
+import { badgesFor } from "@/lib/badges";
+import { formatElapsed } from "@/lib/elapsed";
 import { formatDateTime } from "@/lib/format";
 import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
@@ -127,12 +130,17 @@ export function FishPage({ lotId }: Props) {
 
   const { lot } = load;
   const hasPhoto = isPhotoUrl(lot.photo_url, import.meta.env.VITE_SUPABASE_URL);
-  const rows: [string, string][] = [
+  // 3 つ目は値の下に添える小さな文（水揚げからの経過時間。時計が進むと変わる）
+  const rows: [string, string, string?][] = [
     ["産地", lot.origin],
     ["締め方", lot.method],
-    ["水揚げ", formatDateTime(lot.landed_at)],
+    ["水揚げ", formatDateTime(lot.landed_at), formatElapsed(lot.landed_at, now)],
     ["出品者", lot.seller],
   ];
+  const badges = badgesFor(
+    { species: lot.species, wantsCount: lot.wants_count },
+    now,
+  );
   return (
     <ConsumerShell
       backToList
@@ -159,13 +167,19 @@ export function FishPage({ lotId }: Props) {
           !hasPhoto && "-mt-10",
         )}
       >
-        {rows.map(([label, value]) => (
+        {rows.map(([label, value, sub]) => (
           <div key={label} className="flex flex-col gap-1 bg-card p-3">
             <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
             <dd className="text-base font-bold break-words">{value}</dd>
+            {sub && (
+              <dd className="text-xs text-muted-foreground tabular-nums">
+                {sub}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
+      <FreshnessBadges badges={badges} detail />
       {lot.description && (
         <section className="flex flex-col gap-2 rounded-2xl border-l-4 border-shu bg-card p-4 shadow-xs">
           <h2 className="text-xs font-bold text-muted-foreground">

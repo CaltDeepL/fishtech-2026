@@ -306,7 +306,7 @@ export async function fetchLot(
   try {
     const { data, error } = await client
       .from("lots")
-      .select(FISH_OFFER_COLUMNS)
+      .select(`${FISH_OFFER_COLUMNS}, wants(count)`) // 件数は「人気」のバッジ（#52）に使う
       .eq("id", id)
       .maybeSingle();
     if (error) {
@@ -316,7 +316,10 @@ export async function fetchLot(
         error: "読み込めませんでした。もう一度試してください",
       };
     }
-    return { lot: (data as FishOffer | null) ?? null };
+    if (!data) return { lot: null };
+    type Row = Omit<FishOffer, "wants_count"> & { wants?: { count: number }[] };
+    const { wants, ...offer } = data as unknown as Row;
+    return { lot: { ...offer, wants_count: wants?.[0]?.count ?? 0 } };
   } catch (e) {
     console.error("lots の 1 件取得で通信に失敗", e);
     return {
