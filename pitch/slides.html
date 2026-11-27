@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>y — Fish×Tech 2026 Pitch</title>
+<style>
+  /* 1 枚 = 1920×1080。Chrome の「PDF に印刷」で 1 ページ 1 枚になる */
+  @page { size: 1920px 1080px; margin: 0; }
+  :root {
+    --bg: #111827;      /* ロゴの濃い紺 */
+    --fg: #FFFFFF;
+    --sub: #D1D5DB;     /* ロゴの薄い灰色 */
+    --muted: #9CA3AF;
+    --line: #374151;
+    --card: #1F2937;
+    --accent: #FBBF24;  /* 強調は 1 色だけ：数字と「食べたい」 */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    color: var(--fg);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .slide {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    padding: 96px 120px; page-break-after: always; break-after: page;
+    display: flex; flex-direction: column;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { font-size: 30px; color: var(--muted); letter-spacing: .08em; font-weight: 600; }
+  h1 { font-size: 76px; line-height: 1.3; font-weight: 800; letter-spacing: .01em; }
+  h2 { font-size: 64px; line-height: 1.3; font-weight: 800; }
+  p, li { font-size: 38px; line-height: 1.6; color: var(--sub); }
+  .accent { color: var(--accent); }
+  .num { font-size: 104px; font-weight: 800; line-height: 1; color: var(--accent); font-feature-settings: "palt"; }
+  .unit { font-size: 40px; font-weight: 700; color: var(--fg); margin-left: 8px; }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 44px; font-size: 22px; color: var(--muted); display: flex; justify-content: space-between; }
+  .pageno { font-variant-numeric: tabular-nums; }
+  .ex { display: inline-block; font-size: 22px; color: var(--muted); border: 2px solid var(--line); border-radius: 8px; padding: 2px 10px; margin-left: 12px; vertical-align: middle; font-weight: 600; }
+  .appname { display: inline-block; background: var(--fg); color: var(--bg); border-radius: 12px; padding: 4px 24px; font-size: 38px; font-weight: 800; letter-spacing: .06em; }
+  .appdesc { font-size: 28px; color: var(--muted); font-weight: 600; }
+
+  /* 画面のモック */
+  .phone { background: var(--card); border: 3px solid var(--line); border-radius: 36px; padding: 32px; }
+  .phone .tag { font-size: 24px; color: var(--muted); font-weight: 700; letter-spacing: .06em; margin-bottom: 18px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 2px solid var(--line); font-size: 30px; color: var(--sub); }
+  .row b { color: var(--fg); font-weight: 700; }
+  .btn { margin-top: 22px; border-radius: 16px; padding: 18px; text-align: center; font-size: 32px; font-weight: 800; }
+  .btn.want { background: var(--accent); color: #111827; }
+  .btn.buy { background: var(--fg); color: #111827; }
+  .hint { margin-top: 22px; background: #111827; border-radius: 16px; padding: 20px 24px; font-size: 26px; color: var(--sub); line-height: 1.6; }
+  .bar { height: 16px; border-radius: 8px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
+  .bar > i { display: block; height: 100%; width: 32%; background: var(--sub); }
+</style>
+</head>
+<body>
+
+<!-- 1：チーム名とロゴ -->
+<section class="slide" style="flex-direction: row; align-items: center; gap: 110px; padding-left: 170px;">
+  <img src="logo.png" alt="y のロゴ" style="height: 640px; flex: none;">
+  <div style="flex: none;">
+    <div class="kicker" style="white-space: nowrap;">Fish×Tech 2026　いしかわの海の幸×ハッカソン</div>
+    <div style="font-size: 260px; font-weight: 800; line-height: 1; margin: 24px 0 40px;">y</div>
+    <p style="font-size: 48px; color: var(--fg); font-weight: 700; white-space: nowrap;">魚と、食べたい人の手が、1 本になる。</p>
+    <p style="margin-top: 20px; color: var(--muted);">個人参加</p>
+  </div>
+  <div class="foot"><span></span><span class="pageno">1 / 5</span></div>
+</section>
+
+<!-- 2：解決したい課題 -->
+<section class="slide">
+  <div class="kicker">解決したい課題</div>
+  <h1 style="margin-top: 20px;">12 月のある朝、石川で<br><span class="accent">ナメラバチメ</span>が 3 kg だけ揚がった。<span class="ex">例</span></h1>
+
+  <div style="display: flex; gap: 72px; margin-top: 64px;">
+    <div style="flex: 1; border-left: 6px solid var(--accent); padding-left: 36px;">
+      <div><span class="num">2,300</span><span class="unit">円/kg</span></div>
+      <p style="margin-top: 16px;">12 月の単価。夏（7 月 1,673 円/kg）より高い、冬の魚</p>
+    </div>
+    <div style="flex: 1; border-left: 6px solid var(--accent); padding-left: 36px;">
+      <div><span class="num">約 20</span><span class="unit">kg / 日</span></div>
+      <p style="margin-top: 16px;">12 月の水揚げは県全体で 1 年あたり約 590 kg。それが各地の港に散らばる</p>
+    </div>
+  </div>
+
+  <ul style="list-style: none; margin-top: 64px; display: flex; flex-direction: column; gap: 14px;">
+    <li><b style="color: var(--fg);">少なすぎてロットに乗らない。</b>運送費に見合わず、行き場がない</li>
+    <li><b style="color: var(--fg);">情報が途中で止まる。</b>「ナメラバチメ」は豊洲では通じにくい石川の呼び名</li>
+  </ul>
+  <div class="foot"><span>出典：石川県水揚げデータ（石川県漁協、県オープンデータ）2022〜2025 年 12 月の平均。キジハタの石川での呼び名</span><span class="pageno">2 / 5</span></div>
+</section>
+
+<!-- 3：アプリ名と概要① 朝、出品する -->
+<section class="slide">
+  <div style="display: flex; align-items: center; gap: 28px;">
+    <div class="kicker">アプリ名と概要</div><span class="appname">ゆくさき</span><span class="appdesc">石川の少量の魚の行き先を、出荷前に決める</span>
+  </div>
+  <h2 style="margin-top: 20px;">水揚げしたら、すぐ出品。<br>値段の目安は 20 年分のデータから。</h2>
+
+  <div style="display: flex; gap: 56px; margin-top: 52px; flex: 1;">
+    <div class="phone" style="flex: 1.15;">
+      <div class="tag">6:00　業者版・出品（産地仲買）<span class="ex">例</span></div>
+      <div class="row"><span>魚種</span><b>ナメラバチメ（キジハタ）</b></div>
+      <div class="row"><span>量</span><b>3 kg</b></div>
+      <div class="row"><span>締め方</span><b>活け締め</b></div>
+      <div class="row"><span>水揚げ時刻</span><b>5:40</b></div>
+      <div class="hint">過去の 12 月の単価 2,300 円/kg から<br><b style="color: var(--fg);">開始 <span class="accent">2,990</span> 円/kg ・ 下限 <span class="accent">1,840</span> 円/kg</b><br><span style="font-size: 22px; color: var(--muted);">開始は 1.3 倍、下限は 0.8 倍。自動で出る</span></div>
+    </div>
+    <div style="display: flex; align-items: center; font-size: 64px; color: var(--muted);">→</div>
+    <div class="phone" style="flex: 1;">
+      <div class="tag">消費者版・魚の情報（QR から開く）</div>
+      <div style="font-size: 44px; font-weight: 800; color: var(--fg);">ナメラバチメ</div>
+      <div style="font-size: 28px; color: var(--muted); margin-bottom: 10px;">標準和名：キジハタ</div>
+      <div class="row"><span>産地</span><b>石川県</b></div>
+      <div class="row"><span>締め方</span><b>活け締め</b></div>
+      <div class="row"><span>水揚げ</span><b>今朝 5:40</b></div>
+      <div class="btn want">食べたい</div>
+    </div>
+  </div>
+  <div class="foot"><span>単価：石川県水揚げデータ 2022〜2025 年の平均（2005 年〜のデータから集計）</span><span class="pageno">3 / 5</span></div>
+</section>
+
+<!-- 4：アプリ名と概要② 判断が変わる瞬間 -->
+<section class="slide">
+  <div style="display: flex; align-items: center; gap: 28px;">
+    <div class="kicker">アプリ名と概要</div><span class="appname">ゆくさき</span><span class="appdesc">石川の少量の魚の行き先を、出荷前に決める</span>
+  </div>
+  <h2 style="margin-top: 20px;">「食べたい」が、仲卸の<span class="accent">「買う」</span>を変える。</h2>
+
+  <div style="display: flex; gap: 64px; margin-top: 52px; flex: 1;">
+    <div class="phone" style="width: 720px;">
+      <div class="tag">業者版・出品中（豊洲の仲卸）<span class="ex">例</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <div style="font-size: 40px; font-weight: 800;">ナメラバチメ 3 kg</div>
+        <div style="font-size: 34px; font-weight: 800; color: var(--accent);">食べたい 12</div>
+      </div>
+      <div style="margin-top: 24px; font-size: 26px; color: var(--muted);">いまの値段（値下げ中）</div>
+      <div style="font-size: 72px; font-weight: 800;">2,620<span style="font-size: 34px;"> 円/kg</span></div>
+      <div class="bar"><i></i></div>
+      <div style="font-size: 24px; color: var(--muted);">開始 2,990 → 下限 1,840 円/kg</div>
+      <div class="btn buy">買う（先着 1 人）</div>
+    </div>
+
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
+      <div style="font-size: 36px; color: var(--sub);"><b class="accent">①</b> 消費者が「食べたい」を押す</div>
+      <div style="font-size: 36px; color: var(--sub);"><b class="accent">②</b> 仲卸の画面にリアルタイムで件数が出る</div>
+      <div style="font-size: 36px; color: var(--sub);"><b class="accent">③</b> 値段が下がり切る前に、仲卸が押さえる</div>
+      <div style="font-size: 36px; color: var(--fg); font-weight: 700;"><b class="accent">④</b> 出荷する前に、行き先が決まる</div>
+      <div style="margin-top: 28px; border-top: 2px solid var(--line); padding-top: 28px; font-size: 30px; color: var(--muted); line-height: 1.6;">
+        Day1 の宿題：情報を見せて終わりにせず、<br>人の判断がどう変わるかまで考える。<br>
+        <span style="color: var(--fg); font-weight: 700;">y の答え ＝ 情報が、取引の判断に届く場所。</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>宿題：Day1 講演（東京大学 阪井准教授）の内容を要約</span><span class="pageno">4 / 5</span></div>
+</section>
+
+<!-- 5：想定する利用者 -->
+<section class="slide">
+  <div class="kicker">想定する利用者</div>
+  <h2 style="margin-top: 20px;">この朝を、Touch! で再現します。</h2>
+
+  <div style="display: flex; gap: 48px; margin-top: 56px; align-items: stretch;">
+    <div class="phone" style="flex: 1.25; border-color: var(--accent);">
+      <div class="tag" style="color: var(--accent);">主役</div>
+      <div style="font-size: 44px; font-weight: 800;">豊洲の仲卸・飲食店</div>
+      <p style="margin-top: 14px; font-size: 32px;">「食べたい」の数を見て、<br>下がり切る前に買う</p>
+    </div>
+    <div class="phone" style="flex: 1;">
+      <div class="tag">売る</div>
+      <div style="font-size: 44px; font-weight: 800;">産地仲買</div>
+      <p style="margin-top: 14px; font-size: 32px;">少量の魚を、<br>出荷前に出品する</p>
+    </div>
+    <div class="phone" style="flex: 1;">
+      <div class="tag">声を届ける</div>
+      <div style="font-size: 44px; font-weight: 800;">消費者</div>
+      <p style="margin-top: 14px; font-size: 32px;">魚の情報を見て、<br>「食べたい」を押す</p>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 48px; margin-top: 56px;">
+    <img src="qr.svg" alt="アプリの QR コード" style="width: 220px; height: 220px; border-radius: 16px;">
+    <div>
+      <p style="font-size: 40px; color: var(--fg); font-weight: 700;">スマホで「食べたい」を押す人と、仲卸になって買う人に分かれて、<br>実際に競ってください。</p>
+      <p style="font-size: 28px; color: var(--muted); margin-top: 10px;">fishtech-2026-iota.vercel.app</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span class="pageno">5 / 5</span></div>
+</section>
+
+</body>
+</html>
