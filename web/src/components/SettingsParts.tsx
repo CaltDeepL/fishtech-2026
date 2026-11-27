@@ -21,20 +21,6 @@ export function ComingSoonBadge() {
   );
 }
 
-// 画面の先頭に出す、「見た目だけ」の説明
-export function ComingSoonNotice({
-  text = "この画面は見た目だけです。入力しても保存されません",
-}: {
-  text?: string;
-}) {
-  return (
-    <p className="flex items-center gap-2 rounded-2xl border border-dashed bg-card p-3 text-sm text-muted-foreground">
-      <ComingSoonBadge />
-      <span>{text}</span>
-    </p>
-  );
-}
-
 export function Group({
   title,
   disabled,
@@ -81,19 +67,6 @@ export function Field({
         </p>
       )}
     </div>
-  );
-}
-
-// 保存ボタン。押せない（保存の処理は入れていない）
-export function SaveButtonPlaceholder() {
-  return (
-    <button
-      type="button"
-      disabled
-      className="h-12 w-full rounded-lg bg-primary text-base font-bold text-primary-foreground opacity-50"
-    >
-      保存（準備中）
-    </button>
   );
 }
 

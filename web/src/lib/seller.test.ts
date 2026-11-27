@@ -1,22 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { EMPTY_PROFILE } from "./lot";
-import {
-  loadSeller,
-  loadSellerProfile,
-  saveSeller,
-  saveSellerProfile,
-} from "./seller";
+import { loadSellerProfile, saveSellerProfile } from "./seller";
 
 const SUPABASE = "https://abcdefgh.supabase.co";
 const FACE = `${SUPABASE}/storage/v1/object/public/lot-photos/55555555-5555-4555-8555-555555555555.jpg`;
 
 beforeEach(() => localStorage.clear());
-
-test("屋号：保存した値を読める。何も無ければ空", () => {
-  expect(loadSeller()).toBe("");
-  saveSeller("山田水産");
-  expect(loadSeller()).toBe("山田水産");
-});
 
 test("プロフィール：何も無ければ空", () => {
   expect(loadSellerProfile(SUPABASE)).toEqual(EMPTY_PROFILE);

@@ -47,6 +47,7 @@ function setup(
       : (over.onUploadPhoto ??
         vi.fn<Upload>().mockResolvedValue({ url: FACE_URL }));
   const resizePhoto = vi.fn<Resize>().mockResolvedValue({ blob: resized });
+  localStorage.setItem("fishtech:buyer", "山田水産"); // 屋号は設定画面で保存したもの（#72）
   render(
     <LotForm
       onSubmit={onSubmit}
@@ -63,7 +64,6 @@ function type(label: string, value: string) {
 }
 
 function fillValid() {
-  type("出品者（屋号）", "山田水産");
   type("魚種（カタカナ）", "ノドグロ");
   type("量（kg）", "2.5");
   type("開始価格（円）", "5000");

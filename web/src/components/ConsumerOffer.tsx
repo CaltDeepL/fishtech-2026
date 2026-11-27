@@ -2,27 +2,20 @@ import { useRef, useState } from "react";
 import { CircleAlert, CircleCheck, ShoppingBag } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { SettingsSummary } from "@/components/SettingsSummary";
 import {
   consumerOffer,
   formatCountdown,
   secondsUntilOfferEnd,
   type FishOffer,
 } from "@/lib/auction";
-import {
-  loadConsumerName,
-  loadRegion,
-  saveConsumerName,
-  saveRegion,
-  validateConsumerName,
-} from "@/lib/buyer";
+import { loadConsumerName, loadRegion, validateConsumerName } from "@/lib/buyer";
 import { yen } from "@/lib/format";
 import { buyLotAsConsumer, type BuyResult } from "@/lib/lots";
+import { CONSUMER_SETTINGS_PATH } from "@/lib/route";
 import {
-  REGIONS,
   buyerFee,
-  isRegion,
+  regionLabel,
   shippingLabel,
   type Region,
 } from "@/lib/shipping";
@@ -67,8 +60,10 @@ function noticeOf(
 // 買えるのは下限価格で先着 1 人。送料は目安を出すだけで、請求も決済もしない
 export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
   const offer = consumerOffer(lot, now);
-  const [name, setName] = useState(loadConsumerName);
-  const [region, setRegion] = useState(loadRegion);
+  // 買うときの名前と届け先は、設定画面で決める（#72）。ここは読むだけ
+  // （設定画面へはリンクで移るので、戻ってきたときは読み直される）
+  const [name] = useState(loadConsumerName);
+  const [region] = useState(loadRegion);
   const [buying, setBuying] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [bought, setBought] = useState(false); // この端末で買えた。以降は結果だけ出す
@@ -78,14 +73,16 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
     if (busy.current) return;
     const check = validateConsumerName(name);
     if (!check.ok) {
-      setNotice({ tone: "ng", text: check.error });
+      setNotice({
+        tone: "ng",
+        text: "名前が未設定です。設定画面で入れてください",
+      });
       return;
     }
     busy.current = true;
     setBuying(true);
     setNotice(null);
     try {
-      saveConsumerName(check.buyer);
       const result = await buyLotAsConsumer(
         client,
         lot,
@@ -156,6 +153,7 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
     );
   }
 
+  const nameOk = validateConsumerName(name).ok;
   const fee = buyerFee(lot, region);
   return (
     <section
@@ -182,37 +180,22 @@ export function ConsumerOffer({ lot, now, client, onSettled }: Props) {
           </span>
         )}
       </p>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="consumer-name">
-          名前（ニックネームでも構いません）
-        </Label>
-        <Input
-          id="consumer-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="h-11 bg-background text-base"
-          autoComplete="nickname"
-        />
-        <Label htmlFor="consumer-region" className="mt-1.5">
-          届け先の地域（送料の目安と、届け先の記録に使います）
-        </Label>
-        <select
-          id="consumer-region"
-          value={region}
-          onChange={(e) => {
-            if (!isRegion(e.target.value)) return;
-            setRegion(e.target.value);
-            saveRegion(e.target.value);
-          }}
-          className="h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      {nameOk ? (
+        <SettingsSummary
+          href={CONSUMER_SETTINGS_PATH}
+          linkLabel="設定で変える"
         >
-          {REGIONS.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </div>
+          名前：{name.trim()}／届け先：{regionLabel(region)}
+        </SettingsSummary>
+      ) : (
+        <SettingsSummary
+          href={CONSUMER_SETTINGS_PATH}
+          linkLabel="設定で入れる"
+          warn
+        >
+          買うには、名前（ニックネームでも構いません）が必要です
+        </SettingsSummary>
+      )}
       <Button
         variant="shu"
         size="lg"

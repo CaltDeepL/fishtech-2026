@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { PhotoField } from "@/components/PhotoField";
 import { PriceSuggestion } from "@/components/PriceSuggestion";
 import { Proceeds } from "@/components/Proceeds";
+import { SettingsSummary } from "@/components/SettingsSummary";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
 import { usePhotoPicker } from "@/components/usePhotoPicker";
 import type { Lot } from "@/lib/auction";
@@ -17,11 +18,9 @@ import { BRANDS } from "@/lib/brand";
 import { isPhotoUrl, resizeToJpeg, type ResizeResult } from "@/lib/photo";
 import { browserDeps } from "@/lib/photoBrowser";
 import { SHIPPING_PAYERS, isShippingPayer } from "@/lib/shipping";
-import {
-  loadSeller,
-  loadSellerProfile,
-  saveSeller,
-} from "@/lib/seller";
+import { loadBuyer } from "@/lib/buyer";
+import { BUSINESS_SETTINGS_PATH } from "@/lib/route";
+import { loadSellerProfile } from "@/lib/seller";
 import {
   DECLINES_MIN,
   DURATIONS_MIN,
@@ -105,7 +104,7 @@ export function LotForm({
   resizePhoto = defaultResize,
 }: Props) {
   const [values, setValues] = useState<LotFormValues>(() =>
-    initialValues(now(), loadSeller(), loadSellerProfile()),
+    initialValues(now(), loadBuyer(), loadSellerProfile()),
   );
   const [errors, setErrors] = useState<LotFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -138,8 +137,12 @@ export function LotForm({
     setErrors(found);
     setSubmitError(null); // 前回のメッセージを残さない
     if (Object.keys(found).length > 0) {
-      // プロフィールは設定画面で直す。この画面には欄が無いので、出品できない理由を伝える
-      if (found.sellerBoat || found.sellerMethod || found.sellerNote) {
+      // 屋号とプロフィールは設定画面で直す。この画面には欄が無いので、出品できない理由を伝える
+      if (found.seller) {
+        setSubmitError(
+          "屋号・店名が未設定か、長すぎます。設定画面で直してから出品してください",
+        );
+      } else if (found.sellerBoat || found.sellerMethod || found.sellerNote) {
         setSubmitError(
           "設定画面の出品者のプロフィールが長すぎます。設定で直してから出品してください",
         );
@@ -174,7 +177,6 @@ export function LotForm({
       setSubmitError(result.error); // 入力は残す
       return;
     }
-    saveSeller(values.seller.trim());
     setDone(true);
   }
 
@@ -189,7 +191,7 @@ export function LotForm({
           className="h-11 w-full text-base"
           onClick={() => {
             setValues(
-              initialValues(now(), loadSeller(), loadSellerProfile()),
+              initialValues(now(), loadBuyer(), loadSellerProfile()),
             );
             setErrors({});
             fish.clear();
@@ -205,13 +207,22 @@ export function LotForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Group title="魚の情報">
-        <Field id="seller" label="出品者（屋号）" error={errors.seller}>
-          <Input
-            {...bind("seller")}
-            className={controlClass}
-            autoComplete="organization"
-          />
-        </Field>
+        {values.seller.trim() !== "" ? (
+          <SettingsSummary
+            href={BUSINESS_SETTINGS_PATH}
+            linkLabel="設定で変える"
+          >
+            出品者：{values.seller.trim()}
+          </SettingsSummary>
+        ) : (
+          <SettingsSummary
+            href={BUSINESS_SETTINGS_PATH}
+            linkLabel="設定で入れる"
+            warn
+          >
+            出品するには、屋号・店名が必要です
+          </SettingsSummary>
+        )}
         <Field id="species" label="魚種（カタカナ）" error={errors.species}>
           <Input
             {...bind("species")}
