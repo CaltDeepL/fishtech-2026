@@ -49,6 +49,11 @@ const lot: Lot = {
   wants_by_reason: {},
   shipping_payer: "seller",
   photo_url: null,
+  seller_boat: null,
+  seller_method: null,
+  seller_note: null,
+  seller_face_url: null,
+  seller_icon: null,
 };
 
 beforeEach(() => {

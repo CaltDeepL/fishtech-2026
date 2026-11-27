@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Heart, MapPin, Search, ShoppingBag } from "lucide-react";
 import { ConsumerShell } from "@/components/ConsumerShell";
 import { LotPhoto } from "@/components/LotPhoto";
+import { SellerBadge } from "@/components/SellerBadge";
 import { WantedList } from "@/components/WantedList";
 import { Button } from "@/components/ui/button";
 import {
@@ -220,6 +221,7 @@ function ReadyList({
                       {formatDateTime(lot.landed_at)}
                     </span>
                   </span>
+                  <SellerBadge seller={lot.seller} profile={lot} />
                   {consumerOffer(lot, now) === "open" && (
                     <span className="flex w-fit items-center gap-1 rounded-lg bg-shu/10 px-2 py-0.5 text-xs font-bold text-shu tabular-nums">
                       <ShoppingBag className="size-3.5" aria-hidden />

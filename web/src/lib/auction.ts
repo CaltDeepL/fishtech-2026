@@ -17,6 +17,11 @@ export type Lot = {
   description: string | null; // 出品者が直した説明文。無ければ null
   shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
   photo_url: string | null; // 出品の写真の公開 URL（#47）。無ければ null
+  seller_boat: string | null; // 出品者のプロフィール（#51）。すべて任意で、無ければ null。出品後は書き換えられない
+  seller_method: string | null; // 漁法のこだわり
+  seller_note: string | null; // ひとこと
+  seller_face_url: string | null; // 顔写真の公開 URL（アイコンとはどちらか一方）
+  seller_icon: string | null; // アイコンのキー（SELLER_ICONS）
   buyer: string | null;
   buyer_kind: BuyerKind; // 買ったのが業者か消費者か（#49）。売れていない行と、0010 より前の購入は business
   buyer_region: Region | null; // 買い手の届け先の地域（#48）。0009 より前の購入と、地域を送らない購入は null
@@ -42,6 +47,16 @@ export type FishInfo = Pick<
   | "photo_url"
 >;
 
+// 出品者のプロフィール（#51）の列。一覧と魚のページに出す
+export type SellerProfileInfo = Pick<
+  Lot,
+  | "seller_boat"
+  | "seller_method"
+  | "seller_note"
+  | "seller_face_url"
+  | "seller_icon"
+>;
+
 // 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない
 // 買い手が消費者のときは、画面が名前を出さない（#49。deliveryNote）。そのために buyer_kind を持つ。
 // starts_at・duration_sec は、売れ残りを買える残り時間（consumerOffer）を出すため
@@ -59,6 +74,7 @@ export type WantedFish = FishInfo &
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻、「いま買える」の判定に要る時刻と売約の有無だけ
 // （値段・購入者は持たない）
 export type FishCard = FishInfo &
+  SellerProfileInfo &
   Pick<
     Lot,
     "wants_count" | "created_at" | "starts_at" | "duration_sec" | "sold_at"
@@ -67,6 +83,7 @@ export type FishCard = FishInfo &
 // 消費者版の魚のページ（#49）。魚の情報に、売れ残りを買うのに要る列（下限価格・時刻・送料の目安に使う量と負担者）を足す。
 // 値段を出すのは、consumerOffer が "open" のときだけ（画面側の約束。DB は誰でも読める：ADR 0001）
 export type FishOffer = FishInfo &
+  SellerProfileInfo &
   Pick<
     Lot,
     | "starts_at"

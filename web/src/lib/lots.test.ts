@@ -17,6 +17,7 @@ import {
   LOTS_LIMIT,
   uploadPhoto,
   WANTED_COLUMNS,
+  SELLER_PROFILE_COLUMNS,
 } from "./lots";
 
 const row: LotInsert = {
@@ -34,6 +35,11 @@ const row: LotInsert = {
   description: "脂がのったノドグロです。",
   shipping_payer: "seller",
   photo_url: null,
+  seller_boat: null,
+  seller_method: null,
+  seller_note: null,
+  seller_face_url: null,
+  seller_icon: null,
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）
@@ -391,6 +397,8 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
   const columns = FISH_OFFER_COLUMNS.split(",").map((c) => c.trim());
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
+    // 出品者のプロフィール（#51）
+    ...SELLER_PROFILE_COLUMNS.split(",").map((c) => c.trim()),
     // 売れ残りを買うのに要る列（#49）。下限価格は、窓が開いているときだけ画面が出す
     "starts_at",
     "duration_sec",
@@ -542,8 +550,11 @@ test("fetchFishCards は魚の情報・出品時刻・食べたいの件数だ�
   expect(columns).toBe(`${FISH_CARD_COLUMNS}, wants(count)`);
   // 「いま買える」の印に要る列（#49）。値段と買い手は取らない
   expect(FISH_CARD_COLUMNS).toBe(
-    `${FISH_COLUMNS}, created_at, starts_at, duration_sec, sold_at`,
+    `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at`,
   );
+  // 出品者のプロフィール（#51）の列は一覧に載せるが、対話の材料（FISH_COLUMNS）には足さない
+  expect(FISH_CARD_COLUMNS).toContain("seller_icon");
+  expect(FISH_COLUMNS).not.toMatch(/seller_(boat|method|note|face_url|icon)/);
   expect(columns).not.toMatch(/price|buyer|sold_price/);
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);

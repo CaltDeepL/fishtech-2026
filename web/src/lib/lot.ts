@@ -1,3 +1,4 @@
+import { isSellerIcon } from "./sellerIcon.ts";
 import { isShippingPayer, type ShippingPayer } from "./shipping.ts";
 
 export const METHODS = [
@@ -11,6 +12,10 @@ export const DURATIONS_MIN = [5, 10, 15, 30] as const;
 export const DECLINES_MIN = [3, 5, 10, 15, 30] as const; // 下限価格まで下がり切るまで
 export const SELLER_MAX_LENGTH = 30; // DB の lots_seller_len と同じ
 export const DESCRIPTION_MAX_LENGTH = 300; // DB の lots_description_len と同じ
+// 出品者のプロフィール（#51）。DB の lots_seller_boat_len / lots_seller_method_len / lots_seller_note_len と同じ
+export const SELLER_BOAT_MAX_LENGTH = 30;
+export const SELLER_METHOD_MAX_LENGTH = 100;
+export const SELLER_NOTE_MAX_LENGTH = 100;
 export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
 
 export type LotFormValues = {
@@ -27,6 +32,12 @@ export type LotFormValues = {
   startInMin: string;
   description: string; // 任意。出品者が手で入れる紹介文（空なら出さない）
   shippingPayer: string; // "seller" か "buyer"（#44）
+  // 出品者のプロフィール（#51）。すべて任意（空なら送らない）。顔写真は写真の選択と別に持つ（sellerFaceUrl は前回の URL）
+  sellerBoat: string;
+  sellerMethod: string;
+  sellerNote: string;
+  sellerIcon: string; // SELLER_ICONS のキー。空ならアイコンなし
+  sellerFaceUrl: string; // 前回の顔写真の公開 URL。空なら無し（アイコンとはどちらか一方）
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
@@ -47,6 +58,11 @@ export type LotInsert = {
   description: string | null;
   shipping_payer: ShippingPayer;
   photo_url: string | null; // 写真（任意）。縮めて Storage に置いた公開 URL（#47）
+  seller_boat: string | null; // プロフィール（#51）。空欄は null
+  seller_method: string | null;
+  seller_note: string | null;
+  seller_face_url: string | null; // 顔写真（任意）。photo_url と同じ仕組みで置いた公開 URL
+  seller_icon: string | null; // アイコンのキー。seller_face_url とはどちらか一方
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -57,8 +73,35 @@ export function toDatetimeLocal(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function initialValues(now: Date, seller = ""): LotFormValues {
+// 文字数は Postgres の char_length（コードポイント）に合わせる。絵文字 1 つを 1 文字と数える
+export function charCount(s: string): number {
+  return [...s].length;
+}
+
+export type SellerProfile = Pick<
+  LotFormValues,
+  | "sellerBoat"
+  | "sellerMethod"
+  | "sellerNote"
+  | "sellerIcon"
+  | "sellerFaceUrl"
+>;
+
+export const EMPTY_PROFILE: SellerProfile = {
+  sellerBoat: "",
+  sellerMethod: "",
+  sellerNote: "",
+  sellerIcon: "",
+  sellerFaceUrl: "",
+};
+
+export function initialValues(
+  now: Date,
+  seller = "",
+  profile: SellerProfile = EMPTY_PROFILE,
+): LotFormValues {
   return {
+    ...profile,
     seller,
     species: "",
     amountKg: "",
@@ -141,6 +184,19 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.description = `説明文は ${DESCRIPTION_MAX_LENGTH} 文字以内にしてください`;
   }
 
+  if (charCount(v.sellerBoat.trim()) > SELLER_BOAT_MAX_LENGTH) {
+    errors.sellerBoat = `船名は ${SELLER_BOAT_MAX_LENGTH} 文字以内にしてください`;
+  }
+  if (charCount(v.sellerMethod.trim()) > SELLER_METHOD_MAX_LENGTH) {
+    errors.sellerMethod = `漁法のこだわりは ${SELLER_METHOD_MAX_LENGTH} 文字以内にしてください`;
+  }
+  if (charCount(v.sellerNote.trim()) > SELLER_NOTE_MAX_LENGTH) {
+    errors.sellerNote = `ひとことは ${SELLER_NOTE_MAX_LENGTH} 文字以内にしてください`;
+  }
+  if (v.sellerIcon !== "" && !isSellerIcon(v.sellerIcon)) {
+    errors.sellerIcon = "アイコンを選び直してください";
+  }
+
   if (!isShippingPayer(v.shippingPayer)) {
     errors.shippingPayer = "送料の負担者を選んでください";
   }
@@ -149,12 +205,15 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
 }
 
 // validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）から startInMin 分後
-// photoUrl は、写真を選んで Storage に置けたときだけ渡す
+// photoUrl・faceUrl は、写真を選んで Storage に置けたとき（または前回の顔写真を使うとき）だけ渡す。
+// 顔写真があるときはアイコンを送らない（DB の lots_seller_face_xor_icon）
 export function toLotInsert(
   v: LotFormValues,
   now: Date,
   photoUrl: string | null = null,
+  faceUrl: string | null = null,
 ): LotInsert {
+  const orNull = (s: string) => (s.trim() === "" ? null : s.trim());
   return {
     seller: v.seller.trim(),
     species: v.species.trim(),
@@ -172,5 +231,10 @@ export function toLotInsert(
     description: v.description.trim() === "" ? null : v.description.trim(),
     shipping_payer: v.shippingPayer === "buyer" ? "buyer" : "seller",
     photo_url: photoUrl,
+    seller_boat: orNull(v.sellerBoat),
+    seller_method: orNull(v.sellerMethod),
+    seller_note: orNull(v.sellerNote),
+    seller_face_url: faceUrl,
+    seller_icon: faceUrl === null && isSellerIcon(v.sellerIcon) ? v.sellerIcon : null,
   };
 }
