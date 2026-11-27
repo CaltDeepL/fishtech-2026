@@ -14,20 +14,13 @@ import { AskPanel } from "@/components/AskPanel";
 import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
+import { SettingsSummary } from "@/components/SettingsSummary";
 import { TodaySummary } from "@/components/TodaySummary";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { Lot } from "@/lib/auction";
-import {
-  loadBuyer,
-  loadRegion,
-  saveBuyer,
-  saveRegion,
-  validateBuyer,
-} from "@/lib/buyer";
+import { loadBuyer, loadRegion, validateBuyer } from "@/lib/buyer";
 import { BUSINESS_SETTINGS_PATH } from "@/lib/route";
-import { REGIONS, isRegion } from "@/lib/shipping";
+import { regionLabel } from "@/lib/shipping";
 import {
   buyLot,
   fetchLots,
@@ -54,9 +47,10 @@ function App() {
   const [lots, setLots] = useState<Lot[]>([]);
   const [loading, setLoading] = useState(client !== null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [buyer, setBuyer] = useState(loadBuyer);
-  const [region, setRegion] = useState(loadRegion);
-  const buyerInput = useRef<HTMLInputElement>(null);
+  // 買うときの屋号と届け先は、設定画面で決める（#72）。この画面は読むだけ
+  // （設定画面へはリンクで移るので、戻ってきたときは読み直される）
+  const [buyer] = useState(loadBuyer);
+  const [region] = useState(loadRegion);
   const [view, setView] = useState<View>("auction");
 
   // 失敗しても、すでに出ている一覧は消さない
@@ -91,10 +85,11 @@ function App() {
     }
     const checked = validateBuyer(buyer);
     if (!checked.ok) {
-      buyerInput.current?.focus();
-      return { status: "error", error: checked.error };
+      return {
+        status: "error",
+        error: "屋号・店名が未設定です。設定画面で入れてください",
+      };
     }
-    saveBuyer(checked.buyer);
     // 値段は、押した瞬間の時刻で決める（表示の now は最大 1 秒古い）
     const result = await buyLot(
       client,
@@ -156,39 +151,23 @@ function App() {
               className="flex flex-col gap-4"
             >
               <TodaySummary lots={lots} now={now} />
-              <div className="flex flex-col gap-1.5 rounded-xl border bg-card p-3 shadow-xs">
-                <Label htmlFor="buyer" className="gap-1.5">
-                  <Store className="size-4 text-primary" aria-hidden />
-                  屋号・店名（購入者として記録します）
-                </Label>
-                <Input
-                  id="buyer"
-                  ref={buyerInput}
-                  value={buyer}
-                  onChange={(e) => setBuyer(e.target.value)}
-                  className="h-11 bg-background text-base"
-                  autoComplete="organization"
-                />
-                <Label htmlFor="region" className="mt-1.5">
-                  届け先の地域（送料の目安と、買ったときの届け先に使います）
-                </Label>
-                <select
-                  id="region"
-                  value={region}
-                  onChange={(e) => {
-                    if (!isRegion(e.target.value)) return;
-                    setRegion(e.target.value);
-                    saveRegion(e.target.value);
-                  }}
-                  className="h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              {validateBuyer(buyer).ok ? (
+                <SettingsSummary
+                  href={BUSINESS_SETTINGS_PATH}
+                  linkLabel="設定で変える"
                 >
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r === "関東" ? "関東（豊洲）" : r}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <Store className="mr-1 inline size-4 text-primary" aria-hidden />
+                  購入者：{buyer.trim()}／届け先：{regionLabel(region)}
+                </SettingsSummary>
+              ) : (
+                <SettingsSummary
+                  href={BUSINESS_SETTINGS_PATH}
+                  linkLabel="設定で入れる"
+                  warn
+                >
+                  購入するには、屋号・店名が必要です
+                </SettingsSummary>
+              )}
               <h2 className="sr-only">出品中</h2>
               <LotList
                 lots={lots}

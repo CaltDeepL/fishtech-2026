@@ -148,12 +148,10 @@ test("一覧の取得に失敗しても、出ている一覧は消えず、エ�
 });
 
 test("出品に成功すると、一覧を取り直す", async () => {
+  localStorage.setItem("fishtech:buyer", "山田水産"); // 屋号は設定画面で保存したもの（#72）
   render(<App />);
   await screen.findByText("ノドグロ");
   fireEvent.click(screen.getByRole("button", { name: "出品" }));
-  fireEvent.change(screen.getByLabelText("出品者（屋号）"), {
-    target: { value: "山田水産" },
-  });
   fireEvent.change(screen.getByLabelText("魚種（カタカナ）"), {
     target: { value: "アジ" },
   });
@@ -259,20 +257,14 @@ test("下のタブで競り・出品・質問を切り替え、出品の入力�
   );
 });
 
-test("届け先の地域を選ぶと、購入者負担のカードの送料が変わり、端末に覚える", async () => {
+test("設定の届け先の地域で、購入者負担のカードの送料が変わる（#72）", async () => {
   vi.mocked(fetchLots).mockResolvedValue({
     lots: [{ ...running, shipping_payer: "buyer" }],
   });
+  localStorage.setItem("fishtech:region", "九州");
   render(<App />);
   expect(
-    await screen.findByText("＋送料 ¥1,900（購入者負担・関東まで・仮）"),
+    await screen.findByText("＋送料 ¥2,300（購入者負担・九州まで・仮）"),
   ).toBeTruthy();
-  fireEvent.change(screen.getByLabelText(/届け先の地域/), {
-    target: { value: "九州" },
-  });
-  expect(
-    screen.getByText("＋送料 ¥2,300（購入者負担・九州まで・仮）"),
-  ).toBeTruthy();
-  expect(localStorage.getItem("fishtech:region")).toBe("九州");
   localStorage.removeItem("fishtech:region");
 });

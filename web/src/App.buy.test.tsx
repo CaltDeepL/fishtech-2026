@@ -59,23 +59,38 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-test("屋号が空のまま「買う」を押すと、購入せず、入力を促す", async () => {
+const buyButton = () => screen.getByRole("button", { name: "ノドグロを買う" });
+
+test("設定の屋号が空のまま「買う」を押すと、購入せず、設定で入れるよう伝える（#72）", async () => {
   render(<App />);
   await screen.findByText("ノドグロ");
-  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
-  expect(await screen.findByText("屋号・店名を入力してください")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "設定で入れる" }).getAttribute("href"),
+  ).toBe("/?view=business-settings");
+  fireEvent.click(buyButton());
+  expect(await screen.findByText(/設定画面で入れてください/)).toBeTruthy();
   expect(buyLot).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(screen.getByLabelText(/屋号・店名/));
 });
 
-test("屋号を入れて買うと、購入し、結果を出し、屋号を覚え、一覧を取り直す", async () => {
+test("せり一覧には屋号・地域の入力欄が無く、設定の値を 1 行で見せる（#72）", async () => {
+  localStorage.setItem("fishtech:buyer", "山田鮮魚");
+  localStorage.setItem("fishtech:region", "九州");
+  render(<App />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByLabelText(/屋号・店名/)).toBeNull();
+  expect(screen.queryByLabelText(/届け先/)).toBeNull();
+  expect(screen.getByText("購入者：山田鮮魚／届け先：九州")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "設定で変える" }).getAttribute("href"),
+  ).toBe("/?view=business-settings");
+});
+
+test("設定の屋号で買うと、購入し、結果を出し、一覧を取り直す。設定の値は書き換えない", async () => {
+  localStorage.setItem("fishtech:buyer", "  山田鮮魚  ");
   vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800 });
   render(<App />);
   await screen.findByText("ノドグロ");
-  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
-    target: { value: "  山田鮮魚  " },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  fireEvent.click(buyButton());
   expect(
     await screen.findByText("ノドグロを ¥4,800 で購入しました"),
   ).toBeTruthy();
@@ -84,23 +99,19 @@ test("屋号を入れて買うと、購入し、結果を出し、屋号を覚�
     expect.objectContaining({ id: "a" }),
     "山田鮮魚", // 前後の空白は取る
     expect.any(Date),
-    "関東", // 端末に覚えた地域が無いときの既定（豊洲）
+    "関東", // 設定していないときの既定（豊洲）
   );
-  expect(localStorage.getItem("fishtech:buyer")).toBe("山田鮮魚");
+  expect(localStorage.getItem("fishtech:buyer")).toBe("  山田鮮魚  ");
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
 });
 
-test("届け先の地域を選んで買うと、その地域が購入に渡る（buyer_region に保存される。#48）", async () => {
+test("設定の届け先の地域が、購入に渡る（buyer_region に保存される。#48・#72）", async () => {
+  localStorage.setItem("fishtech:buyer", "山田鮮魚");
+  localStorage.setItem("fishtech:region", "九州");
   vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800 });
   render(<App />);
   await screen.findByText("ノドグロ");
-  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
-    target: { value: "山田鮮魚" },
-  });
-  fireEvent.change(screen.getByLabelText(/届け先/), {
-    target: { value: "九州" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  fireEvent.click(buyButton());
   await screen.findByText(/購入しました/);
   expect(buyLot).toHaveBeenCalledWith(
     expect.anything(),
@@ -112,13 +123,11 @@ test("届け先の地域を選んで買うと、その地域が購入に渡る�
 });
 
 test("売り切れのときは「売り切れです」と出し、一覧を取り直す", async () => {
+  localStorage.setItem("fishtech:buyer", "山田鮮魚");
   vi.mocked(buyLot).mockResolvedValue({ status: "sold_out" });
   render(<App />);
   await screen.findByText("ノドグロ");
-  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
-    target: { value: "山田鮮魚" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  fireEvent.click(buyButton());
   expect(await screen.findByText("ノドグロは売り切れです")).toBeTruthy();
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
 });
@@ -130,21 +139,10 @@ test.each([
     { status: "error" as const, error: "通信に失敗しました。確かめてください" },
   ],
 ])("買えなかったとき（%s）も、一覧を取り直す", async (_name, result) => {
+  localStorage.setItem("fishtech:buyer", "山田鮮魚");
   vi.mocked(buyLot).mockResolvedValue(result);
   render(<App />);
   await screen.findByText("ノドグロ");
-  fireEvent.change(screen.getByLabelText(/屋号・店名/), {
-    target: { value: "山田鮮魚" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "ノドグロを買う" }));
+  fireEvent.click(buyButton());
   await waitFor(() => expect(fetchLots).toHaveBeenCalledTimes(2));
-});
-
-test("覚えている屋号が、入力欄の初期値に入る", async () => {
-  localStorage.setItem("fishtech:buyer", "山田鮮魚");
-  render(<App />);
-  await screen.findByText("ノドグロ");
-  expect((screen.getByLabelText(/屋号・店名/) as HTMLInputElement).value).toBe(
-    "山田鮮魚",
-  );
 });

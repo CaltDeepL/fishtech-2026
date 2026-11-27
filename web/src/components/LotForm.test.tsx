@@ -15,7 +15,9 @@ afterEach(() => {
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0);
 
-function setup(onSubmit = vi.fn().mockResolvedValue({})) {
+// 屋号は設定画面で保存したもの（#72）を、出品者として使う
+function setup(onSubmit = vi.fn().mockResolvedValue({}), seller = "山田水産") {
+  if (seller) localStorage.setItem("fishtech:buyer", seller);
   render(<LotForm onSubmit={onSubmit} now={() => NOW} />);
   return onSubmit;
 }
@@ -25,7 +27,6 @@ function type(label: string, value: string) {
 }
 
 function fillValid() {
-  type("出品者（屋号）", "山田水産");
   type("魚種（カタカナ）", "ノドグロ");
   type("量（kg）", "2.5");
   type("締め方", "神経締め");
@@ -94,31 +95,45 @@ test("未入力で送信すると必須のエラーが出る", () => {
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   expect(onSubmit).not.toHaveBeenCalled();
   expect(screen.getByText("魚種を入れてください")).toBeTruthy();
-  expect(screen.getByText("出品者（屋号）を入れてください")).toBeTruthy();
 });
 
-test("出品できたら出品者を覚え、次回の初期値と「続けて出品」に使う", async () => {
+test("出品者の欄は無く、設定の屋号を 1 行で見せて、設定画面へのリンクを置く（#72）", () => {
   setup();
+  expect(screen.queryByLabelText("出品者（屋号）")).toBeNull();
+  expect(screen.getByText("出品者：山田水産")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "設定で変える" }).getAttribute("href"),
+  ).toBe("/?view=business-settings");
+});
+
+test("設定の屋号が空なら、出品できない。設定で入れるよう伝える", () => {
+  const onSubmit = setup(undefined, "");
+  fillValid();
+  expect(
+    screen.getByRole("link", { name: "設定で入れる" }).getAttribute("href"),
+  ).toBe("/?view=business-settings");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toContain(
+    "設定画面で直してから出品してください",
+  );
+});
+
+test("以前に出品用として覚えた屋号（fishtech:seller）は、購入と共通の屋号に引き継ぐ", () => {
+  localStorage.setItem("fishtech:seller", "旧屋号");
+  setup(undefined, "");
+  expect(screen.getByText("出品者：旧屋号")).toBeTruthy();
+});
+
+test("出品者は設定の屋号。「続けて出品」でも同じで、出品しても設定は書き換えない", async () => {
+  const onSubmit = setup();
   fillValid();
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ seller: "山田水産" });
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
-  expect(
-    (screen.getByLabelText("出品者（屋号）") as HTMLInputElement).value,
-  ).toBe("山田水産");
-  expect(localStorage.getItem("fishtech:seller")).toBe("山田水産");
-
-  cleanup();
-  setup();
-  expect(
-    (screen.getByLabelText("出品者（屋号）") as HTMLInputElement).value,
-  ).toBe("山田水産");
-});
-
-test("出品に失敗したときは、出品者を覚えない", async () => {
-  setup(vi.fn().mockResolvedValue({ error: "失敗（テスト）" }));
-  fillValid();
-  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
-  await screen.findByText("失敗（テスト）");
+  expect(screen.getByText("出品者：山田水産")).toBeTruthy();
+  expect(localStorage.getItem("fishtech:buyer")).toBe("山田水産");
   expect(localStorage.getItem("fishtech:seller")).toBeNull();
 });
 

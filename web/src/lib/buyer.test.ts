@@ -43,6 +43,25 @@ test("保存した屋号を読める。何も無ければ空文字", () => {
   expect(loadBuyer()).toBe("山田鮮魚");
 });
 
+test("以前に出品用として覚えた屋号（fishtech:seller）を引き継ぐ。新しい値があればそちらを使う", () => {
+  localStorage.setItem("fishtech:seller", "旧屋号");
+  expect(loadBuyer()).toBe("旧屋号");
+  saveBuyer("山田鮮魚");
+  expect(loadBuyer()).toBe("山田鮮魚");
+});
+
+test("保存できたら true、できなければ false を返す（設定画面が伝えるため）", () => {
+  expect(saveBuyer("山田鮮魚")).toBe(true);
+  expect(saveConsumerName("はなこ")).toBe(true);
+  expect(saveRegion("九州")).toBe(true);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  expect(saveBuyer("山田鮮魚")).toBe(false);
+  expect(saveConsumerName("はなこ")).toBe(false);
+  expect(saveRegion("九州")).toBe(false);
+});
+
 test("localStorage が例外を投げても、読み書きは落ちない", () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new Error("blocked");

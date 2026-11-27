@@ -28,6 +28,9 @@ export type Region = (typeof REGIONS)[number];
 export const DEFAULT_REGION: Region = "関東"; // 豊洲
 export const isRegion = (s: string): s is Region =>
   (REGIONS as readonly string[]).includes(s);
+// 画面に出す名前。既定の関東には、届け先が豊洲だと添える
+export const regionLabel = (r: Region): string =>
+  r === "関東" ? "関東（豊洲）" : r;
 
 // 量（kg）の上限ごとの箱の大きさ。25 kg を超える量は boxesOf で箱を分ける
 const SIZES: { maxKg: number; size: number }[] = [
