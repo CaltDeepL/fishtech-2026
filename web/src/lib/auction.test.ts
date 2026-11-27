@@ -39,6 +39,7 @@ function lot(
     decline_sec: 600,
     description: null,
     portions: 1,
+    lot_portions: [{ id: "p1", no: 1, sold_at: null }],
     buyer: null,
     buyer_region: null,
     buyer_kind: "business",

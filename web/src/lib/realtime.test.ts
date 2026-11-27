@@ -40,13 +40,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("lots の全イベントと wants の INSERT を、1 本のチャネルで購読する", () => {
+test("lots の全イベントと wants の INSERT と lot_portions の全イベント（#66）を、1 本のチャネルで購読する", () => {
   const { client, channel, handlers } = stubRealtime();
   subscribeLotChanges(client, vi.fn());
-  expect(channel.on).toHaveBeenCalledTimes(2);
+  expect(channel.on).toHaveBeenCalledTimes(3);
   expect(handlers.map((h) => h.filter)).toEqual([
     { event: "*", schema: "public", table: "lots" },
     { event: "INSERT", schema: "public", table: "wants" },
+    { event: "*", schema: "public", table: "lot_portions" },
   ]);
   expect(channel.subscribe).toHaveBeenCalledTimes(1);
 });
@@ -123,4 +124,15 @@ test("解除のあとに届いた SUBSCRIBED や合図では、onChange を呼�
   emit("lots");
   vi.advanceTimersByTime(CHANGE_DEBOUNCE_MS);
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("小分けが売れた（lot_portions の更新）合図でも、まとめて onChange を呼ぶ（#66）", () => {
+  const { client, emit } = stubRealtime();
+  const onChange = vi.fn();
+  subscribeLotChanges(client, onChange);
+  emit("lot_portions");
+  emit("lot_portions");
+  expect(onChange).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(CHANGE_DEBOUNCE_MS);
+  expect(onChange).toHaveBeenCalledTimes(1);
 });

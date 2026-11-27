@@ -1,6 +1,7 @@
 import {
   currentPrice,
   lotStatus,
+  remainingPortions,
   type FishInfo,
   type Lot,
   type LotStatus,
@@ -75,9 +76,12 @@ function jst(iso: string): string {
 const STATUS_LABEL: Record<LotStatus, string> = {
   waiting: "待機中（まだ始まっていない）",
   active: "競り中",
-  ended: "終了（売れなかった）",
+  ended: "終了（競りでは売れなかった）",
   sold: "売り切れ",
 };
+
+const soldCount = (lot: Lot) =>
+  lot.lot_portions.length - remainingPortions(lot.lot_portions);
 
 const OPEN_MARK = "（いま開いている魚）";
 
@@ -108,6 +112,10 @@ export function buyerContext(lots: Lot[], now: Date, openLotId: string | null): 
       `開始価格：${lot.start_price} 円`,
       `下限価格：${lot.floor_price} 円`,
       ...(status === "active" ? [`現在価格：${currentPrice(lot, now)} 円`] : []),
+      // 売れ残りの小分け（#66）。消費者に売れた数だけ。買い手の名前は読んでいない
+      ...(lot.lot_portions.length > 0 && (lot.portions > 1 || soldCount(lot) > 0)
+        ? [`消費者への小分け：${soldCount(lot)} / ${lot.lot_portions.length} 売れた`]
+        : []),
       `食べたい：${lot.wants_count} 件`,
     ].join("\n");
   });
