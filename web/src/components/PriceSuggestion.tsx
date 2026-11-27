@@ -1,4 +1,4 @@
-import { yen } from "@/lib/format";
+import { kg, yen } from "@/lib/format";
 import { lookupPrice, type PriceLookup } from "@/lib/prices";
 import { FLOOR_FACTOR, START_FACTOR, suggestPrices } from "@/lib/suggest";
 
@@ -72,6 +72,9 @@ function Found({
         根拠：{from}〜{to} 年の {month} 月（{past.years} 年分）の水揚げ単価の
         数量加重平均 {yen(past.yenPerKg)}/kg に、 開始は {START_FACTOR}{" "}
         倍・下限は {FLOOR_FACTOR} 倍を掛けています
+      </p>
+      <p className="text-muted-foreground">
+        同じ期間の水揚げ量：合計 {kg(past.totalKg)}
       </p>
       <p className="text-xs text-muted-foreground">
         水揚げ単価は産地の浜値で、豊洲での売値ではありません
