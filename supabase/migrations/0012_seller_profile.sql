@@ -10,10 +10,13 @@
 --   seller_method    漁法のこだわり   SELLER_METHOD_MAX_LENGTH（100）と同じ
 --   seller_note      ひとこと        SELLER_NOTE_MAX_LENGTH（100）と同じ
 --   seller_face_url  顔写真（Storage の公開 URL。#47 と同じバケット lot-photos）
+--   seller_icon      アイコンのキー   web/src/lib/sellerIcon.ts の SELLER_ICONS と同じ 6 つ
+-- 顔写真とアイコンはどちらか一方だけ（両方は入れない）
 alter table public.lots add column if not exists seller_boat text;
 alter table public.lots add column if not exists seller_method text;
 alter table public.lots add column if not exists seller_note text;
 alter table public.lots add column if not exists seller_face_url text;
+alter table public.lots add column if not exists seller_icon text;
 
 -- 空文字は入れない（画面は空欄を null にして送る）。文字数は Postgres の char_length（コードポイント）で数える
 alter table public.lots drop constraint if exists lots_seller_boat_len;
@@ -36,7 +39,15 @@ alter table public.lots add constraint lots_seller_face_url_shape
     or seller_face_url ~ '^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/lot-photos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$'
   );
 
+alter table public.lots drop constraint if exists lots_seller_icon_values;
+alter table public.lots add constraint lots_seller_icon_values
+  check (seller_icon is null or seller_icon in ('boat', 'fish', 'wave', 'anchor', 'rod', 'shrimp'));
+
+alter table public.lots drop constraint if exists lots_seller_face_xor_icon;
+alter table public.lots add constraint lots_seller_face_xor_icon
+  check (seller_face_url is null or seller_icon is null);
+
 -- 0001 は列単位の grant。足さないと、出品（insert）が拒否される。
 -- update は許さない（出品後は誰も書き換えられない。lots_buy_guard（0010）は update だけに効くので、insert には影響しない）
-grant insert (seller_boat, seller_method, seller_note, seller_face_url)
+grant insert (seller_boat, seller_method, seller_note, seller_face_url, seller_icon)
   on public.lots to anon, authenticated;
