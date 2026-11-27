@@ -1,4 +1,3 @@
-import { isSellerIcon } from "./sellerIcon.ts";
 import { isShippingPayer, type ShippingPayer } from "./shipping.ts";
 
 export const METHODS = [
@@ -36,8 +35,7 @@ export type LotFormValues = {
   sellerBoat: string;
   sellerMethod: string;
   sellerNote: string;
-  sellerIcon: string; // SELLER_ICONS のキー。空ならアイコンなし
-  sellerFaceUrl: string; // 前回の顔写真の公開 URL。空なら無し（アイコンとはどちらか一方）
+  sellerFaceUrl: string; // 前回の顔写真の公開 URL。空なら無し
 };
 
 export type LotFormErrors = Partial<Record<keyof LotFormValues, string>>;
@@ -62,7 +60,6 @@ export type LotInsert = {
   seller_method: string | null;
   seller_note: string | null;
   seller_face_url: string | null; // 顔写真（任意）。photo_url と同じ仕組みで置いた公開 URL
-  seller_icon: string | null; // アイコンのキー。seller_face_url とはどちらか一方
 };
 
 const INT_MAX = 2_147_483_647; // Postgres の integer の上限
@@ -83,7 +80,6 @@ export type SellerProfile = Pick<
   | "sellerBoat"
   | "sellerMethod"
   | "sellerNote"
-  | "sellerIcon"
   | "sellerFaceUrl"
 >;
 
@@ -91,7 +87,6 @@ export const EMPTY_PROFILE: SellerProfile = {
   sellerBoat: "",
   sellerMethod: "",
   sellerNote: "",
-  sellerIcon: "",
   sellerFaceUrl: "",
 };
 
@@ -193,9 +188,6 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
   if (charCount(v.sellerNote.trim()) > SELLER_NOTE_MAX_LENGTH) {
     errors.sellerNote = `ひとことは ${SELLER_NOTE_MAX_LENGTH} 文字以内にしてください`;
   }
-  if (v.sellerIcon !== "" && !isSellerIcon(v.sellerIcon)) {
-    errors.sellerIcon = "アイコンを選び直してください";
-  }
 
   if (!isShippingPayer(v.shippingPayer)) {
     errors.shippingPayer = "送料の負担者を選んでください";
@@ -206,7 +198,6 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
 
 // validateLotForm が通った入力だけを渡す。starts_at は出品した瞬間（now）から startInMin 分後
 // photoUrl・faceUrl は、写真を選んで Storage に置けたとき（または前回の顔写真を使うとき）だけ渡す。
-// 顔写真があるときはアイコンを送らない（DB の lots_seller_face_xor_icon）
 export function toLotInsert(
   v: LotFormValues,
   now: Date,
@@ -235,6 +226,5 @@ export function toLotInsert(
     seller_method: orNull(v.sellerMethod),
     seller_note: orNull(v.sellerNote),
     seller_face_url: faceUrl,
-    seller_icon: faceUrl === null && isSellerIcon(v.sellerIcon) ? v.sellerIcon : null,
   };
 }

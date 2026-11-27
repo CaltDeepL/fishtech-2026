@@ -9,7 +9,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { LotForm } from "./LotForm";
 
-// 出品者のプロフィール（#51）：入力・覚える・顔写真かアイコン・外す
+// 出品者のプロフィール（#51）：入力・覚える・顔写真・外す
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0);
 const BASE = "https://abcdefgh.supabase.co";
@@ -73,7 +73,7 @@ function fillValid() {
 const BOAT = "船名（30 文字まで）";
 const METHOD = "漁法のこだわり（100 文字まで）";
 const NOTE = "ひとこと（100 文字まで）";
-const FACE_LABEL = "顔写真（任意。選ぶとアイコンは外れます）";
+const FACE_LABEL = "顔写真（任意）";
 
 const file = () =>
   new File([new Uint8Array(10)], "face.jpg", { type: "image/jpeg" });
@@ -87,7 +87,6 @@ async function pickFace() {
 
 const submit = () =>
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
-const icon = (name: string) => screen.getByRole("button", { name });
 const lastRow = (onSubmit: Mock<Props["onSubmit"]>) =>
   onSubmit.mock.calls[0][0];
 
@@ -103,7 +102,6 @@ test("プロフィールを入れて出品すると、前後の空白を除い�
     seller_method: null,
     seller_note: "今朝の海はおだやかでした",
     seller_face_url: null,
-    seller_icon: null,
   });
 });
 
@@ -122,50 +120,15 @@ test("上限を超えたら、出品せずに欄ごとにメッセージを出�
   expect(screen.getByText("ひとことは 100 文字以内にしてください")).toBeTruthy();
 });
 
-test("アイコンを選ぶと行に載る。もう一度押すと外れる", async () => {
-  const { onSubmit } = setup();
-  fillValid();
-  fireEvent.click(icon("船"));
-  expect(icon("船").getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(icon("船"));
-  expect(icon("船").getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(icon("魚"));
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(lastRow(onSubmit)).toMatchObject({
-    seller_icon: "fish",
-    seller_face_url: null,
-  });
-});
-
-test("顔写真を選ぶと縮めて置き、その URL が行に載る。アイコンは送らない", async () => {
+test("顔写真を選ぶと縮めて置き、その URL が行に載る", async () => {
   const { onSubmit, onUploadPhoto } = setup();
   fillValid();
-  fireEvent.click(icon("波"));
   await pickFace();
-  // 顔写真を選んだら、アイコンは外れる
-  expect(icon("波").getAttribute("aria-pressed")).toBe("false");
   submit();
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onUploadPhoto).toHaveBeenCalledTimes(1);
   expect(lastRow(onSubmit)).toMatchObject({
     seller_face_url: FACE_URL,
-    seller_icon: null,
-  });
-});
-
-test("顔写真のあとにアイコンを選ぶと、顔写真が外れて、置かない", async () => {
-  const { onSubmit, onUploadPhoto } = setup();
-  fillValid();
-  await pickFace();
-  fireEvent.click(icon("えび"));
-  expect(screen.queryByRole("img", { name: "選んだ顔写真" })).toBeNull();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onUploadPhoto).not.toHaveBeenCalled();
-  expect(lastRow(onSubmit)).toMatchObject({
-    seller_face_url: null,
-    seller_icon: "shrimp",
   });
 });
 
@@ -247,7 +210,6 @@ test("出品できたら、プロフィールを端末に覚える。次の出�
   type(BOAT, "第三海幸丸");
   type(METHOD, "一本釣り");
   type(NOTE, "よろしく");
-  fireEvent.click(icon("いかり"));
   submit();
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
   expect((screen.getByLabelText(BOAT) as HTMLInputElement).value).toBe(
@@ -259,14 +221,12 @@ test("出品できたら、プロフィールを端末に覚える。次の出�
   expect((screen.getByLabelText(NOTE) as HTMLTextAreaElement).value).toBe(
     "よろしく",
   );
-  expect(icon("いかり").getAttribute("aria-pressed")).toBe("true");
 
   cleanup();
   setup();
   expect((screen.getByLabelText(BOAT) as HTMLInputElement).value).toBe(
     "第三海幸丸",
   );
-  expect(icon("いかり").getAttribute("aria-pressed")).toBe("true");
 });
 
 test("顔写真の URL を覚え、次の出品では置き直さずに同じ顔写真を使う", async () => {
@@ -306,23 +266,6 @@ test("前回の顔写真を外して出品すると、端末からも消える",
     .toMatchObject({ sellerFaceUrl: "", sellerBoat: "第三海幸丸" });
 });
 
-test("前回の顔写真があっても、アイコンを選べば顔写真は送らない", async () => {
-  localStorage.setItem(
-    "fishtech:seller-profile",
-    JSON.stringify({ sellerFaceUrl: FACE_URL }),
-  );
-  const { onSubmit } = setup();
-  fillValid();
-  fireEvent.click(icon("船"));
-  expect(screen.queryByRole("img", { name: "前回の顔写真" })).toBeNull();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(lastRow(onSubmit)).toMatchObject({
-    seller_face_url: null,
-    seller_icon: "boat",
-  });
-});
-
 test("出品に失敗したときは、プロフィールを覚えない", async () => {
   setup({ onSubmit: vi.fn<Props["onSubmit"]>().mockResolvedValue({ error: "失敗（テスト）" }) });
   fillValid();
@@ -345,11 +288,10 @@ test("接続先と合わない前回の顔写真 URL は使わない", async () 
   expect(lastRow(onSubmit).seller_face_url).toBeNull();
 });
 
-test("onUploadPhoto が無いときは、顔写真の欄を出さない（アイコンと文字は出す）", () => {
+test("onUploadPhoto が無いときは、顔写真の欄を出さない（文字の欄は出す）", () => {
   setup({ onUploadPhoto: null });
   expect(screen.queryByLabelText(FACE_LABEL)).toBeNull();
   expect(screen.getByLabelText(BOAT)).toBeTruthy();
-  expect(icon("船")).toBeTruthy();
 });
 
 test("魚の写真と顔写真は別々に選べて、別々に置かれる", async () => {

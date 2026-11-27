@@ -20,8 +20,7 @@ export type Lot = {
   seller_boat: string | null; // 出品者のプロフィール（#51）。すべて任意で、無ければ null。出品後は書き換えられない
   seller_method: string | null; // 漁法のこだわり
   seller_note: string | null; // ひとこと
-  seller_face_url: string | null; // 顔写真の公開 URL（アイコンとはどちらか一方）
-  seller_icon: string | null; // アイコンのキー（SELLER_ICONS）
+  seller_face_url: string | null; // 顔写真の公開 URL
   buyer: string | null;
   buyer_kind: BuyerKind; // 買ったのが業者か消費者か（#49）。売れていない行と、0010 より前の購入は business
   buyer_region: Region | null; // 買い手の届け先の地域（#48）。0009 より前の購入と、地域を送らない購入は null
@@ -54,7 +53,6 @@ export type SellerProfileInfo = Pick<
   | "seller_method"
   | "seller_note"
   | "seller_face_url"
-  | "seller_icon"
 >;
 
 // 「食べたい」を押した魚（#48）。魚の情報に、売れ先（買い手の屋号と届け先の地域）と売れた時刻を足す。値段は持たない

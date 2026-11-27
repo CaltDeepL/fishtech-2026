@@ -60,7 +60,6 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     seller_method: null,
     seller_note: null,
     seller_face_url: null,
-    seller_icon: null,
   });
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",

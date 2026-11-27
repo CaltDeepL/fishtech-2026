@@ -35,7 +35,6 @@ const valid: LotFormValues = {
   sellerBoat: "",
   sellerMethod: "",
   sellerNote: "",
-  sellerIcon: "",
   sellerFaceUrl: "",
 };
 
@@ -190,7 +189,6 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     seller_method: null,
     seller_note: null,
     seller_face_url: null,
-    seller_icon: null,
   });
   expect(Object.keys(row)).not.toContain("buyer");
 });
@@ -293,15 +291,6 @@ test("プロフィールの文字数は、絵文字 1 つを 1 文字と数え�
   expect(boat("🐟".repeat(SELLER_BOAT_MAX_LENGTH + 1))).toBeDefined();
 });
 
-test("アイコンは決まったキーか空だけ", () => {
-  const icon = (sellerIcon: string) =>
-    validateLotForm({ ...valid, sellerIcon }, NOW).sellerIcon;
-  expect(icon("")).toBeUndefined();
-  expect(icon("boat")).toBeUndefined();
-  expect(icon("ship")).toBeDefined();
-  expect(icon("⛵")).toBeDefined();
-});
-
 test("toLotInsert：プロフィールは前後の空白を除き、空欄は null にする", () => {
   const row = toLotInsert(
     {
@@ -317,17 +306,10 @@ test("toLotInsert：プロフィールは前後の空白を除き、空欄は nu
   expect(row.seller_note).toBe("よろしくお願いします");
 });
 
-test("toLotInsert：アイコンを送る。顔写真があるときはアイコンを送らない（どちらか一方）", () => {
-  const v = { ...valid, sellerIcon: "boat" };
-  expect(toLotInsert(v, NOW)).toMatchObject({
-    seller_icon: "boat",
-    seller_face_url: null,
-  });
-  expect(toLotInsert(v, NOW, null, FACE)).toMatchObject({
-    seller_icon: null,
-    seller_face_url: FACE,
-  });
-  expect(toLotInsert({ ...valid, sellerIcon: "ship" }, NOW).seller_icon).toBeNull();
+test("toLotInsert：顔写真の URL を seller_face_url に入れる（無ければ null）", () => {
+  expect(toLotInsert(valid, NOW, null, FACE).seller_face_url).toBe(FACE);
+  expect(toLotInsert(valid, NOW, null, null).seller_face_url).toBeNull();
+  expect(toLotInsert(valid, NOW).seller_face_url).toBeNull();
 });
 
 test("initialValues：プロフィールを渡さなければ空、渡せばそのまま入る", () => {

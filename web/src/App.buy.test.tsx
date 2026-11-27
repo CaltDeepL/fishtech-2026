@@ -47,7 +47,6 @@ const running: Lot = {
   seller_method: null,
   seller_note: null,
   seller_face_url: null,
-  seller_icon: null,
 };
 
 beforeEach(() => {

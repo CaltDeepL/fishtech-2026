@@ -22,7 +22,6 @@ import {
   saveSeller,
   saveSellerProfile,
 } from "@/lib/seller";
-import { SELLER_ICONS } from "@/lib/sellerIcon";
 import {
   DECLINES_MIN,
   DURATIONS_MIN,
@@ -206,22 +205,10 @@ export function LotForm({
   const fish = usePhotoPicker(resizePhoto); // 魚の写真（#47）
   const face = usePhotoPicker(resizePhoto); // 出品者の顔写真（#51）
 
-  // 顔写真を選んだらアイコンを外す（どちらか一方）
-  async function handleFaceChange(e: ChangeEvent<HTMLInputElement>) {
-    const picked = await face.select(e);
-    if (picked) setValues((v) => ({ ...v, sellerIcon: "" }));
-  }
-
   // 顔写真（選んだもの・前回のもの）を外す。外したあと出品に成功すると、前回の URL も端末から消える
   function removeFace() {
     face.clear();
     setValues((v) => ({ ...v, sellerFaceUrl: "" }));
-  }
-
-  // アイコンを選ぶ（もう一度押すと外す）。選んだら顔写真を外す
-  function toggleIcon(key: string) {
-    setValues((v) => ({ ...v, sellerIcon: v.sellerIcon === key ? "" : key }));
-    if (values.sellerIcon !== key) removeFace();
   }
 
   const bind = (key: keyof LotFormValues) => ({
@@ -265,9 +252,9 @@ export function LotForm({
       setSubmitError(faceUp.error);
       return;
     }
-    // 顔写真：今選んだもの、無ければ前回の URL（自分の接続先のものだけ）。アイコンを選んでいれば顔写真は無い
+    // 顔写真：今選んだもの、無ければ前回の URL（自分の接続先のものだけ）
     const faceUrl =
-      values.sellerIcon !== "" || !onUploadPhoto
+      !onUploadPhoto
         ? null
         : (faceUp.url ??
           (isPhotoUrl(values.sellerFaceUrl, import.meta.env.VITE_SUPABASE_URL)
@@ -288,7 +275,6 @@ export function LotForm({
       sellerBoat: values.sellerBoat.trim(),
       sellerMethod: values.sellerMethod.trim(),
       sellerNote: values.sellerNote.trim(),
-      sellerIcon: faceUrl === null ? values.sellerIcon : "",
       sellerFaceUrl: faceUrl ?? "", // 外したときは、前回の URL を端末から消す
     });
     setDone(true);
@@ -515,54 +501,18 @@ export function LotForm({
             placeholder="例：今朝の海はおだやかでした"
           />
         </Field>
-        <div
-          role="group"
-          aria-labelledby="sellerIcon-label"
-          className="flex flex-col gap-1.5"
-        >
-          <span id="sellerIcon-label" className="text-sm font-medium">
-            顔写真の代わりのアイコン（任意）
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {SELLER_ICONS.map(({ key, emoji, label }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={values.sellerIcon === key}
-                aria-label={label}
-                disabled={submitting}
-                onClick={() => toggleIcon(key)}
-                className={cn(
-                  "flex size-12 items-center justify-center rounded-full border text-2xl",
-                  values.sellerIcon === key
-                    ? "border-shu bg-shu/10 ring-2 ring-shu"
-                    : "bg-background",
-                )}
-              >
-                <span aria-hidden>{emoji}</span>
-              </button>
-            ))}
-          </div>
-          {errors.sellerIcon && (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.sellerIcon}
-            </p>
-          )}
-        </div>
         {onUploadPhoto && (
           <PhotoField
             id="facePhoto"
-            label="顔写真（任意。選ぶとアイコンは外れます）"
+            label="顔写真（任意）"
             picker={face}
             submitting={submitting}
             previewAlt="選んだ顔写真"
             previewClass="size-24 rounded-full bg-muted object-cover"
             removeLabel="顔写真を外す"
-            onChange={(e) => void handleFaceChange(e)}
+            onChange={(e) => void face.select(e)}
             onRemove={removeFace}
-            remembered={
-              values.sellerIcon === "" ? values.sellerFaceUrl : ""
-            }
+            remembered={values.sellerFaceUrl}
           />
         )}
       </Group>

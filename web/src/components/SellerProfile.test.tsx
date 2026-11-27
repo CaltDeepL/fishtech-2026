@@ -17,7 +17,6 @@ const none = {
   seller_method: null,
   seller_note: null,
   seller_face_url: null,
-  seller_icon: null,
 };
 
 test("SellerProfile：顔写真・船名・漁法のこだわり・ひとことを出す", () => {
@@ -29,7 +28,6 @@ test("SellerProfile：顔写真・船名・漁法のこだわり・ひとこと�
         seller_method: "一本釣りで、釣ってすぐ神経締め",
         seller_note: "今朝の海はおだやかでした",
         seller_face_url: FACE,
-        seller_icon: null,
       }}
     />,
   );
@@ -43,11 +41,11 @@ test("SellerProfile：顔写真・船名・漁法のこだわり・ひとこと�
   ).toBe(FACE);
 });
 
-test("SellerProfile：アイコンだけでも枠を出す。無い項目の見出しは出さない", () => {
+test("SellerProfile：顔写真だけでも枠を出す。無い項目の見出しは出さない", () => {
   render(
-    <SellerProfile seller="山田水産" profile={{ ...none, seller_icon: "boat" }} />,
+    <SellerProfile seller="山田水産" profile={{ ...none, seller_face_url: FACE }} />,
   );
-  expect(screen.getByRole("img", { name: "アイコン：船" }).textContent).toBe("⛵");
+  expect(screen.getByRole("img", { name: "山田水産の顔写真" })).toBeTruthy();
   expect(screen.queryByText("漁法のこだわり")).toBeNull();
   expect(screen.queryByText("ひとこと")).toBeNull();
   expect(screen.queryByText(/^船：/)).toBeNull();
@@ -73,17 +71,17 @@ test("SellerProfile：空白だけの文字は無いものとして扱い、読�
   expect(container.firstChild).toBeNull();
 });
 
-test("SellerBadge：顔写真（またはアイコン）と、屋号（船名）を 1 行で出す", () => {
+test("SellerBadge：顔写真と、屋号（船名）を 1 行で出す", () => {
   render(
     <SellerBadge
       seller="山田水産"
-      profile={{ ...none, seller_boat: "第三海幸丸", seller_icon: "fish" }}
+      profile={{ ...none, seller_boat: "第三海幸丸", seller_face_url: FACE }}
     />,
   );
   expect(screen.getByTestId("seller-badge").textContent).toContain(
     "山田水産（第三海幸丸）",
   );
-  expect(screen.getByRole("img", { name: "アイコン：魚" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "山田水産の顔写真" })).toBeTruthy();
 });
 
 test("SellerBadge：船名だけでも出し、屋号だけを足す。ひとことと漁法は一覧に出さない", () => {
@@ -99,7 +97,7 @@ test("SellerBadge：船名だけでも出し、屋号だけを足す。ひとこ
   expect(text).not.toContain("漁法");
 });
 
-test("SellerBadge：顔写真・アイコン・船名のどれも無ければ、何も出さない（一覧は今までどおり）", () => {
+test("SellerBadge：顔写真・船名のどれも無ければ、何も出さない（一覧は今までどおり）", () => {
   const { container } = render(
     <SellerBadge
       seller="山田水産"

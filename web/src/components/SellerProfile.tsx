@@ -10,7 +10,7 @@ type Props = {
   profile: SellerProfileColumns;
 };
 
-// 魚のページの、出品者のプロフィールの枠（#51）：顔写真かアイコン、屋号・船名、漁法のこだわり、ひとこと。
+// 魚のページの、出品者のプロフィールの枠（#51）：顔写真、屋号・船名、漁法のこだわり、ひとこと。
 // 何も入っていない出品には、枠ごと出さない
 export function SellerProfile({ seller, profile }: Props) {
   if (!hasSellerProfile(profile, import.meta.env.VITE_SUPABASE_URL)) return null;

@@ -53,7 +53,6 @@ const lot: Lot = {
   seller_method: null,
   seller_note: null,
   seller_face_url: null,
-  seller_icon: null,
 };
 
 // QR を読むのは買われたあとなので、売約済みでも開ける
@@ -516,7 +515,8 @@ test("出品者のプロフィールがあれば魚のページに枠を出し�
       seller_boat: "第三海幸丸",
       seller_method: "一本釣りで、釣ってすぐ神経締め",
       seller_note: "今朝の海はおだやかでした",
-      seller_icon: "wave",
+      seller_face_url:
+        "https://abcdefgh.supabase.co/storage/v1/object/public/lot-photos/33333333-3333-4333-8333-333333333333.jpg",
     },
   });
   const { unmount } = render(<FishPage lotId={ID} />);
@@ -526,7 +526,7 @@ test("出品者のプロフィールがあれば魚のページに枠を出し�
   expect(frame.textContent).toContain("船：第三海幸丸");
   expect(frame.textContent).toContain("一本釣りで、釣ってすぐ神経締め");
   expect(frame.textContent).toContain("今朝の海はおだやかでした");
-  expect(screen.getByRole("img", { name: "アイコン：波" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "山田水産の顔写真" })).toBeTruthy();
   unmount();
 
   vi.mocked(fetchLot).mockResolvedValue({ lot });
