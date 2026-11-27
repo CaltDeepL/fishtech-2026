@@ -6,6 +6,7 @@ import {
   MessageCircleQuestionMark,
   PackagePlus,
   RefreshCw,
+  Settings,
   Store,
   type LucideIcon,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { TodaySummary } from "@/components/TodaySummary";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Lot } from "@/lib/auction";
@@ -25,6 +26,7 @@ import {
   saveRegion,
   validateBuyer,
 } from "@/lib/buyer";
+import { BUSINESS_SETTINGS_PATH } from "@/lib/route";
 import { REGIONS, isRegion } from "@/lib/shipping";
 import {
   buyLot,
@@ -113,20 +115,34 @@ function App() {
           <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
             <Fish className="size-5" aria-hidden />
           </span>
-          <h1 className="text-lg font-bold tracking-wide">FishTech 競り下げ</h1>
-          <span className="rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
+          <h1 className="min-w-0 truncate text-lg font-bold tracking-wide">
+            FishTech 競り下げ
+          </h1>
+          <span className="shrink-0 rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
             業者版
           </span>
-          {client && (
-            <Button
-              variant="ghost"
-              className="ml-auto h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
-              onClick={() => void reload()}
+          <div className="ml-auto flex items-center">
+            <a
+              href={BUSINESS_SETTINGS_PATH}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "size-10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground",
+              )}
             >
-              <RefreshCw aria-hidden />
-              更新
-            </Button>
-          )}
+              <Settings className="size-5" aria-hidden />
+              <span className="sr-only">設定</span>
+            </a>
+            {client && (
+              <Button
+                variant="ghost"
+                className="h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+                onClick={() => void reload()}
+              >
+                <RefreshCw aria-hidden />
+                更新
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 

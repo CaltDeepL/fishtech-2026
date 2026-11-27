@@ -23,12 +23,16 @@ export type Screen =
   | { kind: "home" }
   | { kind: "business" }
   | { kind: "consumer" }
+  | { kind: "business-settings" } // 設定画面（見た目だけ。#64）
+  | { kind: "consumer-settings" }
   | { kind: "lot"; id: string }
   | { kind: "invalid" };
 
 export const HOME_PATH = "/";
 export const BUSINESS_PATH = "/?view=business";
 export const CONSUMER_PATH = "/?view=consumer";
+export const BUSINESS_SETTINGS_PATH = "/?view=business-settings";
+export const CONSUMER_SETTINGS_PATH = "/?view=consumer-settings";
 
 export function parseScreen(search: string): Screen {
   const lot = parseLotId(search);
@@ -36,5 +40,7 @@ export function parseScreen(search: string): Screen {
   const view = new URLSearchParams(search).get("view");
   if (view === "business") return { kind: "business" };
   if (view === "consumer") return { kind: "consumer" };
+  if (view === "business-settings") return { kind: "business-settings" };
+  if (view === "consumer-settings") return { kind: "consumer-settings" };
   return { kind: "home" };
 }

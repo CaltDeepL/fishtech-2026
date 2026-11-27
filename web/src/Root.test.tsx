@@ -124,6 +124,42 @@ test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取�
   expect(subscribeLotChanges).not.toHaveBeenCalled(); // 業者版の購読も張らない
 });
 
+test("設定画面への入口が、消費者版（一覧・魚のページ）と業者版にある（#64）", async () => {
+  const consumer = render(<Root search="?view=consumer" />);
+  await screen.findByRole("link", { name: /ノドグロ/ });
+  expect(screen.getByRole("link", { name: "設定" }).getAttribute("href")).toBe(
+    "/?view=consumer-settings",
+  );
+  consumer.unmount();
+
+  const fish = render(<Root search={`?lot=${ID}`} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.getByRole("link", { name: "設定" }).getAttribute("href")).toBe(
+    "/?view=consumer-settings",
+  );
+  fish.unmount();
+
+  render(<Root search="?view=business" />);
+  await screen.findByRole("button", { name: "ノドグロを買う" });
+  expect(screen.getByRole("link", { name: "設定" }).getAttribute("href")).toBe(
+    "/?view=business-settings",
+  );
+});
+
+test("?view=consumer-settings / business-settings なら設定画面。一覧の取得も購読もしない（#64）", () => {
+  const consumer = render(<Root search="?view=consumer-settings" />);
+  expect(screen.getByRole("heading", { name: "設定" })).toBeTruthy();
+  expect(screen.getByLabelText("名前（ニックネーム）")).toBeTruthy();
+  consumer.unmount();
+
+  render(<Root search="?view=business-settings" />);
+  expect(screen.getByRole("heading", { name: "設定" })).toBeTruthy();
+  expect(screen.getByLabelText("屋号・店名")).toBeTruthy();
+  expect(fetchLots).not.toHaveBeenCalled();
+  expect(fetchFishCards).not.toHaveBeenCalled();
+  expect(subscribeLotChanges).not.toHaveBeenCalled();
+});
+
 test("?lot= が不正でも、業者版に落とさず「見つかりません」を出す", async () => {
   render(<Root search="?lot=abc" />);
   expect(await screen.findByText("魚が見つかりません")).toBeTruthy();
