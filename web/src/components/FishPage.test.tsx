@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Lot } from "@/lib/auction";
@@ -52,6 +53,7 @@ const lot: Lot = {
   seller_boat: null,
   seller_method: null,
   seller_note: null,
+  brand: null,
   seller_face_url: null,
 };
 
@@ -573,4 +575,46 @@ test("食べたいが 5 人以上なら「人気」が出る（#52）", async ()
   const badges = screen.getByTestId("fish-badges");
   expect(badges.textContent).toContain("人気");
   expect(badges.textContent).toContain("5 人以上");
+});
+
+test("出品者が選んだブランドのバッジと、「出品者が申告」・時期の目安・出典が出る（#62）", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...lot, brand: "kano_gani" },
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  const badges = screen.getByTestId("fish-badges");
+  expect(badges.textContent).toContain("加能ガニ");
+  expect(badges.textContent).toContain("出品者が申告したブランド");
+  expect(badges.textContent).toContain("11/6〜3/20");
+  const link = within(badges).getByRole("link", {
+    name: "石川県「百万石の極み」",
+  });
+  expect(link.getAttribute("href")).toBe(
+    "https://www.pref.ishikawa.lg.jp/nousei/brand/hyakumngokunokiwami.html",
+  );
+  // ロゴ（画像）は使わない。文字のバッジだけ
+  expect(within(badges).queryByRole("img")).toBeNull();
+});
+
+test("ブランドがあっても、ほかのバッジ（旬・人気）と並んで出る。ブランドが先頭（#62）", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({
+    lot: { ...lot, species: "サケ", brand: "kobako_gani", wants_count: 5 },
+  });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "サケ" });
+  const items = within(screen.getByTestId("fish-badges"))
+    .getAllByRole("list")[0]
+    .querySelectorAll("li");
+  expect([...items].map((li) => li.textContent)).toEqual([
+    "香箱ガニ",
+    "旬",
+    "人気",
+  ]);
+});
+
+test("ブランドが無い魚には、ブランドのバッジも出品者の申告の文も出ない（#62）", async () => {
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(document.body.textContent).not.toContain("出品者が申告したブランド");
 });

@@ -36,6 +36,7 @@ const valid: LotFormValues = {
   sellerMethod: "",
   sellerNote: "",
   sellerFaceUrl: "",
+  brand: "",
 };
 
 test("出品者は必須で、前後の空白を除いて 30 文字まで", () => {
@@ -188,6 +189,7 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     seller_boat: null,
     seller_method: null,
     seller_note: null,
+    brand: null,
     seller_face_url: null,
   });
   expect(Object.keys(row)).not.toContain("buyer");
@@ -335,4 +337,25 @@ test("プロフィールの上限：DB の check 制約（0012）と同じ", () 
   expect(max("seller_boat")).toBe(SELLER_BOAT_MAX_LENGTH);
   expect(max("seller_method")).toBe(SELLER_METHOD_MAX_LENGTH);
   expect(max("seller_note")).toBe(SELLER_NOTE_MAX_LENGTH);
+});
+
+test("ブランド（#62）：初期値は空。許可リストのコードか空だけ通し、それ以外は弾く", () => {
+  expect(initialValues(NOW).brand).toBe("");
+  expect(validateLotForm({ ...valid, brand: "" }, NOW).brand).toBeUndefined();
+  expect(
+    validateLotForm({ ...valid, brand: "kano_gani" }, NOW).brand,
+  ).toBeUndefined();
+  expect(validateLotForm({ ...valid, brand: "kaga" }, NOW).brand).toBeTruthy();
+  expect(
+    validateLotForm({ ...valid, brand: "加能ガニ" }, NOW).brand,
+  ).toBeTruthy();
+});
+
+test("toLotInsert：ブランドは許可リストのコードだけ入れ、空は null（#62）", () => {
+  expect(toLotInsert({ ...valid, brand: "" }, NOW).brand).toBeNull();
+  expect(toLotInsert({ ...valid, brand: "noto_torigai" }, NOW).brand).toBe(
+    "noto_torigai",
+  );
+  // validateLotForm を通らなかった値は、送らない
+  expect(toLotInsert({ ...valid, brand: "kaga" }, NOW).brand).toBeNull();
 });

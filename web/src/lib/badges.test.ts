@@ -5,6 +5,8 @@ import {
   RARE_RATIO,
   SEASON_RATIO,
   badgesFor,
+  brandBadge,
+  brandBadges,
   isPopular,
   judgeSeason,
 } from "./badges";
@@ -139,5 +141,31 @@ describe("badgesFor（実データ prices.json）", () => {
       lookup,
     );
     expect(badges.map((b) => b.kind)).toEqual(["popular"]);
+  });
+});
+
+describe("brandBadge / brandBadges（#62）", () => {
+  it("ブランドなし・許可外は null（brandBadges は空）", () => {
+    expect(brandBadge(null)).toBeNull();
+    expect(brandBadge(undefined)).toBeNull();
+    expect(brandBadge("kaga")).toBeNull();
+    expect(brandBadges(null)).toEqual([]);
+  });
+
+  it("表示名のバッジ。根拠に「出品者が申告」・時期の目安、出典を添える", () => {
+    const b = brandBadge("wajima_awabi");
+    expect(b?.kind).toBe("brand");
+    expect(b?.label).toBe("輪島海女採りあわび");
+    expect(b?.reason).toContain("出品者が申告");
+    expect(b?.reason).toContain("百万石の極み");
+    expect(b?.reason).toContain("7〜9 月");
+    expect(b?.source?.url).toMatch(/^https:\/\//);
+    expect(b?.source?.label).toBeTruthy();
+    expect(brandBadges("kano_gani")).toHaveLength(1);
+  });
+
+  it("badgesFor の判定には混ぜない（brand は badgesFor から出ない）", () => {
+    const badges = badgesFor({ species: "ズワイガニ", wantsCount: 99 }, new Date(2025, 10, 15));
+    expect(badges.map((b) => b.kind)).not.toContain("brand");
   });
 });

@@ -13,7 +13,7 @@ import {
   type FishCard,
 } from "@/lib/auction";
 import { Input } from "@/components/ui/input";
-import { badgesFor } from "@/lib/badges";
+import { badgesFor, brandBadges } from "@/lib/badges";
 import { formatElapsed } from "@/lib/elapsed";
 import { formatDateTime } from "@/lib/format";
 import { fetchFishCards } from "@/lib/lots";
@@ -228,10 +228,13 @@ function ReadyList({
                     {formatElapsed(lot.landed_at, now)}
                   </span>
                   <FreshnessBadges
-                    badges={badgesFor(
-                      { species: lot.species, wantsCount: lot.wants_count },
-                      now,
-                    )}
+                    badges={[
+                      ...brandBadges(lot.brand),
+                      ...badgesFor(
+                        { species: lot.species, wantsCount: lot.wants_count },
+                        now,
+                      ),
+                    ]}
                   />
                   <SellerBadge seller={lot.seller} profile={lot} />
                   {consumerOffer(lot, now) === "open" && (

@@ -1,3 +1,4 @@
+import { BRANDS, BRAND_SOURCE } from "./brand.ts";
 import { lookupMonthly, type MonthlyLookup } from "./prices";
 
 // 魚のバッジ（#52）。しきい値と根拠の文は、ここだけで決める。
@@ -33,11 +34,12 @@ export function isPopular(wantsCount: number): boolean {
   return wantsCount >= POPULAR_MIN_WANTS;
 }
 
-export type BadgeKind = "season" | "rare" | "popular";
+export type BadgeKind = "season" | "rare" | "popular" | "brand";
 export type Badge = {
   kind: BadgeKind;
   label: string; // バッジに出す短い言葉
   reason: string; // しきい値と根拠（魚のページに出す）
+  source?: { label: string; url: string }; // 出典（魚のページに、リンクで出す）
 };
 
 type Input = { species: string; wantsCount: number };
@@ -74,4 +76,22 @@ export function badgesFor(
     });
   }
   return badges;
+}
+
+// ブランド（#62）のバッジ。出品者の申告なので、根拠にそう書く。ブランドなし・許可リスト外は null
+export function brandBadge(code: string | null | undefined): Badge | null {
+  const brand = BRANDS.find((b) => b.code === code);
+  if (!brand) return null;
+  return {
+    kind: "brand",
+    label: brand.label,
+    reason: `出品者が申告したブランドです（このアプリでは認定を確かめていません）。石川県「百万石の極み」の認定品目で、出荷時期の目安は ${brand.season}`,
+    source: BRAND_SOURCE,
+  };
+}
+
+// 並べて使う用。ブランドなしは空の配列（旬・人気・めずらしいの判定には混ぜない）
+export function brandBadges(code: string | null | undefined): Badge[] {
+  const b = brandBadge(code);
+  return b ? [b] : [];
 }

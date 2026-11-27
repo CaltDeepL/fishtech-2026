@@ -33,6 +33,7 @@ const base: Lot = {
   seller_boat: null,
   seller_method: null,
   seller_note: null,
+  brand: null,
   seller_face_url: null,
 };
 
@@ -111,6 +112,7 @@ test("sortFish：消費者版は新しい順と人気順だけ", () => {
     seller_boat: null,
     seller_method: null,
     seller_note: null,
+    brand: null,
     seller_face_url: null,
     created_at: ago(min),
     wants_count: wants,

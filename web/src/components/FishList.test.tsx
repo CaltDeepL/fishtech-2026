@@ -40,6 +40,7 @@ const card = (o: Partial<FishCard>): FishCard => ({
   seller_boat: null,
   seller_method: null,
   seller_note: null,
+  brand: null,
   seller_face_url: null,
   starts_at: START,
   duration_sec: 900,
@@ -281,4 +282,22 @@ test("カードに、旬・人気のバッジが出る。付かない魚には�
   expect(badgesOf("サケ")?.textContent).toBe("旬");
   expect(badgesOf("ノドグロ")?.textContent).toBe("人気");
   expect(badgesOf("ないさかな")).toBeNull();
+});
+
+test("カードに、ブランドのバッジが出る。根拠の文は出さない。ブランドが無い魚には出ない（#62）", async () => {
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({ id: "b", species: "ズワイガニ", brand: "kano_gani" }),
+      card({ id: "n", species: "ないさかな" }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ズワイガニ");
+  const badgesOf = (species: string) =>
+    within(screen.getByText(species).closest("a") as HTMLElement).queryByTestId(
+      "fish-badges",
+    );
+  expect(badgesOf("ズワイガニ")?.textContent).toBe("加能ガニ");
+  expect(badgesOf("ないさかな")).toBeNull();
+  expect(document.body.textContent).not.toContain("出品者が申告したブランド");
 });
