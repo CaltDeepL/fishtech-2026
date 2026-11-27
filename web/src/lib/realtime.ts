@@ -5,7 +5,7 @@ export const CHANGE_DEBOUNCE_MS = 300;
 
 let seq = 0;
 
-// lots（出品・購入）と wants（「食べたい」）の変更を「変わった」の合図としてだけ受け、onChange を呼ぶ。
+// lots（出品・購入）と wants（「食べたい」）と lot_portions（小分けの購入。#66）の変更を「変わった」の合図としてだけ受け、onChange を呼ぶ。
 // 中身は使わず、画面は fetchLots で取り直す（取りこぼしても次の取り直しで正しい値に戻る）。
 // 購読が（再）成立したときも呼び、切断中の変更を埋める。戻り値で購読を解除する
 export function subscribeLotChanges(
@@ -31,6 +31,12 @@ export function subscribeLotChanges(
     .on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "wants" },
+      notify,
+    )
+    // 小分けが売れた（#66）。残り n / m が減る
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "lot_portions" },
       notify,
     )
     .subscribe((status, err) => {

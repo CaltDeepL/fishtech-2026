@@ -5,6 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { FishCard } from "@/lib/auction";
 
@@ -19,6 +20,7 @@ vi.mock("@/lib/useNow", () => ({ useNow: vi.fn() }));
 import { FishList } from "./FishList";
 import { markWanted } from "@/lib/device";
 import { fetchFishCards, fetchWantedFish } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 import { useNow } from "@/lib/useNow";
 
 // 開始 2026-11-27 09:00 JST・900 秒で終了（09:15）。窓は 09:45 まで（30 分）
@@ -166,7 +168,6 @@ test("「食べたい」を押した魚があれば、一覧の上にその魚�
         ...card({ id: "a", species: "ノドグロ" }),
         buyer: "銀座の寿司店",
         buyer_region: "関東",
-        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       },
     ],
@@ -236,7 +237,6 @@ test("「食べたい」を押した魚の欄にも、売れ残りの買える�
         ...card({ id: "a", species: "ノドグロ" }),
         buyer: null,
         buyer_region: null,
-        buyer_kind: "business",
       },
     ],
   });
@@ -319,4 +319,84 @@ test("カードに、ブランドのバッジが出る。根拠の文は出さ�
   expect(badgesOf("ズワイガニ")?.textContent).toBe("加能ガニ");
   expect(badgesOf("ないさかな")).toBeNull();
   expect(document.body.textContent).not.toContain("出品者が申告したブランド");
+});
+
+// ── 小分け（#66）──────────────────────────────────────────
+const rowsOf = (...sold: boolean[]) =>
+  sold.map((x, i) => ({
+    id: `p${i + 1}`,
+    no: i + 1,
+    sold_at: x ? "2026-11-27T09:20:00+09:00" : null,
+  }));
+
+test("小分けのロットは、「いま買える」に、1 つの量と残り n / m を添える。分けないロットには添えない（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "a",
+        species: "ノドグロ",
+        amount_kg: 2.5,
+        portions: 4,
+        lot_portions: rowsOf(true, true, false, false),
+      }),
+      card({ id: "b", species: "甘エビ", amount_kg: 40 }), // 分けない
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.getAllByText("いま買える・あと 30:00")).toHaveLength(2);
+  expect(screen.getAllByText(/残り/)).toHaveLength(1);
+  expect(screen.getByText("1 つ 625g・残り 2 / 4")).toBeTruthy();
+});
+
+test("小分けが全部売れた魚には「いま買える」も残りも出さない。残りが減った分だけ表示が変わる（#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "a",
+        species: "ノドグロ",
+        amount_kg: 2,
+        portions: 2,
+        lot_portions: rowsOf(true, true),
+      }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByText(/いま買える/)).toBeNull();
+  expect(screen.queryByText(/残り/)).toBeNull();
+});
+
+test("変更の合図（小分けが売れた）が来ると一覧を取り直し、残りが減る（Realtime。#66）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  const lotWith = (...sold: boolean[]) =>
+    card({
+      id: "a",
+      species: "ノドグロ",
+      amount_kg: 2,
+      portions: 4,
+      lot_portions: rowsOf(...sold),
+    });
+  vi.mocked(fetchFishCards)
+    .mockResolvedValueOnce({ lots: [lotWith(true, false, false, false)] })
+    .mockResolvedValueOnce({ lots: [lotWith(true, true, false, false)] });
+  render(<FishList />);
+  expect(await screen.findByText("1 つ 500g・残り 3 / 4")).toBeTruthy();
+  // WantedList は押した魚が無いので購読しない。一覧の購読が 1 本だけ張られている
+  expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
+  const onChange = vi.mocked(subscribeLotChanges).mock.calls[0][1];
+  await act(async () => onChange());
+  expect(await screen.findByText("1 つ 500g・残り 2 / 4")).toBeTruthy();
+  expect(fetchFishCards).toHaveBeenCalledTimes(2);
+});
+
+test("一覧を離れたら購読を解除する（#66）", async () => {
+  const unsubscribe = vi.fn();
+  vi.mocked(subscribeLotChanges).mockReturnValue(unsubscribe);
+  const { unmount } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  unmount();
+  expect(unsubscribe).toHaveBeenCalled();
 });

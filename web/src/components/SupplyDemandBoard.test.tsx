@@ -35,6 +35,7 @@ function lot(overrides: Partial<Lot>): Lot {
     wants_by_reason: {},
     shipping_payer: "seller",
     portions: 1,
+    lot_portions: [{ id: "p1", no: 1, sold_at: null }],
     photo_url: null,
     seller_boat: null,
     seller_method: null,

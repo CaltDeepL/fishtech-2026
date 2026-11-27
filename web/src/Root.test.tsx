@@ -123,7 +123,8 @@ test("?lot=<id> なら消費者版。購入・出品の部品も、一覧の取�
   expect(fetchLots).not.toHaveBeenCalled();
   expect(buyLot).not.toHaveBeenCalled();
   expect(insertLot).not.toHaveBeenCalled();
-  expect(subscribeLotChanges).not.toHaveBeenCalled(); // 業者版の購読も張らない
+  // 業者版の購読は張らない。魚のページ自身が、小分けの残りを取り直すために 1 本だけ張る（#66）
+  expect(subscribeLotChanges).toHaveBeenCalledTimes(1);
 });
 
 test("設定画面への入口が、消費者版（一覧・魚のページ）と業者版にある（#64）", async () => {

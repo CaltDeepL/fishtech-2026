@@ -15,6 +15,7 @@ import { formatElapsed } from "@/lib/elapsed";
 import { formatDateTime, kg } from "@/lib/format";
 import { isPhotoUrl } from "@/lib/photo";
 import { addWant, fetchLot } from "@/lib/lots";
+import { subscribeLotChanges } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
 import { WANT_REASONS, type WantReason } from "@/lib/wantReason";
@@ -54,9 +55,12 @@ export function FishPage({ lotId }: Props) {
     else setLoad({ state: "notFound" });
   }, [client, lotId]);
 
+  // ほかの人が小分けを買ったら、取り直して残り n / m を減らす（#66）。購読が成立したときも取り直される
   useEffect(() => {
     void reload();
-  }, [reload]);
+    if (!client || !lotId) return;
+    return subscribeLotChanges(client, () => void reload());
+  }, [client, lotId, reload]);
 
   async function handleWant() {
     if (!lotId || !client || wanted || busy.current) return;

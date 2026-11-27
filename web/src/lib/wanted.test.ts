@@ -15,7 +15,6 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   photo_url: null,
   buyer: null,
   buyer_region: null,
-  buyer_kind: "business",
   sold_at: null,
   starts_at: "2026-11-27T09:00:00+09:00",
   duration_sec: 900,
@@ -35,7 +34,6 @@ test("売れたら「地域の屋号に届きます」", () => {
       fish({
         buyer: "銀座の寿司店",
         buyer_region: "関東",
-        buyer_kind: "business",
         sold_at: "2026-11-27T09:00:00+09:00",
       }),
     ),
@@ -54,30 +52,58 @@ test("sold_at が無ければ、buyer が入っていても売れた扱いにし
   expect(deliveryNote(fish({ buyer: "銀座の寿司店" })).sold).toBe(false);
 });
 
-test("消費者が買った魚は、名前を出さず、地域だけ出す（#49）", () => {
+const rows = (...sold: boolean[]) =>
+  sold.map((x, i) => ({
+    id: `p${i + 1}`,
+    no: i + 1,
+    sold_at: x ? "2026-11-27T09:20:00+09:00" : null,
+  }));
+
+test("消費者が小分けを全部買った魚は、「売れました」。名前も地域も出さない（#66。lots.sold_at は空のまま）", () => {
   const note = deliveryNote(
-    fish({
-      buyer: "はなこ",
-      buyer_kind: "consumer",
-      buyer_region: "九州",
-      sold_at: "2026-11-27T09:00:00+09:00",
-    }),
+    fish({ portions: 4, lot_portions: rows(true, true, true, true) }),
   );
   expect(note).toEqual({
     sold: true,
-    text: "売れました（九州の個人の方に届きます）",
+    text: "売れました（個人の方に届きます）",
   });
-  expect(note.text).not.toContain("はなこ");
 });
 
-test("消費者が買ったが地域が無いときは、「売れました」だけ", () => {
+test("分ける数 1 の魚を消費者が買ったときも、同じ「売れました」（判定の道は 1 つ）", () => {
+  expect(
+    deliveryNote(fish({ portions: 1, lot_portions: rows(true) })),
+  ).toEqual({ sold: true, text: "売れました（個人の方に届きます）" });
+});
+
+test("小分けが一部だけ売れているあいだは、売れた扱いにせず、残りを出す（#66）", () => {
+  expect(
+    deliveryNote(fish({ portions: 4, lot_portions: rows(true, true, false, false) })),
+  ).toEqual({ sold: false, text: "一部売れました（残り 2 / 4）" });
+  expect(
+    deliveryNote(fish({ portions: 4, lot_portions: rows(true, true, true, false) })),
+  ).toEqual({ sold: false, text: "一部売れました（残り 1 / 4）" });
+});
+
+test("小分けが 1 つも売れていなければ、まだ売れていません（分ける数 4 でも）", () => {
+  expect(
+    deliveryNote(fish({ portions: 4, lot_portions: rows(false, false, false, false) })),
+  ).toEqual({ sold: false, text: "まだ売れていません" });
+});
+
+test("小分けの行が無い魚は、売れた扱いにしない（全部売れたことにならない）", () => {
+  expect(deliveryNote(fish({ portions: 4, lot_portions: [] })).sold).toBe(false);
+});
+
+test("業者が丸ごと買った魚は、小分けが残っていても「屋号に届きます」（業者の購入が先）", () => {
   expect(
     deliveryNote(
       fish({
-        buyer: "はなこ",
-        buyer_kind: "consumer",
+        buyer: "銀座の寿司店",
+        buyer_region: "関東",
         sold_at: "2026-11-27T09:00:00+09:00",
+        portions: 4,
+        lot_portions: rows(false, false, false, false),
       }),
     ),
-  ).toEqual({ sold: true, text: "売れました" });
+  ).toEqual({ sold: true, text: "関東の銀座の寿司店に届きます" });
 });

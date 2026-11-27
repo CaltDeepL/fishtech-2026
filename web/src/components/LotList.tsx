@@ -13,6 +13,7 @@ import { LOT_SORTS, matchesQuery, sortLots, type LotSort } from "@/lib/search";
 import { Button } from "@/components/ui/button";
 import {
   consumerOffer,
+  remainingPortions,
   currentPrice,
   formatCountdown,
   groupLots,
@@ -98,6 +99,9 @@ function LotCard({
   const closed = status === "ended" || status === "sold";
   // 売れ残って終了したあと 30 分は、消費者が下限価格で買える（#49）。業者には「消費者に開放中」と残り時間を出す
   const offerOpen = status === "ended" && consumerOffer(lot, now) === "open";
+  // 消費者に売れた小分けの数（#66）。分けているか、1 つでも売れていれば「n / m 売れた」を出す
+  const soldN = lot.lot_portions.length - remainingPortions(lot.lot_portions);
+  const showCount = lot.portions > 1 || soldN > 0;
   // 購入者負担なら「価格＋送料」の合計も出す（値段が下がるのに合わせて毎秒変わる）
   const fee = buyerFee(lot, region);
   const buyerTotal = fee === null ? null : price + fee;
@@ -226,12 +230,14 @@ function LotCard({
             `${reachedFloor(lot, now) ? "下限価格で止まっています" : "値下げ中"}・終了まで ${formatCountdown(secondsUntilEnd(lot, now))}`}
           {status === "ended" &&
             (offerOpen
-              ? `終了・消費者に開放中（あと ${formatCountdown(secondsUntilOfferEnd(lot, now))}）`
-              : "終了")}
+              ? `終了・消費者に開放中（あと ${formatCountdown(secondsUntilOfferEnd(lot, now))}）${showCount ? `・${soldN} / ${lot.portions} 売れた` : ""}`
+              : showCount
+                ? `終了・消費者に ${soldN} / ${lot.portions} 売れた`
+                : "終了")}
           {status === "sold" &&
-            (lot.buyer_kind === "consumer"
-              ? "売約済み・消費者が購入"
-              : "売約済み")}
+            (lot.sold_at !== null
+              ? "売約済み"
+              : `売約済み・消費者に ${soldN} / ${lot.portions} 売れた`)}
         </span>
       </p>
 

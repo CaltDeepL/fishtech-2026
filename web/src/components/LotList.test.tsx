@@ -43,6 +43,7 @@ function lot(overrides: Partial<Lot>): Lot {
     wants_by_reason: {},
     shipping_payer: "seller",
     portions: 1,
+    lot_portions: [{ id: "p1", no: 1, sold_at: null }],
     photo_url: null,
     seller_boat: null,
     seller_method: null,
@@ -166,21 +167,78 @@ test("終了タブに、終了したロットと売約済み（売約価格）�
   expect(screen.getByText("¥4,800")).toBeTruthy();
 });
 
-test("消費者が買った分は、「消費者が購入」と区別して出る（業者の購入は「売約済み」のまま。#49）", () => {
+const portionRows = (...sold: boolean[]) =>
+  sold.map((x, i) => ({
+    id: `p${i + 1}`,
+    no: i + 1,
+    sold_at: x ? at(-50).toISOString() : null,
+  }));
+
+test("消費者が小分けを全部買った分は、「売約済み・消費者に 4 / 4 売れた」と出る（業者の購入は「売約済み」のまま。#66）", () => {
   const consumerSold = lot({
     id: "c",
     species: "カレイ",
     starts_at: at(-1000).toISOString(),
-    buyer: "はなこ",
-    buyer_kind: "consumer",
-    sold_price: 3000,
-    sold_at: at(-50).toISOString(),
+    portions: 4,
+    lot_portions: portionRows(true, true, true, true), // lots.sold_at は空のまま
   });
   render(<LotList lots={[consumerSold, lots[4]]} now={NOW} />);
   fireEvent.click(tab("終了（2）"));
-  expect(screen.getByText("売約済み・消費者が購入")).toBeTruthy();
+  expect(screen.getByText("売約済み・消費者に 4 / 4 売れた")).toBeTruthy();
   expect(screen.getByText("売約済み")).toBeTruthy();
-  expect(screen.getAllByText(/消費者が購入/)).toHaveLength(1);
+});
+
+test("小分けが一部だけ売れた終了ロットは、窓の中は「開放中」と「2 / 4 売れた」、窓が閉じたあとは「消費者に 2 / 4 売れた」（#66）", () => {
+  // 開始 -1000 秒・900 秒で、終了は NOW の 100 秒前
+  const partly = lot({
+    id: "p",
+    species: "カレイ",
+    starts_at: at(-1000).toISOString(),
+    portions: 4,
+    lot_portions: portionRows(true, true, false, false),
+  });
+  const { rerender } = render(<LotList lots={[partly]} now={NOW} />);
+  fireEvent.click(tab("終了（1）"));
+  expect(
+    screen.getByText("終了・消費者に開放中（あと 28:20）・2 / 4 売れた"),
+  ).toBeTruthy();
+
+  rerender(<LotList lots={[partly]} now={at(1800)} />);
+  expect(screen.getByText("終了・消費者に 2 / 4 売れた")).toBeTruthy();
+  expect(screen.queryByText(/開放中/)).toBeNull();
+});
+
+test("小分けが 1 つも売れていない（分ける数 4）ロットは、「0 / 4 売れた」と出る。分ける数 1 で売れていなければ、これまでどおり", () => {
+  const unsold4 = lot({
+    id: "u4",
+    species: "カレイ",
+    starts_at: at(-900).toISOString(),
+    portions: 4,
+    lot_portions: portionRows(false, false, false, false),
+  });
+  const unsold1 = lot({ id: "u1", species: "ブリ", starts_at: at(-900).toISOString() });
+  render(<LotList lots={[unsold4, unsold1]} now={NOW} />);
+  fireEvent.click(tab("終了（2）"));
+  expect(
+    screen.getByText("終了・消費者に開放中（あと 30:00）・0 / 4 売れた"),
+  ).toBeTruthy();
+  expect(screen.getByText("終了・消費者に開放中（あと 30:00）")).toBeTruthy();
+});
+
+test("業者が丸ごと買ったロットは、小分けが残っていても「売約済み」だけ（#66）", () => {
+  const bizSold = lot({
+    id: "b",
+    starts_at: at(-1000).toISOString(),
+    sold_price: 4000,
+    sold_at: at(-500).toISOString(),
+    buyer: "銀座の寿司店",
+    portions: 4,
+    lot_portions: portionRows(false, false, false, false),
+  });
+  render(<LotList lots={[bizSold]} now={NOW} />);
+  fireEvent.click(tab("終了（1）"));
+  expect(screen.getByText("売約済み")).toBeTruthy();
+  expect(screen.queryByText(/売れた/)).toBeNull();
 });
 
 test("売れ残りの「消費者に開放中」は、終了ちょうどから 30 分の直前まで。30 分ちょうどで「終了」に戻る（#49）", () => {
