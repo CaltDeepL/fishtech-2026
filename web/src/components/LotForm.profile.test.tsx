@@ -9,11 +9,11 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { LotForm } from "./LotForm";
 
-// 出品者のプロフィール（#51）：入力・覚える・顔写真・外す
+// 出品者のプロフィール（#51）。入力と保存は設定画面（#70。SellerProfileForm.test.tsx）に移った。
+// 出品フォームは、保存済みのプロフィールを読んで行に載せるだけ
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0);
 const BASE = "https://abcdefgh.supabase.co";
-const FISH_URL = `${BASE}/storage/v1/object/public/lot-photos/22222222-2222-4222-8222-222222222222.jpg`;
 const FACE_URL = `${BASE}/storage/v1/object/public/lot-photos/33333333-3333-4333-8333-333333333333.jpg`;
 const resized = new Blob([new Uint8Array(10)], { type: "image/jpeg" });
 
@@ -70,246 +70,94 @@ function fillValid() {
   type("下限価格（円）", "3000");
 }
 
-const BOAT = "船名（30 文字まで）";
-const METHOD = "漁法のこだわり（100 文字まで）";
-const NOTE = "ひとこと（100 文字まで）";
-const FACE_LABEL = "顔写真（任意）";
-
-const file = () =>
-  new File([new Uint8Array(10)], "face.jpg", { type: "image/jpeg" });
-
-async function pickFace() {
-  fireEvent.change(screen.getByLabelText(FACE_LABEL), {
-    target: { files: [file()] },
-  });
-  await screen.findByRole("img", { name: "選んだ顔写真" });
-}
+const PROFILE_KEY = "fishtech:seller-profile";
 
 const submit = () =>
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
 const lastRow = (onSubmit: Mock<Props["onSubmit"]>) =>
   onSubmit.mock.calls[0][0];
 
-test("プロフィールを入れて出品すると、前後の空白を除いた値が行に載る。空欄は null", async () => {
-  const { onSubmit } = setup();
+function save(profile: Record<string, string>) {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+}
+
+test("出品フォームには、プロフィールの欄も顔写真の欄も無い（設定画面へ移した）", () => {
+  setup();
+  expect(screen.queryByLabelText(/船名/)).toBeNull();
+  expect(screen.queryByLabelText(/漁法のこだわり/)).toBeNull();
+  expect(screen.queryByLabelText(/ひとこと/)).toBeNull();
+  expect(screen.queryByLabelText(/顔写真/)).toBeNull();
+  expect(screen.queryByText("出品者のプロフィール（任意）")).toBeNull();
+  expect(screen.getByLabelText("写真（任意）")).toBeTruthy(); // 魚の写真は残る
+});
+
+test("設定画面で保存したプロフィールが、行に載る。空は null", async () => {
+  save({
+    sellerBoat: "第三海幸丸",
+    sellerNote: "今朝の海はおだやかでした",
+    sellerFaceUrl: FACE_URL,
+  });
+  const { onSubmit, onUploadPhoto } = setup();
   fillValid();
-  type(BOAT, " 第三海幸丸 ");
-  type(NOTE, "今朝の海はおだやかでした");
   submit();
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(lastRow(onSubmit)).toMatchObject({
     seller_boat: "第三海幸丸",
     seller_method: null,
     seller_note: "今朝の海はおだやかでした",
+    seller_face_url: FACE_URL,
+  });
+  expect(onUploadPhoto).not.toHaveBeenCalled(); // 顔写真は置き直さない
+});
+
+test("プロフィールが無ければ、すべて null で出品できる", async () => {
+  const { onSubmit } = setup();
+  fillValid();
+  submit();
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(lastRow(onSubmit)).toMatchObject({
+    seller_boat: null,
+    seller_method: null,
+    seller_note: null,
     seller_face_url: null,
   });
 });
 
-test("上限を超えたら、出品せずに欄ごとにメッセージを出す", () => {
+test("接続先と合わない顔写真の URL は、行に載せない", async () => {
+  save({ sellerFaceUrl: FACE_URL.replace("abcdefgh", "other") });
   const { onSubmit } = setup();
   fillValid();
-  type(BOAT, "あ".repeat(31));
-  type(METHOD, "あ".repeat(101));
-  type(NOTE, "あ".repeat(101));
-  submit();
-  expect(onSubmit).not.toHaveBeenCalled();
-  expect(screen.getByText("船名は 30 文字以内にしてください")).toBeTruthy();
-  expect(
-    screen.getByText("漁法のこだわりは 100 文字以内にしてください"),
-  ).toBeTruthy();
-  expect(screen.getByText("ひとことは 100 文字以内にしてください")).toBeTruthy();
-});
-
-test("顔写真を選ぶと縮めて置き、その URL が行に載る", async () => {
-  const { onSubmit, onUploadPhoto } = setup();
-  fillValid();
-  await pickFace();
   submit();
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onUploadPhoto).toHaveBeenCalledTimes(1);
-  expect(lastRow(onSubmit)).toMatchObject({
-    seller_face_url: FACE_URL,
-  });
-});
-
-test("選んだ顔写真は「顔写真を外す」で外せる。外したら置かず、行にも載らない", async () => {
-  const { onSubmit, onUploadPhoto } = setup();
-  fillValid();
-  await pickFace();
-  fireEvent.click(screen.getByRole("button", { name: "顔写真を外す" }));
-  expect(screen.queryByRole("img", { name: "選んだ顔写真" })).toBeNull();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onUploadPhoto).not.toHaveBeenCalled();
   expect(lastRow(onSubmit).seller_face_url).toBeNull();
 });
 
-test("顔写真を選び直すと、2 枚目の写真が置かれる（差し替え）", async () => {
-  const first = new Blob([new Uint8Array(1)], { type: "image/jpeg" });
-  const second = new Blob([new Uint8Array(2)], { type: "image/jpeg" });
-  const resizePhoto = vi
-    .fn<Resize>()
-    .mockResolvedValueOnce({ blob: first })
-    .mockResolvedValueOnce({ blob: second });
-  const onUploadPhoto = vi.fn<Upload>().mockResolvedValue({ url: FACE_URL });
-  const onSubmit = vi.fn<Props["onSubmit"]>().mockResolvedValue({});
-  render(
-    <LotForm
-      onSubmit={onSubmit}
-      onUploadPhoto={onUploadPhoto}
-      resizePhoto={resizePhoto}
-      now={() => NOW}
-    />,
-  );
+test("出品しても、保存済みのプロフィールを書き換えない。「続けて出品」でも同じ値が入る", async () => {
+  const profile = { sellerBoat: "第三海幸丸", sellerFaceUrl: FACE_URL };
+  save(profile);
+  const { onSubmit } = setup();
   fillValid();
-  await pickFace();
-  fireEvent.change(screen.getByLabelText(FACE_LABEL), {
-    target: { files: [file()] },
-  });
-  await waitFor(() => expect(resizePhoto).toHaveBeenCalledTimes(2));
-  await screen.findByRole("img", { name: "選んだ顔写真" });
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(onUploadPhoto).toHaveBeenCalledTimes(1);
-  expect(onUploadPhoto.mock.calls[0][0]).toBe(second); // 古い 1 枚目ではない
-});
-
-test("出品だけ失敗して押し直しても、顔写真は置き直さない", async () => {
-  const onSubmit = vi
-    .fn<Props["onSubmit"]>()
-    .mockResolvedValueOnce({ error: "失敗（テスト）" })
-    .mockResolvedValueOnce({});
-  const { onUploadPhoto } = setup({ onSubmit });
-  fillValid();
-  await pickFace();
-  submit();
-  await screen.findByText("失敗（テスト）");
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
-  expect(onUploadPhoto).toHaveBeenCalledTimes(1);
-  expect(onSubmit.mock.calls[1][0].seller_face_url).toBe(FACE_URL);
-});
-
-test("顔写真を置けなかったら、出品しない（入力は残す）", async () => {
-  const { onSubmit } = setup({
-    onUploadPhoto: vi
-      .fn<Upload>()
-      .mockResolvedValue({ error: "写真を置けませんでした（テスト）" }),
-  });
-  fillValid();
-  await pickFace();
-  submit();
-  await screen.findByText("写真を置けませんでした（テスト）");
-  expect(onSubmit).not.toHaveBeenCalled();
-  expect(screen.getByRole("img", { name: "選んだ顔写真" })).toBeTruthy();
-});
-
-test("出品できたら、プロフィールを端末に覚える。次の出品の初期値と「続けて出品」に入る", async () => {
-  setup();
-  fillValid();
-  type(BOAT, "第三海幸丸");
-  type(METHOD, "一本釣り");
-  type(NOTE, "よろしく");
   submit();
   fireEvent.click(await screen.findByRole("button", { name: "続けて出品" }));
-  expect((screen.getByLabelText(BOAT) as HTMLInputElement).value).toBe(
-    "第三海幸丸",
+  expect(JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null")).toEqual(
+    profile,
   );
-  expect((screen.getByLabelText(METHOD) as HTMLTextAreaElement).value).toBe(
-    "一本釣り",
-  );
-  expect((screen.getByLabelText(NOTE) as HTMLTextAreaElement).value).toBe(
-    "よろしく",
-  );
-
-  cleanup();
-  setup();
-  expect((screen.getByLabelText(BOAT) as HTMLInputElement).value).toBe(
-    "第三海幸丸",
-  );
-});
-
-test("顔写真の URL を覚え、次の出品では置き直さずに同じ顔写真を使う", async () => {
-  const first = setup();
   fillValid();
-  await pickFace();
   submit();
-  await waitFor(() => expect(first.onSubmit).toHaveBeenCalledTimes(1));
-  expect(first.onUploadPhoto).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(localStorage.getItem("fishtech:seller-profile") ?? "{}"))
-    .toMatchObject({ sellerFaceUrl: FACE_URL });
-
-  cleanup();
-  const second = setup();
-  fillValid();
-  expect(screen.getByRole("img", { name: "前回の顔写真" })).toBeTruthy();
-  submit();
-  await waitFor(() => expect(second.onSubmit).toHaveBeenCalledTimes(1));
-  expect(second.onUploadPhoto).not.toHaveBeenCalled();
-  expect(lastRow(second.onSubmit).seller_face_url).toBe(FACE_URL);
-});
-
-test("前回の顔写真を外して出品すると、端末からも消える", async () => {
-  localStorage.setItem(
-    "fishtech:seller-profile",
-    JSON.stringify({ sellerFaceUrl: FACE_URL, sellerBoat: "第三海幸丸" }),
-  );
-  const { onSubmit } = setup();
-  fillValid();
-  fireEvent.click(screen.getByRole("button", { name: "顔写真を外す" }));
-  expect(screen.queryByRole("img", { name: "前回の顔写真" })).toBeNull();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(lastRow(onSubmit).seller_face_url).toBeNull();
-  await screen.findByRole("status");
-  expect(JSON.parse(localStorage.getItem("fishtech:seller-profile") ?? "{}"))
-    .toMatchObject({ sellerFaceUrl: "", sellerBoat: "第三海幸丸" });
-});
-
-test("出品に失敗したときは、プロフィールを覚えない", async () => {
-  setup({ onSubmit: vi.fn<Props["onSubmit"]>().mockResolvedValue({ error: "失敗（テスト）" }) });
-  fillValid();
-  type(BOAT, "第三海幸丸");
-  submit();
-  await screen.findByText("失敗（テスト）");
-  expect(localStorage.getItem("fishtech:seller-profile")).toBeNull();
-});
-
-test("接続先と合わない前回の顔写真 URL は使わない", async () => {
-  localStorage.setItem(
-    "fishtech:seller-profile",
-    JSON.stringify({ sellerFaceUrl: FACE_URL.replace("abcdefgh", "other") }),
-  );
-  const { onSubmit } = setup();
-  fillValid();
-  expect(screen.queryByRole("img", { name: "前回の顔写真" })).toBeNull();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(lastRow(onSubmit).seller_face_url).toBeNull();
-});
-
-test("onUploadPhoto が無いときは、顔写真の欄を出さない（文字の欄は出す）", () => {
-  setup({ onUploadPhoto: null });
-  expect(screen.queryByLabelText(FACE_LABEL)).toBeNull();
-  expect(screen.getByLabelText(BOAT)).toBeTruthy();
-});
-
-test("魚の写真と顔写真は別々に選べて、別々に置かれる", async () => {
-  const onUploadPhoto = vi
-    .fn<Upload>()
-    .mockResolvedValueOnce({ url: FISH_URL })
-    .mockResolvedValueOnce({ url: FACE_URL });
-  const { onSubmit } = setup({ onUploadPhoto });
-  fillValid();
-  fireEvent.change(screen.getByLabelText("写真（任意）"), {
-    target: { files: [file()] },
-  });
-  await screen.findByRole("img", { name: "選んだ写真" });
-  await pickFace();
-  submit();
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  expect(lastRow(onSubmit)).toMatchObject({
-    photo_url: FISH_URL,
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+  expect(onSubmit.mock.calls[1][0]).toMatchObject({
+    seller_boat: "第三海幸丸",
     seller_face_url: FACE_URL,
   });
+});
+
+test("保存済みのプロフィールが長すぎるときは、出品せず、設定画面で直すよう伝える", async () => {
+  save({ sellerBoat: "あ".repeat(31) });
+  const { onSubmit } = setup();
+  fillValid();
+  submit();
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(
+    await screen.findByText(/設定画面の出品者のプロフィールが長すぎます/),
+  ).toBeTruthy();
 });

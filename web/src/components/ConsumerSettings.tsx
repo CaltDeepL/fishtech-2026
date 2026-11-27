@@ -4,6 +4,7 @@ import {
   ComingSoonNotice,
   Field,
   Group,
+  HistoryPlaceholder,
   SaveButtonPlaceholder,
   selectClass,
 } from "@/components/SettingsParts";
@@ -83,6 +84,16 @@ export function ConsumerSettings() {
         </Group>
         <SaveButtonPlaceholder />
       </form>
+      <div className="flex flex-col gap-4">
+        <HistoryPlaceholder
+          title="「食べたい」を押した魚"
+          empty="「食べたい」を押した魚が、ここに出ます"
+        />
+        <HistoryPlaceholder
+          title="購入履歴"
+          empty="買った魚の履歴が、ここに出ます"
+        />
+      </div>
     </ConsumerShell>
   );
 }

@@ -93,6 +93,27 @@ export const EMPTY_PROFILE: SellerProfile = {
   sellerFaceUrl: "",
 };
 
+export type SellerProfileErrors = Partial<
+  Record<"sellerBoat" | "sellerMethod" | "sellerNote", string>
+>;
+
+// 出品者のプロフィールの文字数の検査（#51）。出品フォームと設定画面（#70）で共用する
+export function validateSellerProfile(
+  v: Pick<SellerProfile, "sellerBoat" | "sellerMethod" | "sellerNote">,
+): SellerProfileErrors {
+  const errors: SellerProfileErrors = {};
+  if (charCount(v.sellerBoat.trim()) > SELLER_BOAT_MAX_LENGTH) {
+    errors.sellerBoat = `船名は ${SELLER_BOAT_MAX_LENGTH} 文字以内にしてください`;
+  }
+  if (charCount(v.sellerMethod.trim()) > SELLER_METHOD_MAX_LENGTH) {
+    errors.sellerMethod = `漁法のこだわりは ${SELLER_METHOD_MAX_LENGTH} 文字以内にしてください`;
+  }
+  if (charCount(v.sellerNote.trim()) > SELLER_NOTE_MAX_LENGTH) {
+    errors.sellerNote = `ひとことは ${SELLER_NOTE_MAX_LENGTH} 文字以内にしてください`;
+  }
+  return errors;
+}
+
 export function initialValues(
   now: Date,
   seller = "",
@@ -183,15 +204,7 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.description = `説明文は ${DESCRIPTION_MAX_LENGTH} 文字以内にしてください`;
   }
 
-  if (charCount(v.sellerBoat.trim()) > SELLER_BOAT_MAX_LENGTH) {
-    errors.sellerBoat = `船名は ${SELLER_BOAT_MAX_LENGTH} 文字以内にしてください`;
-  }
-  if (charCount(v.sellerMethod.trim()) > SELLER_METHOD_MAX_LENGTH) {
-    errors.sellerMethod = `漁法のこだわりは ${SELLER_METHOD_MAX_LENGTH} 文字以内にしてください`;
-  }
-  if (charCount(v.sellerNote.trim()) > SELLER_NOTE_MAX_LENGTH) {
-    errors.sellerNote = `ひとことは ${SELLER_NOTE_MAX_LENGTH} 文字以内にしてください`;
-  }
+  Object.assign(errors, validateSellerProfile(v));
 
   if (!isShippingPayer(v.shippingPayer)) {
     errors.shippingPayer = "送料の負担者を選んでください";

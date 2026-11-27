@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LotPhoto } from "@/components/LotPhoto";
+import { PhotoField } from "@/components/PhotoField";
 import { PriceSuggestion } from "@/components/PriceSuggestion";
 import { Proceeds } from "@/components/Proceeds";
 import { SupplyDemandBoard } from "@/components/SupplyDemandBoard";
@@ -21,15 +21,11 @@ import {
   loadSeller,
   loadSellerProfile,
   saveSeller,
-  saveSellerProfile,
 } from "@/lib/seller";
 import {
   DECLINES_MIN,
   DURATIONS_MIN,
   METHODS,
-  SELLER_BOAT_MAX_LENGTH,
-  SELLER_METHOD_MAX_LENGTH,
-  SELLER_NOTE_MAX_LENGTH,
   START_IN_MIN,
   initialValues,
   toLotInsert,
@@ -100,94 +96,6 @@ function Field({
   );
 }
 
-type PickerState = ReturnType<typeof usePhotoPicker>;
-
-// 写真を 1 枚選ぶ欄（魚の写真・顔写真で共通）。選び直す（スマホでは撮り直し）・外すができる。
-// remembered は前回の顔写真の URL。選んだ写真が無いときだけ、これを出す
-function PhotoField({
-  id,
-  label,
-  picker,
-  submitting,
-  previewAlt,
-  previewClass,
-  removeLabel,
-  onChange,
-  onRemove,
-  remembered = "",
-}: {
-  id: string;
-  label: string;
-  picker: PickerState;
-  submitting: boolean;
-  previewAlt: string;
-  previewClass: string;
-  removeLabel: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onRemove: () => void;
-  remembered?: string;
-}) {
-  const showRemembered = !picker.photo && !picker.busy && remembered !== "";
-  return (
-    <>
-      <Field id={id} label={label} error={picker.error ?? undefined}>
-        {/* capture は付けない：スマホでは「写真を撮る／ライブラリ」を選べる（撮り直しもここから） */}
-        <input
-          key={picker.inputKey}
-          id={id}
-          type="file"
-          accept="image/*"
-          onChange={onChange}
-          disabled={submitting} // 写真を置いている間に、選び直し・取り外しをさせない
-          aria-invalid={picker.error ? true : undefined}
-          aria-describedby={picker.error ? `${id}-error` : undefined}
-          className="w-full text-base file:mr-3 file:h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-4 file:text-base file:font-medium"
-        />
-      </Field>
-      {picker.busy && (
-        <p role="status" className="text-sm text-muted-foreground">
-          写真を縮めています…
-        </p>
-      )}
-      {picker.photo && (
-        <div className="flex flex-col gap-2">
-          <img
-            src={picker.photo.previewUrl}
-            alt={previewAlt}
-            className={previewClass}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 text-base"
-            disabled={submitting}
-            onClick={onRemove}
-          >
-            {removeLabel}
-          </Button>
-        </div>
-      )}
-      {showRemembered && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            前回の顔写真を使います。変えるときは、上から選び直してください。
-          </p>
-          <LotPhoto url={remembered} alt="前回の顔写真" className={previewClass} />
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 text-base"
-            disabled={submitting}
-            onClick={onRemove}
-          >
-            {removeLabel}
-          </Button>
-        </div>
-      )}
-    </>
-  );
-}
-
 export function LotForm({
   onSubmit,
   now = () => new Date(),
@@ -204,13 +112,6 @@ export function LotForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const fish = usePhotoPicker(resizePhoto); // 魚の写真（#47）
-  const face = usePhotoPicker(resizePhoto); // 出品者の顔写真（#51）
-
-  // 顔写真（選んだもの・前回のもの）を外す。外したあと出品に成功すると、前回の URL も端末から消える
-  function removeFace() {
-    face.clear();
-    setValues((v) => ({ ...v, sellerFaceUrl: "" }));
-  }
 
   const bind = (key: keyof LotFormValues) => ({
     id: key,
@@ -231,11 +132,19 @@ export function LotForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting || fish.busy || face.busy) return;
+    if (submitting || fish.busy) return;
     const current = now();
     const found = validateLotForm(values, current);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // プロフィールは設定画面で直す。この画面には欄が無いので、出品できない理由を伝える
+      if (found.sellerBoat || found.sellerMethod || found.sellerNote) {
+        setSubmitError(
+          "設定画面の出品者のプロフィールが長すぎます。設定で直してから出品してください",
+        );
+      }
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -247,20 +156,13 @@ export function LotForm({
       setSubmitError(fishUp.error); // 入力と写真は残す
       return;
     }
-    const faceUp = await face.upload(onUploadPhoto);
-    if ("error" in faceUp) {
-      setSubmitting(false);
-      setSubmitError(faceUp.error);
-      return;
-    }
-    // 顔写真：今選んだもの、無ければ前回の URL（自分の接続先のものだけ）
-    const faceUrl =
-      !onUploadPhoto
-        ? null
-        : (faceUp.url ??
-          (isPhotoUrl(values.sellerFaceUrl, import.meta.env.VITE_SUPABASE_URL)
-            ? values.sellerFaceUrl
-            : null));
+    // 顔写真は設定画面（#70）で置いたもの。自分の接続先の URL だけを使う
+    const faceUrl = isPhotoUrl(
+      values.sellerFaceUrl,
+      import.meta.env.VITE_SUPABASE_URL,
+    )
+      ? values.sellerFaceUrl
+      : null;
     const photoUrl = fishUp.url;
 
     const result = await onSubmit(
@@ -272,12 +174,6 @@ export function LotForm({
       return;
     }
     saveSeller(values.seller.trim());
-    saveSellerProfile({
-      sellerBoat: values.sellerBoat.trim(),
-      sellerMethod: values.sellerMethod.trim(),
-      sellerNote: values.sellerNote.trim(),
-      sellerFaceUrl: faceUrl ?? "", // 外したときは、前回の URL を端末から消す
-    });
     setDone(true);
   }
 
@@ -296,7 +192,6 @@ export function LotForm({
             );
             setErrors({});
             fish.clear();
-            face.clear();
             setDone(false);
           }}
         >
@@ -477,60 +372,6 @@ export function LotForm({
           />
         </Group>
       )}
-      <Group title="出品者のプロフィール（任意）">
-        <p className="text-sm text-muted-foreground">
-          魚のページに出ます。次の出品でも、この端末に覚えて自動で入ります。
-        </p>
-        <Field
-          id="sellerBoat"
-          label={`船名（${SELLER_BOAT_MAX_LENGTH} 文字まで）`}
-          error={errors.sellerBoat}
-        >
-          <Input
-            {...bind("sellerBoat")}
-            className={controlClass}
-            autoComplete="off"
-          />
-        </Field>
-        <Field
-          id="sellerMethod"
-          label={`漁法のこだわり（${SELLER_METHOD_MAX_LENGTH} 文字まで）`}
-          error={errors.sellerMethod}
-        >
-          <textarea
-            {...bind("sellerMethod")}
-            rows={3}
-            className={cn(selectClass, "h-auto py-2")}
-            placeholder="例：一本釣りで、釣ってすぐ神経締め"
-          />
-        </Field>
-        <Field
-          id="sellerNote"
-          label={`ひとこと（${SELLER_NOTE_MAX_LENGTH} 文字まで）`}
-          error={errors.sellerNote}
-        >
-          <textarea
-            {...bind("sellerNote")}
-            rows={3}
-            className={cn(selectClass, "h-auto py-2")}
-            placeholder="例：今朝の海はおだやかでした"
-          />
-        </Field>
-        {onUploadPhoto && (
-          <PhotoField
-            id="facePhoto"
-            label="顔写真（任意）"
-            picker={face}
-            submitting={submitting}
-            previewAlt="選んだ顔写真"
-            previewClass="size-24 rounded-full bg-muted object-cover"
-            removeLabel="顔写真を外す"
-            onChange={(e) => void face.select(e)}
-            onRemove={removeFace}
-            remembered={values.sellerFaceUrl}
-          />
-        )}
-      </Group>
       <Group title="説明">
         <Field
           id="description"
@@ -554,7 +395,7 @@ export function LotForm({
       <Button
         type="submit"
         size="lg"
-        disabled={submitting || fish.busy || face.busy}
+        disabled={submitting || fish.busy}
         className="h-12 w-full gap-2 text-lg font-bold"
       >
         {submitting ? "送信中…" : "出品する"}

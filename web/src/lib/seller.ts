@@ -50,10 +50,12 @@ export function loadSellerProfile(
   }
 }
 
-export function saveSellerProfile(profile: SellerProfile): void {
+// 書けたら true。出品フォームは覚えられなくても困らないので無視できるが、設定画面（#70）は「保存できませんでした」を出すために使う
+export function saveSellerProfile(profile: SellerProfile): boolean {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    return true;
   } catch {
-    // 覚えられないだけなので無視する
+    return false;
   }
 }

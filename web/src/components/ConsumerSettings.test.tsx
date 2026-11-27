@@ -43,3 +43,11 @@ test("消費者版の一覧へ戻るリンクがある", () => {
     screen.getByRole("link", { name: "魚の一覧" }).getAttribute("href"),
   ).toBe("/?view=consumer");
 });
+
+test("「食べたい」を押した魚と購入履歴の欄が出る（見た目だけ）", () => {
+  render(<ConsumerSettings />);
+  expect(
+    screen.getByRole("group", { name: "「食べたい」を押した魚" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("group", { name: "購入履歴" })).toBeTruthy();
+});

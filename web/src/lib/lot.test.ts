@@ -14,6 +14,7 @@ import {
   SELLER_NOTE_MAX_LENGTH,
   charCount,
   EMPTY_PROFILE,
+  validateSellerProfile,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
@@ -358,4 +359,24 @@ test("toLotInsert：ブランドは許可リストのコードだけ入れ、空
   );
   // validateLotForm を通らなかった値は、送らない
   expect(toLotInsert({ ...valid, brand: "kaga" }, NOW).brand).toBeNull();
+});
+
+test("validateSellerProfile：前後の空白を除いて数え、上限を超えた欄だけにメッセージを返す（#70）", () => {
+  expect(
+    validateSellerProfile({
+      sellerBoat: " " + "あ".repeat(30) + " ",
+      sellerMethod: "",
+      sellerNote: "",
+    }),
+  ).toEqual({});
+  expect(
+    validateSellerProfile({
+      sellerBoat: "あ".repeat(31),
+      sellerMethod: "あ".repeat(100),
+      sellerNote: "あ".repeat(101),
+    }),
+  ).toEqual({
+    sellerBoat: "船名は 30 文字以内にしてください",
+    sellerNote: "ひとことは 100 文字以内にしてください",
+  });
 });

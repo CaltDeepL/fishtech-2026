@@ -58,6 +58,11 @@ test("プロフィール：localStorage が使えなくても例外にしない"
   });
   expect(loadSellerProfile(SUPABASE)).toEqual(EMPTY_PROFILE);
   expect(() => saveSellerProfile(EMPTY_PROFILE)).not.toThrow();
+  expect(saveSellerProfile(EMPTY_PROFILE)).toBe(false); // 書けなかったことは分かる（#70）
   get.mockRestore();
   set.mockRestore();
+});
+
+test("saveSellerProfile は、書けたら true を返す（#70）", () => {
+  expect(saveSellerProfile(EMPTY_PROFILE)).toBe(true);
 });

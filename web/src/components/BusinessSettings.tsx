@@ -1,27 +1,36 @@
+import type { ComponentProps } from "react";
 import { ChevronLeft, Fish } from "lucide-react";
 import { DemoNotice } from "@/components/DemoNotice";
+import { SellerProfileForm } from "@/components/SellerProfileForm";
 import {
   ComingSoonNotice,
   Field,
   Group,
+  HistoryPlaceholder,
   SaveButtonPlaceholder,
   controlClass,
   selectClass,
 } from "@/components/SettingsParts";
 import { Input } from "@/components/ui/input";
-import {
-  METHODS,
-  SELLER_BOAT_MAX_LENGTH,
-  SELLER_MAX_LENGTH,
-  SELLER_NOTE_MAX_LENGTH,
-} from "@/lib/lot";
+import { SELLER_MAX_LENGTH } from "@/lib/lot";
+import { uploadPhoto } from "@/lib/lots";
+import { supabase } from "@/lib/supabase";
 import { BUSINESS_PATH } from "@/lib/route";
 import { DEFAULT_REGION, REGIONS } from "@/lib/shipping";
-import { cn } from "cn";
 
-// 業者版の設定画面（#64）。見た目だけ。入力は保存せず、保存ボタンは押せない。
-// 出品者のプロフィールの既定値は、将来、出品フォームの最初の入力になる
-export function BusinessSettings() {
+type Props = {
+  // 顔写真を置く関数。省略すると、接続先があれば Supabase に置く（接続先が無ければ、顔写真の欄は出ない）
+  onUploadPhoto?: ComponentProps<typeof SellerProfileForm>["onUploadPhoto"];
+};
+
+const client = supabase; // import した値は、コールバックの中で null の絞り込みが効かない
+const defaultUpload: Props["onUploadPhoto"] = client
+  ? (blob) => uploadPhoto(client, blob)
+  : undefined;
+
+// 業者版の設定画面（#64）。出品者のプロフィール（#70）だけが実際に保存される。
+// 屋号・届け先は見た目だけ（保存せず、保存ボタンは押せない）。履歴の欄も見た目だけ
+export function BusinessSettings({ onUploadPhoto = defaultUpload }: Props) {
   return (
     <div className="min-h-svh bg-background">
       <DemoNotice audience="business" />
@@ -49,7 +58,7 @@ export function BusinessSettings() {
           className="flex flex-col gap-4"
           onSubmit={(e) => e.preventDefault()}
         >
-          <ComingSoonNotice />
+          <ComingSoonNotice text="出品者のプロフィール以外は、見た目だけです。入力しても保存されません" />
           <Group title="屋号と届け先">
             <Field
               id="business-seller"
@@ -78,48 +87,19 @@ export function BusinessSettings() {
               </select>
             </Field>
           </Group>
-          <Group title="出品者のプロフィールの既定値">
-            <p className="text-sm text-muted-foreground">
-              出品のたびに入力しなくて済むよう、よく使う内容を決めておけます
-            </p>
-            <Field id="business-boat" label="船名">
-              <Input
-                id="business-boat"
-                maxLength={SELLER_BOAT_MAX_LENGTH}
-                placeholder="例：第三みなと丸"
-                autoComplete="off"
-                className={controlClass}
-              />
-            </Field>
-            <Field id="business-method" label="締め方（既定）">
-              <select
-                id="business-method"
-                defaultValue={METHODS[0]}
-                className={selectClass}
-              >
-                {METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field
-              id="business-note"
-              label="ひとこと"
-              hint={`${SELLER_NOTE_MAX_LENGTH} 文字まで`}
-            >
-              <textarea
-                id="business-note"
-                rows={3}
-                maxLength={SELLER_NOTE_MAX_LENGTH}
-                placeholder="例：朝イチで揚がった魚を、その日のうちに出します"
-                className={cn(selectClass, "h-auto py-2")}
-              />
-            </Field>
-          </Group>
           <SaveButtonPlaceholder />
         </form>
+        <div className="mt-4 flex flex-col gap-4">
+          <SellerProfileForm onUploadPhoto={onUploadPhoto} />
+          <HistoryPlaceholder
+            title="出品履歴"
+            empty="出品した魚の履歴が、ここに出ます"
+          />
+          <HistoryPlaceholder
+            title="購入履歴"
+            empty="競りで買った魚の履歴が、ここに出ます"
+          />
+        </div>
       </main>
     </div>
   );
