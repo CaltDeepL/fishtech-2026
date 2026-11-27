@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import {
-  Fish,
   Gavel,
   MessageCircleQuestionMark,
   PackagePlus,
@@ -11,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AskPanel } from "@/components/AskPanel";
+import { Logo } from "@/components/Logo";
 import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
@@ -107,9 +107,7 @@ function App() {
       <DemoNotice audience="business" wide />
       <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
         <div className="page-wide flex h-14 items-center gap-2 px-4">
-          <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
-            <Fish className="size-5" aria-hidden />
-          </span>
+          <Logo className="size-9" />
           <h1 className="min-w-0 truncate text-lg font-bold tracking-wide">
             ゆくさき
           </h1>

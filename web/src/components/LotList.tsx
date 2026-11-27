@@ -120,7 +120,7 @@ function LotCard({
         closed && "bg-muted/60 shadow-none",
       )}
     >
-      {/* 左の帯で状態を見分ける：競り中＝朱、待機中＝藍、終了・売約＝灰 */}
+      {/* 左の帯で状態を見分ける：競り中＝朱、待機中＝紺、終了・売約＝灰 */}
       <span
         aria-hidden
         className={cn(
