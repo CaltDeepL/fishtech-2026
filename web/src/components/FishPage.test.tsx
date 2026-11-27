@@ -535,3 +535,42 @@ test("出品者のプロフィールがあれば魚のページに枠を出し�
   expect(screen.queryByRole("region", { name: "出品者のプロフィール" })).toBeNull();
   vi.unstubAllEnvs();
 });
+
+test("水揚げからの経過時間が出て、時計が進むと変わる（#52）", async () => {
+  // 水揚げ 05:30 → 画面の時計は 07:15（1 時間 45 分）
+  const { rerender } = render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(document.body.textContent).toContain("水揚げから 1 時間");
+  // 2 時間 30 分後に時計が進む
+  vi.mocked(useNow).mockReturnValue(
+    new Date(new Date(lot.landed_at).getTime() + 150 * 60 * 1000),
+  );
+  rerender(<FishPage lotId={ID} />);
+  expect(document.body.textContent).toContain("水揚げから 2 時間");
+  expect(document.body.textContent).not.toContain("水揚げから 1 時間");
+});
+
+test("その月が旬の魚には「旬」と、しきい値・根拠が出る（#52）", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, species: "サケ" } });
+  render(<FishPage lotId={ID} />); // 時計は 11 月。サケは 11 月が月平均の約 9 倍
+  await screen.findByRole("heading", { name: "サケ" });
+  const badges = screen.getByTestId("fish-badges");
+  expect(badges.textContent).toContain("旬");
+  expect(badges.textContent).toContain("2022〜2025 年の石川県の水揚げ");
+  expect(badges.textContent).toContain("1.5 倍以上");
+});
+
+test("旬でもめずらしくもなく、人気でもなければ、バッジは出ない（#52）", async () => {
+  render(<FishPage lotId={ID} />); // ノドグロの 11 月は月平均の約 0.7 倍
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  expect(screen.queryByTestId("fish-badges")).toBeNull();
+});
+
+test("食べたいが 5 人以上なら「人気」が出る（#52）", async () => {
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, wants_count: 5 } });
+  render(<FishPage lotId={ID} />);
+  await screen.findByRole("heading", { name: "ノドグロ" });
+  const badges = screen.getByTestId("fish-badges");
+  expect(badges.textContent).toContain("人気");
+  expect(badges.textContent).toContain("5 人以上");
+});

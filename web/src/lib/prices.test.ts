@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createPriceLookup, lookupPrice, type PricesData } from "./prices";
+import {
+  createMonthlyLookup,
+  createPriceLookup,
+  lookupPrice,
+  type PricesData,
+} from "./prices";
 
 const data: PricesData = {
   meta: { period: [2022, 2025] },
@@ -71,5 +76,27 @@ describe("同梱の prices.json（実データ）", () => {
     expect(a).not.toBeNull();
     expect(lookupPrice("アカムツ", 7)).toEqual(a);
     expect(a?.period).toEqual([2022, 2025]);
+  });
+});
+
+describe("createMonthlyLookup", () => {
+  const lookup = createMonthlyLookup(data);
+
+  it("魚種の 12 か月分の水揚げ量（kg）と期間を返す。データの無い月は 0", () => {
+    const r = lookup("ノドグロ");
+    expect(r?.period).toEqual([2022, 2025]);
+    expect(r?.monthlyKg).toHaveLength(12);
+    expect(r?.monthlyKg[6]).toBe(15307.4); // 7 月
+    expect(r?.monthlyKg[7]).toBe(15277.3); // 8 月
+    expect(r?.monthlyKg[0]).toBe(0);
+  });
+
+  it("括弧つきキー・表記ゆれでも、createPriceLookup と同じ魚種に当たる", () => {
+    expect(lookup("アカムツ")).toEqual(lookup("ノドグロ(アカムツ)"));
+    expect(lookup("のどぐろ")).toEqual(lookup("ノドグロ(アカムツ)"));
+  });
+
+  it("魚種が無ければ null", () => {
+    expect(lookup("ないさかな")).toBeNull();
   });
 });

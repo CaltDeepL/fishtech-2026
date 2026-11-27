@@ -90,6 +90,7 @@ export type FishOffer = FishInfo &
     | "sold_at"
     | "amount_kg"
     | "shipping_payer"
+    | "wants_count" // 「人気」のバッジ（#52）に使う
   >;
 
 // 画面に取り込む lots の件数（新しい順）。需給ボードの「直近 N 件」もこの値

@@ -389,10 +389,13 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
     data: stored,
     error: null,
   });
-  expect(await fetchLot(client, stored.id)).toEqual({ lot: stored });
+  expect(await fetchLot(client, stored.id)).toEqual({
+    lot: { ...stored, wants_count: 0 }, // wants の埋め込みが無ければ 0 件
+  });
   expect(from).toHaveBeenCalledWith("lots");
   expect(eq).toHaveBeenCalledWith("id", stored.id);
-  expect(select).toHaveBeenCalledWith(FISH_OFFER_COLUMNS);
+  // 「食べたい」の件数（人気のバッジ。#52）だけを埋め込みで足す
+  expect(select).toHaveBeenCalledWith(`${FISH_OFFER_COLUMNS}, wants(count)`);
   const columns = FISH_OFFER_COLUMNS.split(",").map((c) => c.trim());
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
@@ -408,6 +411,16 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
   ]);
   expect(select.mock.calls[0][0]).not.toContain("*");
   expect(select.mock.calls[0][0]).not.toMatch(/buyer|sold_price|start_price/);
+});
+
+test("fetchLot：「食べたい」の件数を wants_count にして返す（#52）", async () => {
+  const { client } = stubSelectOne({
+    data: { ...stored, wants: [{ count: 7 }] },
+    error: null,
+  });
+  const r = await fetchLot(client, stored.id);
+  expect(r.lot?.wants_count).toBe(7);
+  expect(r.lot).not.toHaveProperty("wants"); // 埋め込みの形は画面に漏らさない
 });
 
 test("fetchLot：行が無ければ lot は null（エラーではない）", async () => {
