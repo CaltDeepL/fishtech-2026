@@ -146,7 +146,7 @@ function App() {
           {/* 画面の切り替え。スマホ・タブレットは下に固定、PC（1024px〜）はヘッダーの下 */}
           <nav
             aria-label="画面の切り替え"
-            className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:sticky lg:top-14 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
+            className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:sticky lg:top-14 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
           >
             <div className="page-wide grid h-16 grid-cols-3 lg:flex lg:h-12 lg:px-4">
               {VIEWS.map(({ key, label, icon: Icon }) => (

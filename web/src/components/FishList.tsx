@@ -204,9 +204,9 @@ function ReadyList({
           条件に合う魚はありません
         </p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((lot) => (
-            <li key={lot.id} className="flex">
+            <li key={lot.id} className="flex min-w-0">
               <a
                 href={lotUrl(window.location.origin, lot.id)}
                 className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
