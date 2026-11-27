@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   LOTS_LIMIT,
   currentPrice,
+  portionPrice,
   type FishCard,
   type FishInfo,
   type FishOffer,
@@ -13,33 +14,59 @@ import { PHOTO_BUCKET, photoPath } from "./photo.ts";
 import type { Region } from "./shipping.ts";
 import { tallyReasons, type WantReason } from "./wantReason.ts";
 
-export type SaveResult = { error?: string };
+// registered：error があっても、競り（lots の行）は登録できている（小分けの行だけ作れなかった。#66）。画面は一覧を取り直す
+export type SaveResult = { error?: string; registered?: boolean };
 export type FetchResult = { lots: Lot[]; error?: string };
 
 // 定義は auction.ts（画面の部品が、lots.ts をモックしたテストでも読めるようにするため）
 export { LOTS_LIMIT };
 
-// 戻り値を要求しない insert（.select() を付けない）。購入列は送らない
+const PORTIONS_FAILED =
+  "競りは登録できましたが、売れ残りの小分けを登録できませんでした。売れ残ったときに消費者へ回すには、あらためて出品してください";
+
+// 出品は 2 段（ADR 0006）：lots を作って id を受け取り、続けて小分けの行（番号 1〜portions）を 1 回で作る。購入列は送らない。
+// 小分けの行の作成に失敗したら、1 回だけ試し直す。それでも失敗なら、競りは登録できたことと、小分けが無いことを知らせる
+// （小分けの行を持たないロットは、売れ残っても消費者に買えない）
 export async function insertLot(
   client: SupabaseClient,
   row: LotInsert,
 ): Promise<SaveResult> {
+  let lotId: string;
   try {
-    const { error } = await client.from("lots").insert(row);
-    if (error) {
+    const { data, error } = await client
+      .from("lots")
+      .insert(row)
+      .select("id")
+      .single();
+    if (error || !data) {
       // 制約名などの内部情報は画面に出さず、詳細は console に残す
       console.error("lots の insert に失敗", error);
       return {
         error: "出品できませんでした。入力を確かめてもう一度試してください",
       };
     }
-    return {};
+    lotId = (data as { id: string }).id;
   } catch (e) {
     console.error("lots の insert で通信に失敗", e);
     return {
       error: "通信に失敗しました。電波の良い所でもう一度試してください",
     };
   }
+
+  const rows = Array.from({ length: row.portions }, (_, i) => ({
+    lot_id: lotId,
+    no: i + 1,
+  }));
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const { error } = await client.from("lot_portions").insert(rows);
+      if (!error) return {};
+      console.error(`lot_portions の insert に失敗（${attempt} 回目）`, error);
+    } catch (e) {
+      console.error(`lot_portions の insert で通信に失敗（${attempt} 回目）`, e);
+    }
+  }
+  return { error: PORTIONS_FAILED, registered: true };
 }
 
 export type UploadPhotoResult = { url: string } | { error: string };
@@ -187,32 +214,32 @@ type BuyTarget = Pick<
   "id" | "start_price" | "floor_price" | "starts_at" | "decline_sec"
 >;
 
-// 購入の更新に書く列。業者は buyer・buyer_region・sold_price・sold_at、消費者はそれに buyer_kind: "consumer" を足す
+// 購入の更新に書く列。業者（lots）も消費者（lot_portions）も、buyer・buyer_region・sold_price・sold_at
 type BuyPatch = {
   buyer: string;
   buyer_region: Region;
   sold_price: number;
   sold_at: string;
-  buyer_kind?: "consumer";
 };
 
-// 「売れていない行だけを更新する」1 回の更新で買い、結果を見分ける（先着 1 人は DB が守る：RLS の lots_buy・lots_buy_consumer）。
+// 「売れていない行だけを更新する」1 回の更新で買い、結果を見分ける（先着は DB が守る：RLS の lots_buy・lot_portions_buy）。
 // 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける。
-// 業者の購入（buyLot）と消費者の購入（buyLotAsConsumer）が共有する
+// 業者の購入（buyLot。lots の行）と消費者の購入（buyPortion。lot_portions の行）が共有する
 async function settleBuy(
   client: SupabaseClient,
-  lotId: string,
+  table: "lots" | "lot_portions",
+  rowId: string,
   patch: BuyPatch,
 ): Promise<BuyResult> {
   try {
     const { data, error } = await client
-      .from("lots")
+      .from(table)
       .update(patch)
-      .eq("id", lotId)
+      .eq("id", rowId)
       .is("sold_at", null)
       .select("id");
     if (error) {
-      console.error("lots の購入（update）に失敗", error);
+      console.error(`${table} の購入（update）に失敗`, error);
       return {
         status: "error",
         error: "購入できませんでした。もう一度試してください",
@@ -222,12 +249,12 @@ async function settleBuy(
       return { status: "bought", price: patch.sold_price };
 
     const { data: row, error: readError } = await client
-      .from("lots")
+      .from(table)
       .select("sold_at")
-      .eq("id", lotId)
+      .eq("id", rowId)
       .maybeSingle();
     if (readError) {
-      console.error("lots の購入後の読み直しに失敗", readError);
+      console.error(`${table} の購入後の読み直しに失敗`, readError);
       return {
         status: "error",
         error: "購入できませんでした。一覧を更新して確かめてください",
@@ -235,7 +262,7 @@ async function settleBuy(
     }
     return row?.sold_at ? { status: "sold_out" } : { status: "closed" };
   } catch (e) {
-    console.error("lots の購入で通信に失敗", e);
+    console.error(`${table} の購入で通信に失敗`, e);
     // 更新が通ったのに応答だけ失われた場合がある。再度押す前に一覧で確かめてもらう
     return {
       status: "error",
@@ -246,7 +273,7 @@ async function settleBuy(
 }
 
 // 業者の購入（競り中）。届け先の地域（region）も一緒に記録する（#48）。
-// 値段は押した瞬間（now）の currentPrice を記録する。buyer_kind は送らない（列の既定 business のまま）
+// 値段は押した瞬間（now）の currentPrice を記録する。buyer_kind は送らない（列の既定 business のまま。消費者の購入は buyPortion）
 export function buyLot(
   client: SupabaseClient,
   lot: BuyTarget,
@@ -254,7 +281,7 @@ export function buyLot(
   now: Date,
   region: Region,
 ): Promise<BuyResult> {
-  return settleBuy(client, lot.id, {
+  return settleBuy(client, "lots", lot.id, {
     buyer,
     buyer_region: region,
     sold_price: currentPrice(lot, now),
@@ -262,20 +289,20 @@ export function buyLot(
   });
 }
 
-// 消費者の購入（競りが終わって売れ残ったロットを、終了後 30 分のあいだ。#49）。
-// 値段は下限価格（floor_price）に固定。DB の lots_buy_guard が、時間帯・buyer_kind・下限価格を now() で検査する
-export function buyLotAsConsumer(
+// 消費者の購入（競りが終わって売れ残ったロットの小分けを 1 つ、終了後 30 分のあいだ。#49、#66）。
+// 値段は ceil(下限価格 ÷ 分ける数)（portionPrice）。DB の lot_portions_buy が、時間帯・親ロットが売れていないこと・値段を now() で検査する
+export function buyPortion(
   client: SupabaseClient,
-  lot: Pick<Lot, "id" | "floor_price">,
+  lot: Pick<Lot, "floor_price" | "portions">,
+  portionId: string,
   buyer: string,
   now: Date,
   region: Region,
 ): Promise<BuyResult> {
-  return settleBuy(client, lot.id, {
+  return settleBuy(client, "lot_portions", portionId, {
     buyer,
-    buyer_kind: "consumer",
     buyer_region: region,
-    sold_price: lot.floor_price,
+    sold_price: portionPrice(lot.floor_price, lot.portions),
     sold_at: now.toISOString(),
   });
 }
@@ -291,12 +318,16 @@ export const FISH_COLUMNS =
 export const SELLER_PROFILE_COLUMNS =
   "seller_boat, seller_method, seller_note, seller_face_url";
 
+// 小分けの数と、小分けの行（#66）。lots との関係（lot_portions.lot_id）で埋め込む。買い手と値段は読まない。
+// 画面は、この行の売れた数で「残り n / m」と「全部売れた」を決める
+export const PORTION_COLUMNS = "portions, lot_portions(id, no, sold_at)";
+
 // 消費者の魚のページ（#49）の列。魚の情報に、売れ残りを買うのに要る列を足す。
 // 買い手（buyer）と売れた値段（sold_price）は取らない。floor_price を取るが、画面は consumerOffer が "open" のときしか出さない
-export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer, brand`;
+export const FISH_OFFER_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, starts_at, duration_sec, floor_price, sold_at, amount_kg, shipping_payer, brand, ${PORTION_COLUMNS}`;
 
 // 消費者の一覧（#49）の列。魚の情報に出品時刻と、「いま買える」の判定に要る列を足す（値段は含めない）
-export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg`;
+export const FISH_CARD_COLUMNS = `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg, ${PORTION_COLUMNS}`;
 
 // QR から開いた 1 件。見つからないときは lot: null（error は通信・取得の失敗だけ）
 export async function fetchLot(
@@ -333,7 +364,7 @@ export async function fetchLot(
 // buyer_kind（#49）は、消費者が買った魚の名前を出さないために読む。starts_at・duration_sec（#49）は、
 // 売れ残りを買える残り時間を出すため。値段の列は選ばない。
 // FISH_COLUMNS（対話の材料の取得に使う。購入者を含めない）は変えない
-export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_kind, buyer_region, sold_at, starts_at, duration_sec`;
+export const WANTED_COLUMNS = `${FISH_COLUMNS}, buyer, buyer_kind, buyer_region, sold_at, starts_at, duration_sec, ${PORTION_COLUMNS}`;
 
 export type FetchWantedResult = { lots: WantedFish[]; error?: string };
 

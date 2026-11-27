@@ -56,9 +56,10 @@ begin
   perform pg_temp.expect('上位の等級（輝）は入らない', pg_temp.sell('kagayaki'), false);
   perform pg_temp.expect('候補 C（能登ふぐ）は入らない', pg_temp.sell('noto_fugu'), false);
 
-  -- 3. 入った行は、ブランドなし 1・ブランドあり 6（拒否された行は残らない）
-  if (select count(*) from public.lots where brand is null) <> 1
-     or (select count(*) from public.lots where brand is not null) <> 6 then
+  -- 3. 入った行は、ブランドなし 1・ブランドあり 6（拒否された行は残らない）。
+  -- 数えるのはこのテストが入れた行（ズワイガニ）だけ。legacy_seed.sql の行（マダイ）は数えない
+  if (select count(*) from public.lots where species = 'ズワイガニ' and brand is null) <> 1
+     or (select count(*) from public.lots where species = 'ズワイガニ' and brand is not null) <> 6 then
     raise exception '失敗: lots の件数が違う';
   end if;
   raise notice 'ok: 入った行は 7 件（ブランドなし 1・あり 6）';

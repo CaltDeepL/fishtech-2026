@@ -34,6 +34,8 @@ const card = (o: Partial<FishCard>): FishCard => ({
   origin: "石川県輪島",
   landed_at: "2026-11-27T05:30:00+09:00",
   description: null,
+  portions: 1,
+  lot_portions: [{ id: "p1", no: 1, sold_at: null }],
   amount_kg: 2.5,
   created_at: "2026-11-27T08:00:00+09:00",
   wants_count: 0,

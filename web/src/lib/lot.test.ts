@@ -15,6 +15,7 @@ import {
   charCount,
   EMPTY_PROFILE,
   validateSellerProfile,
+  PORTIONS,
 } from "./lot";
 
 const NOW = new Date(2026, 10, 15, 12, 0, 0); // ローカル時刻 2026-11-15 12:00
@@ -33,6 +34,7 @@ const valid: LotFormValues = {
   startInMin: "0",
   description: "",
   shippingPayer: "seller",
+  portions: "1",
   sellerBoat: "",
   sellerMethod: "",
   sellerNote: "",
@@ -186,6 +188,7 @@ test("toLotInsert は insert 可能な列だけを返し、秒・ISO 時刻・�
     decline_sec: 600,
     description: null,
     shipping_payer: "seller",
+    portions: 1,
     photo_url: null,
     seller_boat: null,
     seller_method: null,
@@ -379,4 +382,33 @@ test("validateSellerProfile：前後の空白を除いて数え、上限を超�
     sellerBoat: "船名は 30 文字以内にしてください",
     sellerNote: "ひとことは 100 文字以内にしてください",
   });
+});
+
+test("小分けの数（#66）：初期値は 1。1・2・4 だけ通し、それ以外は弾く", () => {
+  expect(initialValues(NOW).portions).toBe("1");
+  for (const p of ["1", "2", "4"]) {
+    expect(
+      validateLotForm({ ...valid, portions: p }, NOW).portions,
+    ).toBeUndefined();
+  }
+  for (const p of ["", "0", "3", "8", "-1", "1.5", "abc"]) {
+    expect(validateLotForm({ ...valid, portions: p }, NOW).portions).toBeTruthy();
+  }
+});
+
+test("toLotInsert：小分けの数を portions に入れる（#66）", () => {
+  expect(toLotInsert({ ...valid, portions: "4" }, NOW).portions).toBe(4);
+  expect(toLotInsert({ ...valid, portions: "2" }, NOW).portions).toBe(2);
+  expect(toLotInsert(valid, NOW).portions).toBe(1);
+});
+
+test("小分けの数の選択肢：DB の check 制約（0015）と同じ（#66）", () => {
+  const sql = readFileSync(
+    resolve(process.cwd(), "../supabase/migrations/0015_lot_portions.sql"),
+    "utf8",
+  );
+  const m = /check \(portions in \(([\d, ]+)\)\)/.exec(sql);
+  expect(m).not.toBeNull();
+  const inSql = (m?.[1] ?? "").split(",").map((x) => Number(x.trim()));
+  expect(inSql).toEqual([...PORTIONS]);
 });

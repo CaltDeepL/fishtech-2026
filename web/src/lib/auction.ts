@@ -17,6 +17,7 @@ export type Lot = {
   decline_sec: number;
   description: string | null; // 出品者が直した説明文。無ければ null
   shipping_payer: ShippingPayer; // 送料の負担者（#44）。既存の行は seller
+  portions: number; // 売れ残ったときの小分けの数（#66）。1・2・4。出品後は書き換えられない
   photo_url: string | null; // 出品の写真の公開 URL（#47）。無ければ null
   brand: BrandCode | null; // 出品者が選んだブランド（#62）。任意で、無ければ null。出品後は書き換えられない
   seller_boat: string | null; // 出品者のプロフィール（#51）。すべて任意で、無ければ null。出品後は書き換えられない
@@ -34,6 +35,27 @@ export type Lot = {
 };
 
 export type BuyerKind = "business" | "consumer";
+
+// 小分けの 1 つ（lot_portions の行。#66）。画面が要る列だけ。買い手の名前・値段は読まない
+export type LotPortion = { id: string; no: number; sold_at: string | null };
+
+// 小分けの持ち方：分ける数と、その行。lots の埋め込み（select("..., lot_portions(id, no, sold_at)")）で読む
+export type PortionState = { portions: number; lot_portions: LotPortion[] };
+
+// 1 つの値段 = ceil(下限価格 ÷ 分ける数)。円未満は切り上げ。
+// supabase/migrations/0015_lot_portions.sql の lot_portions_buy の with check（sold_price）と同じ。変えるときは両方を直す
+export function portionPrice(floorPrice: number, portions: number): number {
+  return Math.ceil(floorPrice / portions);
+}
+
+// 1 つの量（kg）。表示だけで、DB には持たない
+export function portionKg(amountKg: number, portions: number): number {
+  return amountKg / portions;
+}
+
+export function remainingPortions(rows: LotPortion[]): number {
+  return rows.filter((p) => p.sold_at === null).length;
+}
 
 // 消費者版に渡す列だけ。値段・購入者・購入の状態は含めない
 export type FishInfo = Pick<
@@ -69,7 +91,8 @@ export type WantedFish = FishInfo &
     | "sold_at"
     | "starts_at"
     | "duration_sec"
-  >;
+  > &
+  PortionState; // 小分けの残り（#66）。「いま買える」の判定に使う
 
 // 消費者版の一覧の 1 件。魚の情報と、「食べたい」の件数・出品時刻、「いま買える」の判定に要る時刻と売約の有無だけ
 // （値段・購入者は持たない）
@@ -84,7 +107,8 @@ export type FishCard = FishInfo &
     | "starts_at"
     | "duration_sec"
     | "sold_at"
-  >;
+  > &
+  PortionState; // 小分けの残り（#66）。「いま買える」の判定に使う
 
 // 消費者版の魚のページ（#49）。魚の情報に、売れ残りを買うのに要る列（下限価格・時刻・送料の目安に使う量と負担者）を足す。
 // 値段を出すのは、consumerOffer が "open" のときだけ（画面側の約束。DB は誰でも読める：ADR 0001）
@@ -100,7 +124,8 @@ export type FishOffer = FishInfo &
     | "shipping_payer"
     | "brand" // ブランドのバッジ（#62）
     | "wants_count" // 「人気」のバッジ（#52）に使う
-  >;
+  > &
+  PortionState; // 小分けの数と、売れた分（#66）。買う小分けと「残り n / m」に使う
 
 // 画面に取り込む lots の件数（新しい順）。需給ボードの「直近 N 件」もこの値
 export const LOTS_LIMIT = 50;
@@ -147,23 +172,30 @@ export function lotStatus(lot: Lot, now: Date): LotStatus {
   return "active";
 }
 
-// 競りが終わって売れ残ったロットを、消費者が下限価格で買える時間（#49）。
-// supabase/migrations/0010_consumer_buy.sql の interval '30 minutes' と同じ。変えるときは両方を直す
+// 競りが終わって売れ残ったロットの小分けを、消費者が買える時間（#49、#66）。
+// supabase/migrations/0015_lot_portions.sql の interval '30 minutes' と同じ。変えるときは両方を直す
 export const CONSUMER_WINDOW_SEC = 1800;
 
 export type ConsumerOffer = "before" | "open" | "closed" | "sold";
 
-// 消費者が買えるか。終了ちょうどから CONSUMER_WINDOW_SEC 後の直前までが "open"（DB の lots_buy_consumer と同じ半開区間）。
-// before＝まだ競り（待機中・競り中）、closed＝売れ残ったまま窓が閉じた、sold＝売れた（業者も消費者も）。
+// 消費者が買えるか。終了ちょうどから CONSUMER_WINDOW_SEC 後の直前までが "open"（DB の lot_portions_buy と同じ半開区間）。
+// before＝まだ競り（待機中・競り中）、closed＝売れ残ったまま窓が閉じた（買える小分けが無い場合も）、
+// sold＝売れた（業者が丸ごと買った、または小分けが全部売れた）。
+// lot_portions を渡さない呼び出し（小分けを読んでいない画面）は、小分けを見ずに時刻と sold_at だけで決める。
 // 買えるかの判定は画面の見た目だけ。最後は DB の policy が now() で決める
 export function consumerOffer(
-  lot: Pick<Lot, "starts_at" | "duration_sec" | "sold_at">,
+  lot: Pick<Lot, "starts_at" | "duration_sec" | "sold_at"> &
+    Partial<Pick<PortionState, "lot_portions">>,
   now: Date,
 ): ConsumerOffer {
   if (lot.sold_at !== null) return "sold";
+  const rows = lot.lot_portions;
+  if (rows && rows.length > 0 && remainingPortions(rows) === 0) return "sold";
   const t = now.getTime();
   const end = endMs(lot);
   if (t < end) return "before";
+  // 小分けの行が無いロット（出品の 2 段目に失敗したものなど）は、消費者に買えない
+  if (rows && rows.length === 0) return "closed";
   return t < end + CONSUMER_WINDOW_SEC * 1000 ? "open" : "closed";
 }
 
