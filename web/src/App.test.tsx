@@ -10,7 +10,7 @@ afterEach(cleanup);
 test("見出しが出て、接続先が未設定なら案内が出る", () => {
   render(<App />);
   expect(
-    screen.getByRole("heading", { level: 1, name: "FishTech 競り下げ" }),
+    screen.getByRole("heading", { level: 1, name: "ゆくさき" }),
   ).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("接続先が未設定");
 });
