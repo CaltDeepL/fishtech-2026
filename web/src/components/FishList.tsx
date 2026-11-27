@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { badgesFor, brandBadges } from "@/lib/badges";
 import { formatElapsed } from "@/lib/elapsed";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, kg } from "@/lib/format";
 import { fetchFishCards } from "@/lib/lots";
 import {
   FISH_SORTS,
@@ -204,7 +204,12 @@ function ReadyList({
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xl font-bold">{lot.species}</span>
+                    <div className="flex min-w-0 items-baseline gap-2">
+                      <span className="text-xl font-bold">{lot.species}</span>
+                      <span className="shrink-0 text-sm font-medium text-muted-foreground tabular-nums">
+                        {kg(lot.amount_kg)}
+                      </span>
+                    </div>
                     <span className="flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums">
                       <Heart
                         className={

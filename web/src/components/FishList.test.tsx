@@ -34,6 +34,7 @@ const card = (o: Partial<FishCard>): FishCard => ({
   origin: "石川県輪島",
   landed_at: "2026-11-27T05:30:00+09:00",
   description: null,
+  amount_kg: 2.5,
   created_at: "2026-11-27T08:00:00+09:00",
   wants_count: 0,
   photo_url: null,
@@ -93,6 +94,22 @@ test("初めは新しい順で、食べたいの数が出る。値段は出さ�
   await screen.findByText("ノドグロ");
   expect(names()).toEqual(["アカガレイ", "ノドグロ", "甘エビ"]);
   expect(screen.getByText("食べたい 7")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
+test("各カードに魚の量（kg）が出る。値段は出さない（#65）", async () => {
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({ id: "a", species: "ノドグロ", amount_kg: 2.5 }),
+      card({ id: "b", species: "甘エビ", amount_kg: 40 }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  const link = (name: string) =>
+    screen.getByRole("link", { name: new RegExp(name) });
+  expect(within(link("ノドグロ")).getByText("2.5 kg")).toBeTruthy();
+  expect(within(link("甘エビ")).getByText("40 kg")).toBeTruthy();
   expect(document.body.textContent).not.toContain("¥");
 });
 

@@ -78,6 +78,7 @@ export type FishCard = FishInfo &
   Pick<
     Lot,
     | "brand"
+    | "amount_kg" // 魚の量（#65）。一覧に出す
     | "wants_count"
     | "created_at"
     | "starts_at"

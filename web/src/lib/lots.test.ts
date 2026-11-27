@@ -565,8 +565,11 @@ test("fetchFishCards は魚の情報・出品時刻・食べたいの件数だ�
   expect(columns).toBe(`${FISH_CARD_COLUMNS}, wants(count)`);
   // 「いま買える」の印に要る列（#49）。値段と買い手は取らない
   expect(FISH_CARD_COLUMNS).toBe(
-    `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand`,
+    `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg`,
   );
+  // 魚の量（#65）は一覧に載せるが、対話の材料（FISH_COLUMNS）には足さない
+  expect(FISH_CARD_COLUMNS).toContain("amount_kg");
+  expect(FISH_COLUMNS).not.toContain("amount_kg");
   // ブランド（#62）は一覧に載せるが、対話の材料（FISH_COLUMNS）には足さない
   expect(FISH_CARD_COLUMNS).toContain("brand");
   expect(FISH_COLUMNS).not.toContain("brand");
