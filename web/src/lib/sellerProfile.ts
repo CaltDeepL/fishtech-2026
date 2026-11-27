@@ -1,31 +1,21 @@
 // 出品者のプロフィール（#51）の、画面に出す側の小さな部品。
 // 一覧（SellerBadge）と魚のページ（SellerProfile）で、何を出すか・出さないかを同じ基準にする
 import { isPhotoUrl } from "./photo.ts";
-import { findSellerIcon, type SellerIcon } from "./sellerIcon.ts";
 
 export type SellerProfileColumns = {
   seller_boat?: string | null;
   seller_method?: string | null;
   seller_note?: string | null;
   seller_face_url?: string | null;
-  seller_icon?: string | null;
 };
 
-// 顔写真（URL が自分の接続先のものだけ）かアイコン。どちらも無ければ null
-export type SellerAvatar =
-  | { kind: "photo"; url: string }
-  | { kind: "icon"; key: SellerIcon; emoji: string; label: string };
-
-export function sellerAvatar(
+// 顔写真の URL。自分の接続先の公開バケットのものだけ。無い・読めない URL は null
+export function sellerFace(
   p: SellerProfileColumns,
   supabaseUrl: string | undefined,
-): SellerAvatar | null {
-  if (p.seller_face_url && isPhotoUrl(p.seller_face_url, supabaseUrl)) {
-    return { kind: "photo", url: p.seller_face_url };
-  }
-  const icon = findSellerIcon(p.seller_icon);
-  return icon
-    ? { kind: "icon", key: icon.key, emoji: icon.emoji, label: icon.label }
+): string | null {
+  return p.seller_face_url && isPhotoUrl(p.seller_face_url, supabaseUrl)
+    ? p.seller_face_url
     : null;
 }
 
@@ -46,14 +36,14 @@ export function sellerTexts(p: SellerProfileColumns): {
   };
 }
 
-// 枠を出すか。顔写真・アイコン・3 つの文字のどれも無ければ出さない
+// 枠を出すか。顔写真・3 つの文字のどれも無ければ出さない
 export function hasSellerProfile(
   p: SellerProfileColumns,
   supabaseUrl: string | undefined,
 ): boolean {
   const t = sellerTexts(p);
   return (
-    sellerAvatar(p, supabaseUrl) !== null ||
+    sellerFace(p, supabaseUrl) !== null ||
     t.boat !== null ||
     t.method !== null ||
     t.note !== null

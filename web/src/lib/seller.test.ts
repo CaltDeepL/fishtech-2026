@@ -27,16 +27,10 @@ test("プロフィール：保存した 5 項目（顔写真の URL を含む）
     sellerBoat: "第三海幸丸",
     sellerMethod: "一本釣り",
     sellerNote: "よろしく",
-    sellerIcon: "",
     sellerFaceUrl: FACE,
   };
   saveSellerProfile(p);
   expect(loadSellerProfile(SUPABASE)).toEqual(p);
-});
-
-test("プロフィール：アイコンも覚える", () => {
-  saveSellerProfile({ ...EMPTY_PROFILE, sellerIcon: "rod" });
-  expect(loadSellerProfile(SUPABASE).sellerIcon).toBe("rod");
 });
 
 test("プロフィール：自分の接続先でない顔写真の URL は捨てる", () => {
@@ -44,19 +38,6 @@ test("プロフィール：自分の接続先でない顔写真の URL は捨て
   expect(loadSellerProfile(SUPABASE).sellerFaceUrl).toBe("");
   saveSellerProfile({ ...EMPTY_PROFILE, sellerFaceUrl: FACE });
   expect(loadSellerProfile("https://other.supabase.co").sellerFaceUrl).toBe("");
-});
-
-test("プロフィール：決まったキー以外のアイコンは捨てる", () => {
-  saveSellerProfile({ ...EMPTY_PROFILE, sellerIcon: "ship" });
-  expect(loadSellerProfile(SUPABASE).sellerIcon).toBe("");
-});
-
-test("プロフィール：顔写真とアイコンが両方あれば、顔写真だけ残す", () => {
-  saveSellerProfile({ ...EMPTY_PROFILE, sellerFaceUrl: FACE, sellerIcon: "boat" });
-  expect(loadSellerProfile(SUPABASE)).toMatchObject({
-    sellerFaceUrl: FACE,
-    sellerIcon: "",
-  });
 });
 
 test("プロフィール：壊れた値・文字列でない値は空にする", () => {

@@ -289,7 +289,7 @@ export const FISH_COLUMNS =
 // 出品者のプロフィール（#51）の列。魚のページと一覧にだけ足す。
 // FISH_COLUMNS（対話の材料の取得に使う）には足さない
 export const SELLER_PROFILE_COLUMNS =
-  "seller_boat, seller_method, seller_note, seller_face_url, seller_icon";
+  "seller_boat, seller_method, seller_note, seller_face_url";
 
 // 消費者の魚のページ（#49）の列。魚の情報に、売れ残りを買うのに要る列を足す。
 // 買い手（buyer）と売れた値段（sold_price）は取らない。floor_price を取るが、画面は consumerOffer が "open" のときしか出さない

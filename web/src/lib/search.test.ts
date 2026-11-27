@@ -34,7 +34,6 @@ const base: Lot = {
   seller_method: null,
   seller_note: null,
   seller_face_url: null,
-  seller_icon: null,
 };
 
 test("matchesQuery：魚種・産地・締め方・出品者・説明文のどれかに含まれれば通す", () => {
@@ -113,7 +112,6 @@ test("sortFish：消費者版は新しい順と人気順だけ", () => {
     seller_method: null,
     seller_note: null,
     seller_face_url: null,
-    seller_icon: null,
     created_at: ago(min),
     wants_count: wants,
     starts_at: ago(min),

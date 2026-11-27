@@ -39,7 +39,6 @@ const row: LotInsert = {
   seller_method: null,
   seller_note: null,
   seller_face_url: null,
-  seller_icon: null,
 };
 
 // DB から返る 1 行（insert した列 + id・購入列・created_at）
@@ -553,8 +552,8 @@ test("fetchFishCards は魚の情報・出品時刻・食べたいの件数だ�
     `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at`,
   );
   // 出品者のプロフィール（#51）の列は一覧に載せるが、対話の材料（FISH_COLUMNS）には足さない
-  expect(FISH_CARD_COLUMNS).toContain("seller_icon");
-  expect(FISH_COLUMNS).not.toMatch(/seller_(boat|method|note|face_url|icon)/);
+  expect(FISH_CARD_COLUMNS).toContain("seller_face_url");
+  expect(FISH_COLUMNS).not.toMatch(/seller_(boat|method|note|face_url)/);
   expect(columns).not.toMatch(/price|buyer|sold_price/);
   expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
   expect(limit).toHaveBeenCalledWith(LOTS_LIMIT);

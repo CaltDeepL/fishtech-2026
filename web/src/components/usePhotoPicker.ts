@@ -35,7 +35,7 @@ export function usePhotoPicker(resize: (file: File) => Promise<ResizeResult>) {
     setInputKey((k) => k + 1);
   }
 
-  // 選んだファイルを縮める。縮められたら true（呼び出し側が、顔写真を選んだらアイコンを外すのに使う）
+  // 選んだファイルを縮める。縮められたら true
   async function select(e: ChangeEvent<HTMLInputElement>): Promise<boolean> {
     const file = e.target.files?.[0];
     if (!file) return false;
