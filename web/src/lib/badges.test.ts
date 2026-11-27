@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MIN_DATA_MONTHS,
   POPULAR_MIN_WANTS,
   RARE_RATIO,
   SEASON_RATIO,
@@ -41,6 +42,17 @@ describe("judgeSeason", () => {
     const over = [...exact];
     over[4] = 11.1;
     expect(judgeSeason(over, 5)).toBeNull();
+  });
+
+  it("水揚げのある月が 3 か月未満の魚は、旬もめずらしいも出さない", () => {
+    expect(MIN_DATA_MONTHS).toBe(3);
+    const only = (months: Record<number, number>) =>
+      Array.from({ length: 12 }, (_, i) => months[i + 1] ?? 0);
+    // 1 か月だけ・2 か月だけ：その月は月平均の 12 倍・8 倍だが、根拠が薄いので出さない
+    expect(judgeSeason(only({ 3: 100 }), 3)).toBeNull();
+    expect(judgeSeason(only({ 3: 100, 4: 100 }), 3)).toBeNull();
+    // 3 か月あれば判定する（3 月は月平均の 4 倍 → 旬）
+    expect(judgeSeason(only({ 3: 100, 4: 10, 5: 10 }), 3)).toBe("season");
   });
 
   it("その月のデータが無い（0 kg）なら、旬でもめずらしいでもない", () => {
