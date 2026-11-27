@@ -20,9 +20,15 @@ export function subscribeLotChanges(
     timer = setTimeout(onChange, CHANGE_DEBOUNCE_MS);
   };
 
-  // 同じ名前だと、解除し終わる前の古いチャネルが返る（StrictMode の張り直しなど）。購読ごとに名前を変える
+  // 同じ名前だと、解除し終わる前の古いチャネルが返る（StrictMode の張り直しなど）。購読ごとに名前を変える。
+  // wait: true で、サーバーが postgres_changes の購読を始めてから SUBSCRIBED を受ける。
+  // 付けないと、チャネルに入っただけで SUBSCRIBED が来て、そこで取り直したあと、購読が始まるまでの変更が
+  // 次の合図まで画面に出ない（本番の計測で、SUBSCRIBED の直後の 10 件が 1 回も合図にならなかった）。
+  // 購読を始められないときは CHANNEL_ERROR になり、phoenix が参加をやり直す
   const channel = client
-    .channel(`lot-changes-${++seq}`)
+    .channel(`lot-changes-${++seq}`, {
+      config: { postgres_changes_options: { wait: true } },
+    })
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "lots" },
@@ -43,6 +49,7 @@ export function subscribeLotChanges(
       if (status === "SUBSCRIBED") notify();
       else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         // 再接続は realtime-js が続ける。成立したら SUBSCRIBED で取り直す
+        // （wait: true のとき、購読を始められなかった理由（PostgresChangesSubscribeTimeout など）が err に入る）
         console.error("リアルタイムの購読に失敗", status, err);
       }
     });
