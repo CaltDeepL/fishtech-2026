@@ -181,20 +181,50 @@ test("選んだ顔写真は「顔写真を外す」で外せる。外したら�
   expect(lastRow(onSubmit).seller_face_url).toBeNull();
 });
 
-test("顔写真を選び直すと、新しい写真が置かれる（差し替え）", async () => {
-  const onUploadPhoto = vi
-    .fn<Upload>()
-    .mockResolvedValue({ url: FACE_URL });
-  const { onSubmit } = setup({ onUploadPhoto });
+test("顔写真を選び直すと、2 枚目の写真が置かれる（差し替え）", async () => {
+  const first = new Blob([new Uint8Array(1)], { type: "image/jpeg" });
+  const second = new Blob([new Uint8Array(2)], { type: "image/jpeg" });
+  const resizePhoto = vi
+    .fn<Resize>()
+    .mockResolvedValueOnce({ blob: first })
+    .mockResolvedValueOnce({ blob: second });
+  const onUploadPhoto = vi.fn<Upload>().mockResolvedValue({ url: FACE_URL });
+  const onSubmit = vi.fn<Props["onSubmit"]>().mockResolvedValue({});
+  render(
+    <LotForm
+      onSubmit={onSubmit}
+      onUploadPhoto={onUploadPhoto}
+      resizePhoto={resizePhoto}
+      now={() => NOW}
+    />,
+  );
   fillValid();
   await pickFace();
   fireEvent.change(screen.getByLabelText(FACE_LABEL), {
     target: { files: [file()] },
   });
+  await waitFor(() => expect(resizePhoto).toHaveBeenCalledTimes(2));
   await screen.findByRole("img", { name: "選んだ顔写真" });
   submit();
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onUploadPhoto).toHaveBeenCalledTimes(1);
+  expect(onUploadPhoto.mock.calls[0][0]).toBe(second); // 古い 1 枚目ではない
+});
+
+test("出品だけ失敗して押し直しても、顔写真は置き直さない", async () => {
+  const onSubmit = vi
+    .fn<Props["onSubmit"]>()
+    .mockResolvedValueOnce({ error: "失敗（テスト）" })
+    .mockResolvedValueOnce({});
+  const { onUploadPhoto } = setup({ onSubmit });
+  fillValid();
+  await pickFace();
+  submit();
+  await screen.findByText("失敗（テスト）");
+  submit();
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+  expect(onUploadPhoto).toHaveBeenCalledTimes(1);
+  expect(onSubmit.mock.calls[1][0].seller_face_url).toBe(FACE_URL);
 });
 
 test("顔写真を置けなかったら、出品しない（入力は残す）", async () => {
