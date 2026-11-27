@@ -369,6 +369,16 @@ test("売れ残りを買う欄に、量とまるごとの値段、100g あたり
   expect(within(offer).getByText(/100g あたり ¥120（目安）/)).toBeTruthy();
 });
 
+test("量が 0 のような異常な値でも、100g あたりの行だけ消えて、ほかは崩れない（#65）", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(0));
+  vi.mocked(fetchLot).mockResolvedValue({ lot: { ...lot, amount_kg: 0 } });
+  render(<FishPage lotId={ID} />);
+  await screen.findByText("¥3,000");
+  expect(screen.queryByText(/100g あたり/)).toBeNull();
+  expect(screen.getByText(/0 kg まるごとの値段/)).toBeTruthy();
+  expect(buyButton()).toBeTruthy();
+});
+
 test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ちょうどで「買う」は消える（#49）", async () => {
   vi.mocked(useNow).mockReturnValue(nowAt(WINDOW_MS - 1));
   const { unmount } = render(<FishPage lotId={ID} />);
@@ -381,6 +391,7 @@ test("窓は終了ちょうどから 30 分の 1 ミリ秒前まで。30 分ち�
   expect(await screen.findByText("この魚の受付は終わりました")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(document.body.textContent).not.toContain("¥");
+  expect(screen.queryByText(/100g あたり/)).toBeNull(); // 窓が閉じたら目安も出さない（#65）
 });
 
 test("すでに売れた魚は、窓の中でも「売れました」で、買えない", async () => {
@@ -392,6 +403,7 @@ test("すでに売れた魚は、窓の中でも「売れました」で、買�
   expect(await screen.findByText("この魚は売れました")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /買う/ })).toBeNull();
   expect(document.body.textContent).not.toContain("¥");
+  expect(screen.queryByText(/100g あたり/)).toBeNull(); // 売れたあとは目安も出さない（#65）
 });
 
 test("名前を入れずに買おうとすると、エラーを出して送らない", async () => {
