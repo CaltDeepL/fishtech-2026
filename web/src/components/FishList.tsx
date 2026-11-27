@@ -4,6 +4,7 @@ import { ConsumerShell } from "@/components/ConsumerShell";
 import { FreshnessBadges } from "@/components/FreshnessBadges";
 import { LotPhoto } from "@/components/LotPhoto";
 import { SellerBadge } from "@/components/SellerBadge";
+import { UnsoldOfferMenu } from "@/components/UnsoldOfferMenu";
 import { WantedList } from "@/components/WantedList";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,6 +157,7 @@ function ReadyList({
   const searching = query.trim() !== "";
   return (
     <>
+      <UnsoldOfferMenu lots={lots} now={now} />
       <div
         role="search"
         className="flex flex-col gap-2 rounded-2xl border bg-card p-3 shadow-sm"
