@@ -136,6 +136,7 @@ export function LotForm({
     const current = now();
     const found = validateLotForm(values, current);
     setErrors(found);
+    setSubmitError(null); // 前回のメッセージを残さない
     if (Object.keys(found).length > 0) {
       // プロフィールは設定画面で直す。この画面には欄が無いので、出品できない理由を伝える
       if (found.sellerBoat || found.sellerMethod || found.sellerNote) {

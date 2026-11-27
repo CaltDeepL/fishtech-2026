@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
@@ -200,4 +201,22 @@ test("入力を変えると「保存しました」は消える（保存前の�
   await screen.findByText("保存しました");
   type(BOAT, "第五海幸丸");
   expect(screen.queryByText("保存しました")).toBeNull();
+});
+
+test("保存中（顔写真を置いている間）は、入力欄を触れない。保存した内容と画面が食い違わない", async () => {
+  let release: (r: { url: string }) => void = () => {};
+  const onUploadPhoto = vi.fn<Upload>(
+    () => new Promise((resolve) => (release = resolve)),
+  );
+  setup({ onUploadPhoto });
+  type(BOAT, "第三海幸丸");
+  await pickFace();
+  save();
+  // fieldset disabled は、入力欄の .disabled ではなく :disabled に現れる
+  await waitFor(() =>
+    expect(screen.getByLabelText(BOAT).matches(":disabled")).toBe(true),
+  );
+  release({ url: FACE_URL });
+  await screen.findByText("保存しました");
+  expect(screen.getByLabelText(BOAT).matches(":disabled")).toBe(false);
 });

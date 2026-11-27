@@ -37,13 +37,17 @@ export function ComingSoonNotice({
 
 export function Group({
   title,
+  disabled,
   children,
 }: {
   title: string;
+  disabled?: boolean; // 中の入力欄をまとめて無効にする（保存中に書き換えさせない）
   children: ReactNode;
 }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-xs">
+    <fieldset
+      disabled={disabled}
+      className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-xs">
       <legend className="float-left mb-1 flex w-full items-center gap-2 text-sm font-bold text-primary">
         <span aria-hidden className="h-4 w-1 rounded-full bg-shu" />
         {title}

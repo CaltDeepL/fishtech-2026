@@ -101,7 +101,7 @@ export function SellerProfileForm({
       onSubmit={(e) => void handleSubmit(e)}
       className="flex flex-col gap-4"
     >
-      <Group title="出品者のプロフィール（任意）">
+      <Group title="出品者のプロフィール（任意）" disabled={saving}>
         <p className="text-sm text-muted-foreground">
           魚のページに出ます。出品のたびに、この端末に保存した内容が自動で入ります。
         </p>
