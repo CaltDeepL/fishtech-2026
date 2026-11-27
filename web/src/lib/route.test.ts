@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { lotUrl, parseLotId, parseScreen } from "./route";
+import {
+  BUSINESS_SETTINGS_PATH,
+  CONSUMER_SETTINGS_PATH,
+  lotUrl,
+  parseLotId,
+  parseScreen,
+} from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -44,4 +50,26 @@ test("parseScreen：?lot= が最優先、次に ?view=、どちらも無けれ�
     id: ID,
   });
   expect(parseScreen("?view=business&lot=abc")).toEqual({ kind: "invalid" });
+});
+
+test("parseScreen：設定画面（見た目だけ。#64）。?lot= があればそちらが優先", () => {
+  expect(parseScreen("?view=consumer-settings")).toEqual({
+    kind: "consumer-settings",
+  });
+  expect(parseScreen("?view=business-settings")).toEqual({
+    kind: "business-settings",
+  });
+  expect(parseScreen(`?view=consumer-settings&lot=${ID}`)).toEqual({
+    kind: "lot",
+    id: ID,
+  });
+});
+
+test("設定画面のパス定数は、parseScreen で同じ画面に戻る", () => {
+  expect(parseScreen(new URL(CONSUMER_SETTINGS_PATH, "http://x").search)).toEqual(
+    { kind: "consumer-settings" },
+  );
+  expect(parseScreen(new URL(BUSINESS_SETTINGS_PATH, "http://x").search)).toEqual(
+    { kind: "business-settings" },
+  );
 });

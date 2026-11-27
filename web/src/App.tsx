@@ -6,6 +6,7 @@ import {
   MessageCircleQuestionMark,
   PackagePlus,
   RefreshCw,
+  Settings,
   Store,
   type LucideIcon,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import { DemoNotice } from "@/components/DemoNotice";
 import { LotForm } from "@/components/LotForm";
 import { LotList } from "@/components/LotList";
 import { TodaySummary } from "@/components/TodaySummary";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Lot } from "@/lib/auction";
@@ -25,6 +26,7 @@ import {
   saveRegion,
   validateBuyer,
 } from "@/lib/buyer";
+import { BUSINESS_SETTINGS_PATH } from "@/lib/route";
 import { REGIONS, isRegion } from "@/lib/shipping";
 import {
   buyLot,
@@ -117,16 +119,28 @@ function App() {
           <span className="rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
             業者版
           </span>
-          {client && (
-            <Button
-              variant="ghost"
-              className="ml-auto h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
-              onClick={() => void reload()}
+          <div className="ml-auto flex items-center">
+            <a
+              href={BUSINESS_SETTINGS_PATH}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground",
+              )}
             >
-              <RefreshCw aria-hidden />
-              更新
-            </Button>
-          )}
+              <Settings aria-hidden />
+              設定
+            </a>
+            {client && (
+              <Button
+                variant="ghost"
+                className="h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+                onClick={() => void reload()}
+              >
+                <RefreshCw aria-hidden />
+                更新
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 

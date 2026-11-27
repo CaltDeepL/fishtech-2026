@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, Fish } from "lucide-react";
+import { ChevronLeft, Fish, Settings } from "lucide-react";
 import { DemoNotice } from "@/components/DemoNotice";
-import { CONSUMER_PATH } from "@/lib/route";
+import { CONSUMER_PATH, CONSUMER_SETTINGS_PATH } from "@/lib/route";
 
 // 消費者版の枠。上に体験版のお知らせ、藍の帯（hero）、本文。
 // 本文の先頭の部品は -mt-10 で帯に重ねられるよう、帯の下を空けておく
 export function ConsumerShell({
   hero,
   backToList = false,
+  showSettings = true,
   children,
 }: {
   hero?: ReactNode;
   backToList?: boolean; // 魚のページでは、一覧へ戻るリンクを出す
+  showSettings?: boolean; // 設定画面への入口（#64）。設定画面自身では出さない
   children: ReactNode;
 }) {
   return (
@@ -24,15 +26,26 @@ export function ConsumerShell({
               <Fish className="size-4" aria-hidden />
               いしかわの海の幸
             </p>
-            {backToList && (
-              <a
-                href={CONSUMER_PATH}
-                className="flex items-center text-xs font-bold text-primary-foreground/85 underline-offset-2 hover:underline"
-              >
-                <ChevronLeft className="size-4" aria-hidden />
-                魚の一覧
-              </a>
-            )}
+            <div className="flex items-center gap-3">
+              {backToList && (
+                <a
+                  href={CONSUMER_PATH}
+                  className="flex items-center text-xs font-bold text-primary-foreground/85 underline-offset-2 hover:underline"
+                >
+                  <ChevronLeft className="size-4" aria-hidden />
+                  魚の一覧
+                </a>
+              )}
+              {showSettings && (
+                <a
+                  href={CONSUMER_SETTINGS_PATH}
+                  className="flex items-center gap-1 text-xs font-bold text-primary-foreground/85 underline-offset-2 hover:underline"
+                >
+                  <Settings className="size-3.5" aria-hidden />
+                  設定
+                </a>
+              )}
+            </div>
           </div>
           {hero}
         </div>

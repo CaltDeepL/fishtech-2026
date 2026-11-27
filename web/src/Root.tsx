@@ -1,4 +1,6 @@
 import App from "@/App";
+import { BusinessSettings } from "@/components/BusinessSettings";
+import { ConsumerSettings } from "@/components/ConsumerSettings";
 import { FishList } from "@/components/FishList";
 import { FishPage } from "@/components/FishPage";
 import { Home } from "@/components/Home";
@@ -15,6 +17,10 @@ export function Root({ search }: { search: string }) {
       return <App />;
     case "consumer":
       return <FishList />;
+    case "business-settings":
+      return <BusinessSettings />;
+    case "consumer-settings":
+      return <ConsumerSettings />;
     case "lot":
       return <FishPage lotId={screen.id} />;
     case "invalid":
