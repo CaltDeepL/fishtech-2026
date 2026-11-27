@@ -3,6 +3,8 @@
 # 素の Postgres に Supabase の最小の代用（supabase/tests/00_bootstrap.sql）を作り、
 # supabase/migrations/*.sql を番号順に流してから、supabase/tests/[1-9]*.sql を流す。
 # migration は 2 回流して、何度流しても同じ結果になること（冪等）も確かめる。
+# 1 回目と 2 回目のあいだに、0015 より前の形の行（supabase/tests/legacy_seed.sql）を入れる。
+# 2 回目の 0015 がそれを小分けの行へ移すことを、15_lot_portions.sql が確かめる。
 # 使い方：scripts/test_db.sh（Docker が動いていること。イメージは PG_IMAGE で変えられる）
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,6 +32,10 @@ for pass in 1 2; do
     echo "   $f"
     psql_run <"$f" >/dev/null
   done
+  if [ "$pass" = 1 ]; then
+    echo "   supabase/tests/legacy_seed.sql（0015 より前の形の行）"
+    psql_run <supabase/tests/legacy_seed.sql >/dev/null
+  fi
 done
 
 for f in supabase/tests/[1-9]*.sql; do
