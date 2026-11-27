@@ -53,7 +53,7 @@ export function badgesFor(
     badges.push({
       kind: "season",
       label: "旬",
-      reason: `${range}が、この魚の月平均の ${SEASON_RATIO} 倍以上の月`,
+      reason: `${range}が、この魚の月平均（水揚げの無い月は 0 kg として計算）の ${SEASON_RATIO} 倍以上の月`,
     });
   }
   if (isPopular(wantsCount)) {
@@ -67,7 +67,7 @@ export function badgesFor(
     badges.push({
       kind: "rare",
       label: "めずらしい",
-      reason: `${range}が、この魚の月平均の ${RARE_RATIO} 倍以下の月`,
+      reason: `${range}が、この魚の月平均（水揚げの無い月は 0 kg として計算）の ${RARE_RATIO} 倍以下の月`,
     });
   }
   return badges;

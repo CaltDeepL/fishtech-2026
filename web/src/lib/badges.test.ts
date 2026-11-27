@@ -82,6 +82,7 @@ describe("badgesFor（実データ prices.json）", () => {
     expect(badges[0].label).toBe("旬");
     expect(badges[0].reason).toContain("2022〜2025 年の石川県の水揚げ");
     expect(badges[0].reason).toContain("1.5 倍以上");
+    expect(badges[0].reason).toContain("水揚げの無い月は 0 kg として計算");
   });
 
   it("ケンサキイカは 12 月がめずらしい。根拠に期間と半分以下が入る", () => {
