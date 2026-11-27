@@ -176,6 +176,128 @@ test("売れ残って終了した魚には、30 分のあいだ「いま買え�
   expect(document.body.textContent).not.toContain("¥");
 });
 
+// 売れ残りのプルダウン（UnsoldOfferMenu）。閉じた状態が既定で、開くまで中身を DOM に出さない
+const MENU = "売れ残りで買える魚";
+const menuTrigger = () => screen.getByRole("button", { name: new RegExp(MENU) });
+
+test("売れ残りで買える魚があれば、一覧の上にプルダウンを出す。初めは閉じていて、中身は出ない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000)); // 終了の 1 分後（3 件とも窓の中）
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  const trigger = menuTrigger();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(trigger.textContent).toContain("3 件");
+  expect(screen.queryByText("あと 29:00")).toBeNull(); // 閉じている間は、中身が DOM に無い（カードの印は「いま買える・あと 29:00」）
+  expect(names()).toEqual(["アカガレイ", "ノドグロ", "甘エビ"]); // 一覧のカードは今までどおり 3 枚（重複して外さない）
+});
+
+test("プルダウンを開くと、買える魚が終わりの近い順に並び、魚のページへのリンクと残り時間が出る。値段は出さない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({ id: "a", species: "ノドグロ" }),
+      card({
+        id: "b",
+        species: "甘エビ",
+        starts_at: "2026-11-27T08:50:00+09:00", // 10 分早く終わる（終わりが近い）
+      }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  fireEvent.click(menuTrigger());
+  expect(menuTrigger().getAttribute("aria-expanded")).toBe("true");
+  const panel = screen.getByText("あと 19:00").closest("ul") as HTMLElement;
+  const links = within(panel).getAllByRole("link");
+  expect(links.map((a) => a.querySelector("span")?.textContent)).toEqual([
+    "甘エビ",
+    "ノドグロ",
+  ]);
+  expect(links[0].getAttribute("href")).toContain("?lot=b");
+  expect(within(panel).getByText("あと 29:00")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("¥");
+});
+
+test("プルダウンには、小分けなら 1 つの量と残りを添える。分けない魚には添えない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({
+        id: "a",
+        species: "ノドグロ",
+        amount_kg: 2,
+        portions: 4,
+        lot_portions: [
+          { id: "p1", no: 1, sold_at: START },
+          { id: "p2", no: 2, sold_at: null },
+          { id: "p3", no: 3, sold_at: null },
+          { id: "p4", no: 4, sold_at: null },
+        ],
+      }),
+      card({ id: "b", species: "甘エビ" }),
+    ],
+  });
+  render(<FishList />);
+  await screen.findAllByText("ノドグロ");
+  fireEvent.click(menuTrigger());
+  const panel = screen.getAllByText("あと 29:00")[0].closest("ul") as HTMLElement;
+  expect(within(panel).getByText("1 つ 500g")).toBeTruthy();
+  expect(within(panel).getByText("残り 3 / 4")).toBeTruthy();
+  expect(within(panel).getAllByText(/残り/)).toHaveLength(1); // 分けない魚には出ない
+});
+
+test("窓の前後・競り中・売れた魚・小分けが全部売れた魚はプルダウンに出さない。1 件も無ければプルダウン自体を出さない", async () => {
+  // 窓が閉じたあと（beforeEach の既定）：1 件も無い
+  const { unmount } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  expect(screen.queryByRole("button", { name: new RegExp(MENU) })).toBeNull();
+  unmount();
+
+  // 競り中・売れた魚・全部売れた魚：出ない。窓の中の 1 件だけ出る
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  vi.mocked(fetchFishCards).mockResolvedValue({
+    lots: [
+      card({ id: "ok", species: "ノドグロ" }),
+      card({ id: "sold", species: "甘エビ", sold_at: START, buyer: "x" } as Partial<FishCard>),
+      card({
+        id: "all",
+        species: "アカガレイ",
+        portions: 2,
+        lot_portions: [
+          { id: "p1", no: 1, sold_at: START },
+          { id: "p2", no: 2, sold_at: START },
+        ],
+      }),
+      card({ id: "live", species: "カニ", starts_at: "2026-11-27T09:10:00+09:00" }), // 終了 09:25（まだ競り中）
+    ],
+  });
+  render(<FishList />);
+  await screen.findAllByText("ノドグロ");
+  expect(menuTrigger().textContent).toContain("1 件");
+});
+
+test("時計が進んで窓が閉じると、プルダウンから消える。窓の終わりちょうどで消える", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(30 * 60 * 1000 - 1));
+  const { rerender } = render(<FishList />);
+  await screen.findByText("ノドグロ");
+  fireEvent.click(menuTrigger());
+  expect(screen.getAllByText("あと 00:01").length).toBeGreaterThan(0);
+  vi.mocked(useNow).mockReturnValue(nowAt(30 * 60 * 1000)); // 30 分ちょうど
+  rerender(<FishList />);
+  expect(screen.queryByRole("button", { name: new RegExp(MENU) })).toBeNull();
+  expect(screen.queryByText("あと 00:01")).toBeNull();
+});
+
+test("検索で絞り込んでも、プルダウンの中身は変わらない", async () => {
+  vi.mocked(useNow).mockReturnValue(nowAt(60 * 1000));
+  render(<FishList />);
+  await screen.findByText("ノドグロ");
+  fireEvent.change(screen.getByLabelText("魚を検索"), {
+    target: { value: "甘エビ" },
+  });
+  expect(menuTrigger().textContent).toContain("3 件");
+});
+
 test("「いま買える」は、窓の終わりの 1 ミリ秒前まで出て、30 分ちょうどで消える（#49）", async () => {
   vi.mocked(useNow).mockReturnValue(nowAt(30 * 60 * 1000 - 1));
   const { unmount } = render(<FishList />);
@@ -309,7 +431,7 @@ test("小分けのロットは、「いま買える」に、1 つの量と残り
   render(<FishList />);
   await screen.findByText("ノドグロ");
   expect(screen.getAllByText("いま買える・あと 30:00")).toHaveLength(2);
-  expect(screen.getAllByText(/残り/)).toHaveLength(1);
+  expect(screen.getAllByText(/・残り/)).toHaveLength(1); // プルダウンの見出し「売れ残り…」とは区別する
   expect(screen.getByText("1 つ 625g・残り 2 / 4")).toBeTruthy();
 });
 
