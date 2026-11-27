@@ -115,8 +115,10 @@ function App() {
           <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
             <Fish className="size-5" aria-hidden />
           </span>
-          <h1 className="text-lg font-bold tracking-wide">FishTech 競り下げ</h1>
-          <span className="rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
+          <h1 className="min-w-0 truncate text-lg font-bold tracking-wide">
+            FishTech 競り下げ
+          </h1>
+          <span className="shrink-0 rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
             業者版
           </span>
           <div className="ml-auto flex items-center">
@@ -124,11 +126,11 @@ function App() {
               href={BUSINESS_SETTINGS_PATH}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "h-10 gap-1.5 px-3 text-sm text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground",
+                "size-10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground",
               )}
             >
-              <Settings aria-hidden />
-              設定
+              <Settings className="size-5" aria-hidden />
+              <span className="sr-only">設定</span>
             </a>
             {client && (
               <Button
