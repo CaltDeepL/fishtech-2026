@@ -5,7 +5,6 @@ import {
   CircleCheck,
   Clock,
   Heart,
-  QrCode,
   Search,
   TrendingDown,
 } from "lucide-react";
@@ -33,11 +32,9 @@ import {
   type Region,
 } from "@/lib/shipping";
 import type { BuyResult } from "@/lib/lots";
-import { lotUrl } from "@/lib/route";
 import { reasonSummary } from "@/lib/wantReason";
 import { LotPhoto } from "@/components/LotPhoto";
 import { SellerBadge } from "@/components/SellerBadge";
-import { QrPanel } from "@/components/QrPanel";
 
 type Props = {
   lots: Lot[];
@@ -92,7 +89,6 @@ function LotCard({
   buying: boolean;
   region: Region;
 }) {
-  const [showQr, setShowQr] = useState(false);
   const status = lotStatus(lot, now);
   const price =
     status === "sold" && lot.sold_price !== null
@@ -239,39 +235,17 @@ function LotCard({
         </span>
       </p>
 
-      <div className="flex gap-2">
-        {status === "active" && onBuy && (
-          <Button
-            variant="shu"
-            size="lg"
-            className="h-12 flex-1 text-lg font-bold tracking-widest"
-            aria-label={`${lot.species}を買う`}
-            disabled={buying}
-            onClick={onBuy}
-          >
-            買う
-          </Button>
-        )}
+      {status === "active" && onBuy && (
         <Button
-          variant="outline"
+          variant="shu"
           size="lg"
-          className={cn(
-            "h-12 gap-1.5 text-base",
-            status === "active" && onBuy ? "px-4" : "flex-1",
-          )}
-          aria-expanded={showQr}
-          aria-label={`${lot.species}の QR を${showQr ? "閉じる" : "出す"}`}
-          onClick={() => setShowQr((v) => !v)}
+          className="h-12 w-full text-lg font-bold tracking-widest"
+          aria-label={`${lot.species}を買う`}
+          disabled={buying}
+          onClick={onBuy}
         >
-          <QrCode aria-hidden />
-          {showQr ? "QR を閉じる" : "QR を出す"}
+          買う
         </Button>
-      </div>
-      {showQr && (
-        <QrPanel
-          url={lotUrl(window.location.origin, lot.id)}
-          label={lot.species}
-        />
       )}
     </li>
   );
