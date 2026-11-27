@@ -204,7 +204,8 @@ export async function fetchFishCards(
 }
 
 export type BuyResult =
-  | { status: "bought"; price: number }
+  // price は 1 つあたりの値段。count は実際に買えた個数（業者の購入は 1。まとめ買いで一部が先に売れていれば、頼んだ数より少ない）
+  | { status: "bought"; price: number; count: number }
   | { status: "sold_out" } // 先に誰かが買った
   | { status: "closed" } // 売れていないのに更新できなかった（受付時間外。画面と DB の時計のずれなど）
   | { status: "error"; error: string };
@@ -223,19 +224,20 @@ type BuyPatch = {
 };
 
 // 「売れていない行だけを更新する」1 回の更新で買い、結果を見分ける（先着は DB が守る：RLS の lots_buy・lot_portions_buy）。
+// 行は複数でもよい（消費者のまとめ買い。ADR 0007）。1 文の更新なので、売れていない行だけがまとめて売れ、先に売れていた行は飛ばされる。
 // 更新が 0 行のときだけ sold_at を読み直し、「売り切れ」と「受付時間外」を見分ける。
 // 業者の購入（buyLot。lots の行）と消費者の購入（buyPortion。lot_portions の行）が共有する
 async function settleBuy(
   client: SupabaseClient,
   table: "lots" | "lot_portions",
-  rowId: string,
+  rowIds: string[],
   patch: BuyPatch,
 ): Promise<BuyResult> {
   try {
     const { data, error } = await client
       .from(table)
       .update(patch)
-      .eq("id", rowId)
+      .in("id", rowIds)
       .is("sold_at", null)
       .select("id");
     if (error) {
@@ -246,13 +248,16 @@ async function settleBuy(
       };
     }
     if (data && data.length > 0)
-      return { status: "bought", price: patch.sold_price };
+      return {
+        status: "bought",
+        price: patch.sold_price,
+        count: data.length,
+      };
 
-    const { data: row, error: readError } = await client
+    const { data: rows, error: readError } = await client
       .from(table)
       .select("sold_at")
-      .eq("id", rowId)
-      .maybeSingle();
+      .in("id", rowIds);
     if (readError) {
       console.error(`${table} の購入後の読み直しに失敗`, readError);
       return {
@@ -260,7 +265,9 @@ async function settleBuy(
         error: "購入できませんでした。一覧を更新して確かめてください",
       };
     }
-    return row?.sold_at ? { status: "sold_out" } : { status: "closed" };
+    // 全部売れていれば「売り切れ」。売れていない行があるのに更新できなかったなら、受付時間外など
+    const allSold = !!rows && rows.length > 0 && rows.every((r) => r.sold_at);
+    return allSold ? { status: "sold_out" } : { status: "closed" };
   } catch (e) {
     console.error(`${table} の購入で通信に失敗`, e);
     // 更新が通ったのに応答だけ失われた場合がある。再度押す前に一覧で確かめてもらう
@@ -281,7 +288,7 @@ export function buyLot(
   now: Date,
   region: Region,
 ): Promise<BuyResult> {
-  return settleBuy(client, "lots", lot.id, {
+  return settleBuy(client, "lots", [lot.id], {
     buyer,
     buyer_region: region,
     sold_price: currentPrice(lot, now),
@@ -289,17 +296,24 @@ export function buyLot(
   });
 }
 
-// 消費者の購入（競りが終わって売れ残ったロットの小分けを 1 つ、終了後 30 分のあいだ。#49、#66）。
-// 値段は ceil(下限価格 ÷ 分ける数)（portionPrice）。DB の lot_portions_buy が、時間帯・親ロットが売れていないこと・値段を now() で検査する
+// 消費者の購入（競りが終わって売れ残ったロットの小分けを、終了後 30 分のあいだ。#49、#66、まとめ買いは ADR 0007）。
+// portionIds は買いたい小分けの行（1 つ以上）。まとめて 1 回の更新で買い、先に売れていた行は飛ばされる（買えた数は count）。
+// 値段は 1 つあたり ceil(下限価格 ÷ 分ける数)（portionPrice）。DB の lot_portions_buy が、時間帯・親ロットが売れていないこと・値段を now() で検査する
 export function buyPortion(
   client: SupabaseClient,
   lot: Pick<Lot, "floor_price" | "portions">,
-  portionId: string,
+  portionIds: string[],
   buyer: string,
   now: Date,
   region: Region,
 ): Promise<BuyResult> {
-  return settleBuy(client, "lot_portions", portionId, {
+  if (portionIds.length === 0) {
+    return Promise.resolve({
+      status: "error",
+      error: "買う個数を選んでください",
+    });
+  }
+  return settleBuy(client, "lot_portions", portionIds, {
     buyer,
     buyer_region: region,
     sold_price: portionPrice(lot.floor_price, lot.portions),

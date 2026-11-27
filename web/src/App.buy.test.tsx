@@ -89,7 +89,7 @@ test("せり一覧には屋号・地域の入力欄が無く、設定の値を 1
 
 test("設定の屋号で買うと、購入し、結果を出し、一覧を取り直す。設定の値は書き換えない", async () => {
   localStorage.setItem("fishtech:buyer", "  山田鮮魚  ");
-  vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800 });
+  vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800, count: 1 });
   render(<App />);
   await screen.findByText("ノドグロ");
   fireEvent.click(buyButton());
@@ -110,7 +110,7 @@ test("設定の屋号で買うと、購入し、結果を出し、一覧を取�
 test("設定の届け先の地域が、購入に渡る（buyer_region に保存される。#48・#72）", async () => {
   localStorage.setItem("fishtech:buyer", "山田鮮魚");
   localStorage.setItem("fishtech:region", "九州");
-  vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800 });
+  vi.mocked(buyLot).mockResolvedValue({ status: "bought", price: 4800, count: 1 });
   render(<App />);
   await screen.findByText("ノドグロ");
   fireEvent.click(buyButton());

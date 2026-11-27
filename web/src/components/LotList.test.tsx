@@ -311,7 +311,7 @@ test("onBuy が無ければ「買う」は出ない", () => {
 });
 
 test("買うと、そのロットを onBuy に渡し、購入した値段を出す", async () => {
-  const onBuy = vi.fn().mockResolvedValue({ status: "bought", price: 3000 });
+  const onBuy = vi.fn().mockResolvedValue({ status: "bought", price: 3000, count: 1 });
   render(<LotList lots={lots} now={NOW} onBuy={onBuy} />);
   fireEvent.click(screen.getAllByRole("button", { name: /を買う$/ })[0]);
   expect(await screen.findByText("ブリを ¥3,000 で購入しました")).toBeTruthy();
@@ -471,7 +471,7 @@ test("届け先を渡さなければ、関東（豊洲）までの送料で出�
 test("購入者負担のロットを買うと、結果に送料の目安が添えられる", async () => {
   const onBuy = vi.fn(async (): Promise<BuyResult> => ({
     status: "bought",
-    price: 4000,
+    price: 4000, count: 1
   }));
   render(
     <LotList
