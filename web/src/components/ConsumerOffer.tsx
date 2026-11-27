@@ -13,8 +13,6 @@ import {
 import {
   loadConsumerName,
   loadRegion,
-  saveConsumerName,
-  saveRegion,
   validateConsumerName,
 } from "@/lib/buyer";
 import { kg, pricePer100g, yen } from "@/lib/format";
