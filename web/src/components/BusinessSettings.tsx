@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
-import { ChevronLeft, Fish } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { DemoNotice } from "@/components/DemoNotice";
 import { SellerProfileForm } from "@/components/SellerProfileForm";
 import { NameRegionForm } from "@/components/NameRegionForm";
@@ -27,9 +28,7 @@ export function BusinessSettings({ onUploadPhoto = defaultUpload }: Props) {
       <DemoNotice audience="business" />
       <header className="sticky top-0 z-20 bg-primary text-primary-foreground shadow-md">
         <div className="page-narrow flex h-14 items-center gap-2 px-4">
-          <span className="grid size-8 place-items-center rounded-md bg-shu text-shu-foreground">
-            <Fish className="size-5" aria-hidden />
-          </span>
+          <Logo className="size-9" />
           <h1 className="text-lg font-bold tracking-wide">設定</h1>
           <span className="rounded-sm border border-primary-foreground/40 px-1.5 text-xs">
             業者版

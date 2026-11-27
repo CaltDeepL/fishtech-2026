@@ -53,28 +53,30 @@
 }
 
 :root {
-  /* 藍（深い紺）を地の色、朱を「押してほしい」ボタンだけに使う。地は少し温かい紙の白 */
-  --background: oklch(0.982 0.005 85);
-  --foreground: oklch(0.22 0.03 260);
+  /* ロゴ「y」の色に合わせる：濃い紺（#111827）を地の色、白と薄い灰色（#D1D5DB）。
+     朱は「押してほしい」ボタンだけに使う */
+  --background: oklch(0.985 0.002 248); /* #F9FAFB */
+  --foreground: oklch(0.21 0.034 265); /* #111827 */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 260);
+  --card-foreground: oklch(0.21 0.034 265);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 260);
-  --primary: oklch(0.33 0.085 258);
-  --primary-foreground: oklch(0.985 0.005 85);
-  --secondary: oklch(0.95 0.015 255);
-  --secondary-foreground: oklch(0.33 0.085 258);
-  --muted: oklch(0.95 0.008 255);
-  --muted-foreground: oklch(0.5 0.025 258);
-  --accent: oklch(0.95 0.015 255);
-  --accent-foreground: oklch(0.33 0.085 258);
+  --popover-foreground: oklch(0.21 0.034 265);
+  --primary: oklch(0.21 0.034 265); /* #111827 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.967 0.003 265); /* #F3F4F6 */
+  --secondary-foreground: oklch(0.21 0.034 265);
+  --muted: oklch(0.967 0.003 265);
+  --muted-foreground: oklch(0.5 0.026 262);
+  --accent: oklch(0.967 0.003 265);
+  --accent-foreground: oklch(0.21 0.034 265);
   --destructive: oklch(0.55 0.21 27);
-  --border: oklch(0.9 0.012 255);
-  --input: oklch(0.86 0.015 255);
-  --ring: oklch(0.55 0.11 258);
+  --border: oklch(0.928 0.006 265); /* #E5E7EB */
+  --input: oklch(0.872 0.01 258); /* #D1D5DB */
+  --ring: oklch(0.55 0.027 264);
   --shu: oklch(0.56 0.19 33);
   --shu-foreground: oklch(0.99 0 0);
-  --ai-soft: oklch(0.93 0.03 258);
+  --ai-soft: oklch(0.928 0.006 265);
+  --logo-fin: oklch(0.872 0.01 258); /* #D1D5DB。ロゴの尾びれの影 */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -126,6 +128,7 @@
   --shu: oklch(0.68 0.18 35);
   --shu-foreground: oklch(0.99 0 0);
   --ai-soft: oklch(0.3 0.05 258);
+  --logo-fin: oklch(0.872 0.01 258);
 }
 
 @layer base {

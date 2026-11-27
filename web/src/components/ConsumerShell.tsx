@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "cn";
-import { ChevronLeft, Fish, Settings } from "lucide-react";
+import { ChevronLeft, Settings } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { DemoNotice } from "@/components/DemoNotice";
 import { CONSUMER_PATH, CONSUMER_SETTINGS_PATH } from "@/lib/route";
 
-// 消費者版の枠。上に体験版のお知らせ、藍の帯（hero）、本文。
+// 消費者版の枠。上に体験版のお知らせ、ロゴの紺の帯（hero）、本文。
 // 本文の先頭の部品は -mt-10 で帯に重ねられるよう、帯の下を空けておく
 export function ConsumerShell({
   hero,
@@ -31,7 +32,7 @@ export function ConsumerShell({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-primary-foreground/70">
-              <Fish className="size-4" aria-hidden />
+              <Logo className="size-6 text-primary-foreground" />
               いしかわの海の幸
             </p>
             <div className="flex items-center gap-3">

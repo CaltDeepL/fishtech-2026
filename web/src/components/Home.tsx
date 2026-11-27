@@ -1,4 +1,5 @@
-import { ChevronRight, Fish, Gavel, Heart, LogIn } from "lucide-react";
+import { ChevronRight, Gavel, Heart, LogIn } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { SIGN_IN_NOTE } from "@/components/DemoNotice";
 import { BUSINESS_PATH, CONSUMER_PATH } from "@/lib/route";
 
@@ -34,14 +35,10 @@ export function Home() {
   return (
     <div className="min-h-svh bg-background">
       <header className="bg-primary text-primary-foreground">
-        <div className="page-narrow flex flex-col gap-3 px-4 pt-8 pb-16">
-          <span className="grid size-11 place-items-center rounded-lg bg-shu text-shu-foreground">
-            <Fish className="size-7" aria-hidden />
-          </span>
-          <h1 className="text-3xl font-bold tracking-wide">
-            ゆくさき
-          </h1>
-          <p className="text-base leading-relaxed text-primary-foreground/85">
+        <div className="page-narrow flex flex-col items-center gap-3 px-4 pt-10 pb-18 text-center">
+          <Logo className="size-40 sm:size-48" />
+          <h1 className="mt-2 text-3xl font-bold tracking-widest">ゆくさき</h1>
+          <p className="text-base leading-relaxed text-balance text-(--logo-fin)">
             石川の少量・珍しい魚を、出荷前に買い手へつなぐ
           </p>
         </div>
