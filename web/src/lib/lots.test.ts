@@ -4,7 +4,7 @@ import type { LotInsert } from "./lot";
 import {
   addWant,
   buyLot,
-  buyLotAsConsumer,
+  buyPortion,
   fetchFishCards,
   fetchFishList,
   fetchLot,
@@ -15,6 +15,7 @@ import {
   fetchWantedFish,
   insertLot,
   LOTS_LIMIT,
+  PORTION_COLUMNS,
   uploadPhoto,
   WANTED_COLUMNS,
   SELLER_PROFILE_COLUMNS,
@@ -34,6 +35,7 @@ const row: LotInsert = {
   decline_sec: 600,
   description: "脂がのったノドグロです。",
   shipping_payer: "seller",
+  portions: 1,
   photo_url: null,
   seller_boat: null,
   seller_method: null,
@@ -54,11 +56,34 @@ const stored = {
   created_at: "2026-11-15T12:00:00.000Z",
 };
 
-// from("lots").insert(row) だけを持つ client。.select() を呼ぶと TypeError で気づける
-function stubClient(insert: ReturnType<typeof vi.fn>) {
-  const from = vi.fn().mockReturnValue({ insert });
-  return { client: { from } as unknown as SupabaseClient, from };
+// 出品は 2 段（#66）：from("lots").insert(row).select("id").single()、続けて from("lot_portions").insert(rows)。
+// portionResults は、lot_portions の insert の結果を 1 回ごとに順に返す（足りなければ最後の値）
+function stubInsert(lotResult: unknown, ...portionResults: unknown[]) {
+  const single =
+    lotResult instanceof Error
+      ? vi.fn().mockRejectedValue(lotResult)
+      : vi.fn().mockResolvedValue(lotResult);
+  const select = vi.fn().mockReturnValue({ single });
+  const lotInsert = vi.fn().mockReturnValue({ select });
+  const portionInsert = vi.fn();
+  const results = portionResults.length > 0 ? portionResults : [{ error: null }];
+  results.forEach((r, i) => {
+    if (i === results.length - 1) portionInsert.mockResolvedValue(r);
+    else portionInsert.mockResolvedValueOnce(r);
+  });
+  const from = vi.fn((table: string) =>
+    table === "lots" ? { insert: lotInsert } : { insert: portionInsert },
+  );
+  return {
+    client: { from } as unknown as SupabaseClient,
+    from,
+    lotInsert,
+    select,
+    portionInsert,
+  };
 }
+
+const NEW_ID = "22222222-2222-2222-2222-222222222222";
 
 // from("lots").select(...).order(...).limit(n) の連なりだけを持つ client
 function stubSelect(result: unknown) {
@@ -77,35 +102,93 @@ function stubSelect(result: unknown) {
 
 afterEach(() => vi.restoreAllMocks());
 
-test("lots に渡した行をそのまま insert し、.select() は呼ばない", async () => {
-  const insert = vi.fn().mockResolvedValue({ error: null });
-  const { client, from } = stubClient(insert);
-  expect(await insertLot(client, row)).toEqual({});
-  expect(from).toHaveBeenCalledWith("lots");
-  expect(insert).toHaveBeenCalledTimes(1);
-  expect(insert).toHaveBeenCalledWith(row);
+test("lots に渡した行をそのまま insert して id を受け取り、小分けの行（番号 1〜portions）を 1 回で作る（#66）", async () => {
+  const { client, from, lotInsert, select, portionInsert } = stubInsert({
+    data: { id: NEW_ID },
+    error: null,
+  });
+  expect(await insertLot(client, { ...row, portions: 4 })).toEqual({});
+  expect(from).toHaveBeenNthCalledWith(1, "lots");
+  expect(lotInsert).toHaveBeenCalledTimes(1);
+  expect(lotInsert).toHaveBeenCalledWith({ ...row, portions: 4 });
+  expect(select).toHaveBeenCalledWith("id");
+  expect(from).toHaveBeenNthCalledWith(2, "lot_portions");
+  expect(portionInsert).toHaveBeenCalledTimes(1);
+  expect(portionInsert).toHaveBeenCalledWith([
+    { lot_id: NEW_ID, no: 1 },
+    { lot_id: NEW_ID, no: 2 },
+    { lot_id: NEW_ID, no: 3 },
+    { lot_id: NEW_ID, no: 4 },
+  ]);
 });
 
-test("サーバーのエラーは固定文にし、内部の名前を画面に出さない。詳細は console.error", async () => {
+test("分ける数が 1 でも、小分けの行を 1 つ作る（判定の道は 1 つ）", async () => {
+  const { client, portionInsert } = stubInsert({
+    data: { id: NEW_ID },
+    error: null,
+  });
+  expect(await insertLot(client, row)).toEqual({});
+  expect(portionInsert).toHaveBeenCalledWith([{ lot_id: NEW_ID, no: 1 }]);
+});
+
+test("サーバーのエラーは固定文にし、内部の名前を画面に出さない。詳細は console.error。小分けは作らない", async () => {
   const detail = {
     message: 'new row violates check constraint "lots_floor_le_start"',
   };
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-  const { client } = stubClient(vi.fn().mockResolvedValue({ error: detail }));
+  const { client, portionInsert } = stubInsert({ data: null, error: detail });
   const result = await insertLot(client, row);
   expect(result.error).toBeTruthy();
   expect(result.error).not.toContain("lots_floor_le_start");
   expect(result.error).not.toContain(detail.message);
   expect(consoleError).toHaveBeenCalled();
+  expect(portionInsert).not.toHaveBeenCalled();
 });
 
 test("通信が失敗（reject）したときも { error } を返す", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const { client } = stubClient(
-    vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
-  );
+  const { client } = stubInsert(new TypeError("Failed to fetch"));
   const result = await insertLot(client, row);
   expect(result.error).toContain("通信に失敗しました");
+});
+
+test("小分けの行の作成に 1 回失敗しても、もう 1 回試して通れば成功にする", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client, portionInsert } = stubInsert(
+    { data: { id: NEW_ID }, error: null },
+    { error: { message: "timeout" } },
+    { error: null },
+  );
+  expect(await insertLot(client, row)).toEqual({});
+  expect(portionInsert).toHaveBeenCalledTimes(2);
+});
+
+test("小分けの行の作成に 2 回続けて失敗したら、競りは登録できたことと小分けが無いことを知らせる（内部の名前は出さない）", async () => {
+  const detail = {
+    message: 'new row violates row-level security policy for table "lot_portions"',
+  };
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client, portionInsert } = stubInsert(
+    { data: { id: NEW_ID }, error: null },
+    { error: detail },
+  );
+  const result = await insertLot(client, row);
+  expect(portionInsert).toHaveBeenCalledTimes(2);
+  expect(result.error).toContain("小分け");
+  expect(result.error).not.toContain("row-level");
+  expect(consoleError).toHaveBeenCalled();
+});
+
+test("小分けの行の作成で通信が途切れたときも、競りは登録できたことと小分けが無いことを知らせる", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { client, portionInsert } = stubInsert(
+    { data: { id: NEW_ID }, error: null },
+    { error: null },
+  );
+  portionInsert.mockReset();
+  portionInsert.mockRejectedValue(new TypeError("Failed to fetch"));
+  const result = await insertLot(client, row);
+  expect(result.error).toContain("小分け");
 });
 
 test("fetchLots は新しい順に LOTS_LIMIT 件を、「食べたい」の件数と理由ごとの内訳と一緒に取る", async () => {
@@ -307,53 +390,61 @@ test("buyLot：業者の購入は buyer_kind を送らない（列の既定 busi
   expect(update.mock.calls[0][0]).not.toHaveProperty("buyer_kind");
 });
 
-test("buyLotAsConsumer：下限価格で、buyer_kind を consumer にして、地域と一緒に 1 回の更新で買う（#49）", async () => {
+const PORTION = "33333333-3333-3333-3333-333333333333";
+
+test("buyPortion：売れていない小分けだけを、ceil(下限価格 ÷ 分ける数) で、地域と一緒に 1 回の更新で買う（#66）", async () => {
   const { client, from, update, eq, is, select } = stubBuy({
-    data: [{ id: stored.id }],
+    data: [{ id: PORTION }],
     error: null,
   });
-  // 競りが終わった後（開始 12:00 + 900 秒の後）。値段は時刻に関わらず下限
+  // 競りが終わった後（開始 12:00 + 900 秒の後）。値段は時刻に関わらず小分けの値段
   const after = new Date("2026-11-15T12:20:00.000Z");
+  const lot = { floor_price: 3001, portions: 4 };
   expect(
-    await buyLotAsConsumer(client, stored, "はなこ", after, "九州"),
-  ).toEqual({ status: "bought", price: 3000 });
+    await buyPortion(client, lot, PORTION, "はなこ", after, "九州"),
+  ).toEqual({ status: "bought", price: 751 }); // 750.25 → 751
   expect(from).toHaveBeenCalledTimes(1);
+  expect(from).toHaveBeenCalledWith("lot_portions");
   expect(update).toHaveBeenCalledWith({
     buyer: "はなこ",
-    buyer_kind: "consumer",
     buyer_region: "九州",
-    sold_price: 3000,
+    sold_price: 751,
     sold_at: after.toISOString(),
   });
-  expect(eq).toHaveBeenCalledWith("id", stored.id);
+  expect(update.mock.calls[0][0]).not.toHaveProperty("buyer_kind");
+  expect(eq).toHaveBeenCalledWith("id", PORTION);
   expect(is).toHaveBeenCalledWith("sold_at", null);
   expect(select).toHaveBeenCalledWith("id");
 });
 
-test("buyLotAsConsumer：更新が 0 行で、読み直すと売れていれば「売り切れ」、売れていなければ「受付時間外」", async () => {
+test("buyPortion：更新が 0 行で、読み直すと売れていれば「売り切れ」、売れていなければ「受付時間外」", async () => {
+  const lot = { floor_price: 3000, portions: 1 };
   const soldOut = stubBuy(
     { data: [], error: null },
     { data: { sold_at: "2026-11-15T12:20:00.000Z" }, error: null },
   );
   expect(
-    await buyLotAsConsumer(soldOut.client, stored, "はなこ", NOW, "関東"),
+    await buyPortion(soldOut.client, lot, PORTION, "はなこ", NOW, "関東"),
   ).toEqual({ status: "sold_out" });
+  expect(soldOut.from).toHaveBeenNthCalledWith(2, "lot_portions");
   const closed = stubBuy(
     { data: [], error: null },
     { data: { sold_at: null }, error: null },
   );
   expect(
-    await buyLotAsConsumer(closed.client, stored, "はなこ", NOW, "関東"),
+    await buyPortion(closed.client, lot, PORTION, "はなこ", NOW, "関東"),
   ).toEqual({ status: "closed" });
 });
 
-test("buyLotAsConsumer：サーバーのエラーは固定文にし、通信の失敗も error を返す", async () => {
+test("buyPortion：サーバーのエラーは固定文にし、通信の失敗も error を返す", async () => {
+  const lot = { floor_price: 3000, portions: 2 };
   const detail = {
-    message: 'new row violates row-level security policy for table "lots"',
+    message:
+      'new row violates row-level security policy for table "lot_portions"',
   };
   vi.spyOn(console, "error").mockImplementation(() => {});
   const { client } = stubBuy({ data: null, error: detail });
-  const result = await buyLotAsConsumer(client, stored, "はなこ", NOW, "関東");
+  const result = await buyPortion(client, lot, PORTION, "はなこ", NOW, "関東");
   expect(result.status).toBe("error");
   expect(JSON.stringify(result)).not.toContain("row-level");
 
@@ -361,9 +452,10 @@ test("buyLotAsConsumer：サーバーのエラーは固定文にし、通信の�
   const from = vi.fn().mockReturnValue({
     update: () => ({ eq: () => ({ is: () => ({ select }) }) }),
   });
-  const failed = await buyLotAsConsumer(
+  const failed = await buyPortion(
     { from } as unknown as SupabaseClient,
-    stored,
+    lot,
+    PORTION,
     "はなこ",
     NOW,
     "関東",
@@ -397,7 +489,11 @@ test("fetchLot：id で 1 行、消費者ページに要る列だけ取る（購
   expect(eq).toHaveBeenCalledWith("id", stored.id);
   // 「食べたい」の件数（人気のバッジ。#52）だけを埋め込みで足す
   expect(select).toHaveBeenCalledWith(`${FISH_OFFER_COLUMNS}, wants(count)`);
-  const columns = FISH_OFFER_COLUMNS.split(",").map((c) => c.trim());
+  // 小分けの数と売れた分（#66）は、埋め込み（lot_portions(...)）を 1 つの列として末尾に足す
+  expect(FISH_OFFER_COLUMNS.endsWith(`, ${PORTION_COLUMNS}`)).toBe(true);
+  const columns = FISH_OFFER_COLUMNS.replace(`, ${PORTION_COLUMNS}`, "")
+    .split(",")
+    .map((c) => c.trim());
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
     // 出品者のプロフィール（#51）
@@ -565,7 +661,7 @@ test("fetchFishCards は魚の情報・出品時刻・食べたいの件数だ�
   expect(columns).toBe(`${FISH_CARD_COLUMNS}, wants(count)`);
   // 「いま買える」の印に要る列（#49）。値段と買い手は取らない
   expect(FISH_CARD_COLUMNS).toBe(
-    `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg`,
+    `${FISH_COLUMNS}, ${SELLER_PROFILE_COLUMNS}, created_at, starts_at, duration_sec, sold_at, brand, amount_kg, ${PORTION_COLUMNS}`,
   );
   // 魚の量（#65）は一覧に載せるが、対話の材料（FISH_COLUMNS）には足さない
   expect(FISH_CARD_COLUMNS).toContain("amount_kg");
@@ -610,8 +706,11 @@ function stubSelectIn(result: unknown) {
   };
 }
 
-test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold_at・starts_at・duration_sec だけを足した列で、値段の列を含まない", () => {
-  const columns = WANTED_COLUMNS.split(",").map((c) => c.trim());
+test("WANTED_COLUMNS は魚の情報に buyer・buyer_kind・buyer_region・sold_at・starts_at・duration_sec と小分けの残り（#66）だけを足した列で、値段の列を含まない", () => {
+  expect(WANTED_COLUMNS.endsWith(`, ${PORTION_COLUMNS}`)).toBe(true);
+  const columns = WANTED_COLUMNS.replace(`, ${PORTION_COLUMNS}`, "")
+    .split(",")
+    .map((c) => c.trim());
   expect(columns).toEqual([
     ...FISH_COLUMNS.split(",").map((c) => c.trim()),
     "buyer",
@@ -747,4 +846,9 @@ test("uploadPhoto：通信が失敗（reject）したときも { error } を返�
   const result = await uploadPhoto(client, jpeg(), PHOTO_ID);
   expect(result).toEqual({ error: expect.stringContaining("通信に失敗") });
   spy.mockRestore();
+});
+
+test("PORTION_COLUMNS：小分けの数と、小分けの行（id・番号・売れた時刻）だけ。買い手と値段は読まない（#66）", () => {
+  expect(PORTION_COLUMNS).toBe("portions, lot_portions(id, no, sold_at)");
+  expect(PORTION_COLUMNS).not.toMatch(/buyer|price/);
 });

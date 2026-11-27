@@ -6,18 +6,24 @@ import {
   formatCountdown,
   groupLots,
   lotStatus,
+  portionKg,
+  portionPrice,
   reachedFloor,
+  remainingPortions,
   secondsUntilEnd,
   secondsUntilOfferEnd,
   secondsUntilStart,
   type Lot,
+  type PortionState,
 } from "./auction";
 
 const T0 = new Date("2026-11-15T03:00:00.000Z").getTime();
 const at = (sec: number) => new Date(T0 + sec * 1000);
 
 // 開始 5000 円 → 10 分（600 秒）で下限 3000 円 → 15 分（900 秒）で終了
-function lot(overrides: Partial<Lot> = {}): Lot {
+function lot(
+  overrides: Partial<Lot> & Partial<PortionState> = {},
+): Lot & Partial<PortionState> {
   return {
     id: "a",
     seller: "山田水産",
@@ -32,6 +38,7 @@ function lot(overrides: Partial<Lot> = {}): Lot {
     duration_sec: 900,
     decline_sec: 600,
     description: null,
+    portions: 1,
     buyer: null,
     buyer_region: null,
     buyer_kind: "business",
@@ -210,4 +217,60 @@ test("secondsUntilOfferEnd：窓の終わりまでの秒数。切り上げ、0 �
   ).toBe(1);
   expect(secondsUntilOfferEnd(lot(), at(END + WINDOW))).toBe(0);
   expect(secondsUntilOfferEnd(lot(), at(END + WINDOW + 60))).toBe(0);
+});
+
+// 小分け（#66）。DB の policy は ceil(下限価格 ÷ 分ける数)（supabase/migrations/0015_lot_portions.sql）
+test("portionPrice：下限価格 ÷ 分ける数、円未満は切り上げ（DB の policy と同じ）", () => {
+  expect(portionPrice(400, 1)).toBe(400);
+  expect(portionPrice(400, 2)).toBe(200);
+  expect(portionPrice(400, 4)).toBe(100);
+  expect(portionPrice(401, 4)).toBe(101); // 100.25 → 101
+  expect(portionPrice(401, 2)).toBe(201); // 200.5 → 201
+  expect(portionPrice(3, 4)).toBe(1); // 0.75 → 1（0 円にならない）
+});
+
+test("portionKg：量 ÷ 分ける数", () => {
+  expect(portionKg(2, 4)).toBe(0.5);
+  expect(portionKg(3, 1)).toBe(3);
+});
+
+const rows = (...sold: boolean[]) =>
+  sold.map((s, i) => ({
+    id: `p${i + 1}`,
+    no: i + 1,
+    sold_at: s ? at(END + 5).toISOString() : null,
+  }));
+
+test("remainingPortions：売れていない小分けの数", () => {
+  expect(remainingPortions(rows(false, false, false, false))).toBe(4);
+  expect(remainingPortions(rows(true, false, true, false))).toBe(2);
+  expect(remainingPortions(rows(true, true))).toBe(0);
+  expect(remainingPortions([])).toBe(0);
+});
+
+test("consumerOffer：小分けが 1 つでも残っていれば open のまま（売れた分が減っても）", () => {
+  const partly = lot({ portions: 4, lot_portions: rows(true, true, true, false) });
+  expect(consumerOffer(partly, at(END + 10))).toBe("open");
+  expect(consumerOffer(partly, at(END + WINDOW))).toBe("closed");
+});
+
+test("consumerOffer：小分けが全部売れたら sold（窓の中でも外でも）", () => {
+  const all = lot({ portions: 2, lot_portions: rows(true, true) });
+  expect(consumerOffer(all, at(END + 10))).toBe("sold");
+  expect(consumerOffer(all, at(END + WINDOW + 10))).toBe("sold");
+});
+
+test("consumerOffer：小分けの行が 1 つも無いロットは、窓の中でも買えない（closed）", () => {
+  const none = lot({ portions: 2, lot_portions: [] });
+  expect(consumerOffer(none, at(END + 10))).toBe("closed");
+  expect(consumerOffer(none, at(10))).toBe("before");
+});
+
+test("consumerOffer：業者が買ったロットは、小分けが残っていても sold", () => {
+  const bought = lot({
+    sold_at: at(100).toISOString(),
+    portions: 2,
+    lot_portions: rows(false, false),
+  });
+  expect(consumerOffer(bought, at(END + 10))).toBe("sold");
 });

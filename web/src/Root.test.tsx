@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Lot } from "@/lib/auction";
+import type { Lot, PortionState } from "@/lib/auction";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} })); // 接続先がある状態
 vi.mock("@/lib/lots", () => ({
@@ -25,7 +25,7 @@ import { subscribeLotChanges } from "@/lib/realtime";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
-const lot: Lot = {
+const lot: Lot & PortionState = {
   id: ID,
   seller: "山田水産",
   species: "ノドグロ",
@@ -48,6 +48,8 @@ const lot: Lot = {
   wants_count: 0,
   wants_by_reason: {},
   shipping_payer: "seller",
+  portions: 1,
+  lot_portions: [{ id: "p1", no: 1, sold_at: null }],
   photo_url: null,
   seller_boat: null,
   seller_method: null,

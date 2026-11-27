@@ -22,6 +22,8 @@ const fish = (o: Partial<WantedFish>): WantedFish => ({
   origin: "石川県輪島",
   landed_at: "2026-11-27T05:30:00+09:00",
   description: null,
+  portions: 1,
+  lot_portions: [{ id: "p1", no: 1, sold_at: null }],
   photo_url: null,
   buyer: null,
   buyer_region: null,

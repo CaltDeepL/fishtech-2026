@@ -56,6 +56,7 @@ test("全項目を入れて出品すると、期待どおりの行で 1 回だ�
     decline_sec: 600,
     description: null,
     shipping_payer: "seller",
+    portions: 1,
     photo_url: null,
     seller_boat: null,
     seller_method: null,
@@ -308,4 +309,22 @@ test("ブランドを選んで出品すると、brand にコードが入る（#6
   fireEvent.click(screen.getByRole("button", { name: "出品する" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   expect(onSubmit.mock.calls[0][0]).toMatchObject({ brand: "wajima_sazae" });
+});
+
+test("分ける数（#66）：既定は「分けない」で、1・2・4 だけ選べる。選んだ数が portions に入る", async () => {
+  const onSubmit = setup();
+  const select = screen.getByLabelText("分ける数") as HTMLSelectElement;
+  expect(select.value).toBe("1");
+  expect([...select.options].map((o) => o.value)).toEqual(["1", "2", "4"]);
+  fillValid();
+  type("分ける数", "4");
+  fireEvent.click(screen.getByRole("button", { name: "出品する" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].portions).toBe(4);
+});
+
+test("分ける数の説明：売れ残ったら 30 分、消費者が 1 つずつ先着で買える。業者の競りは丸ごと（#66）", () => {
+  setup();
+  expect(screen.getByText(/小分けを 1 つずつ先着で買えます/)).toBeTruthy();
+  expect(screen.getByText(/業者の競りは、これまでどおり丸ごと/)).toBeTruthy();
 });

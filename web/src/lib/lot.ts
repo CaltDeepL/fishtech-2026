@@ -17,6 +17,12 @@ export const SELLER_BOAT_MAX_LENGTH = 30;
 export const SELLER_METHOD_MAX_LENGTH = 100;
 export const SELLER_NOTE_MAX_LENGTH = 100;
 export const START_IN_MIN = [0, 5, 10, 30, 60] as const; // 出品から開始まで（0 = 今すぐ）
+// 売れ残ったときの小分けの数（#66）。DB の lots_portions_values と同じ。足す・変えるときは両方を直す
+export const PORTIONS = [1, 2, 4] as const;
+export type Portions = (typeof PORTIONS)[number];
+export function isPortions(n: number): n is Portions {
+  return (PORTIONS as readonly number[]).includes(n);
+}
 
 export type LotFormValues = {
   seller: string;
@@ -32,6 +38,7 @@ export type LotFormValues = {
   startInMin: string;
   description: string; // 任意。出品者が手で入れる紹介文（空なら出さない）
   shippingPayer: string; // "seller" か "buyer"（#44）
+  portions: string; // 売れ残ったときの小分けの数（#66）。PORTIONS のどれか。既定は "1"
   brand: string; // 任意（#62）。空 = なし、それ以外は BRANDS のコード
   // 出品者のプロフィール（#51）。すべて任意（空なら送らない）。顔写真は写真の選択と別に持つ（sellerFaceUrl は前回の URL）
   sellerBoat: string;
@@ -57,6 +64,7 @@ export type LotInsert = {
   decline_sec: number;
   description: string | null;
   shipping_payer: ShippingPayer;
+  portions: Portions; // 売れ残ったときの小分けの数（#66）。出品後は変えられない
   brand: BrandCode | null; // ブランド（任意。#62）。空欄は null
   photo_url: string | null; // 写真（任意）。縮めて Storage に置いた公開 URL（#47）
   seller_boat: string | null; // プロフィール（#51）。空欄は null
@@ -134,6 +142,7 @@ export function initialValues(
     startInMin: "0",
     description: "",
     shippingPayer: "seller",
+    portions: "1",
     brand: "",
   };
 }
@@ -210,6 +219,10 @@ export function validateLotForm(v: LotFormValues, now: Date): LotFormErrors {
     errors.shippingPayer = "送料の負担者を選んでください";
   }
 
+  if (!isPortions(Number(v.portions))) {
+    errors.portions = "分ける数は、一覧から選んでください";
+  }
+
   if (v.brand !== "" && !isBrand(v.brand)) {
     errors.brand = "ブランドは、一覧から選んでください";
   }
@@ -242,6 +255,7 @@ export function toLotInsert(
     decline_sec: Number(v.declineMin) * 60,
     description: v.description.trim() === "" ? null : v.description.trim(),
     shipping_payer: v.shippingPayer === "buyer" ? "buyer" : "seller",
+    portions: isPortions(Number(v.portions)) ? Number(v.portions) as Portions : 1,
     brand: isBrand(v.brand) ? v.brand : null,
     photo_url: photoUrl,
     seller_boat: orNull(v.sellerBoat),
