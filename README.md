@@ -5,19 +5,22 @@ Fish×Tech 2026（いしかわの海の幸×ハッカソン）に個人で参加
 ## 作るもの
 石川の少量・珍しい魚を、出荷前に買い手につなぐ仕組み。DAY1 の聞き取りで分かった「少量の魚はロットに乗らず、運送費に見合わない」「魚の情報が流通の途中で止まる」を、情報で埋める。
 
-- **業者版（本体）**：産地仲買が少量の魚を出品する。値段は時間とともに下がり（競り下げ）、豊洲の仲卸・飲食店が欲しい値段で押さえる。買えるのは先着 1 人
-- **消費者版**：魚の情報（産地・締め方・水揚げ時刻など）を見て「食べたい」を押す。押された数が業者版にリアルタイムで出る。購入できるのは、競りが終わって売れ残った魚を、終了後 30 分のあいだ下限価格で先着 1 人だけ（[ADR 0005](docs/adr/0005-consumer-buys-unsold.md)）。決済・配送はしない（送料は目安を出すだけ）
+- **業者版（本体）**：産地仲買が少量の魚を出品する。値段は時間とともに下がり（競り下げ）、豊洲の仲卸・飲食店が欲しい値段で押さえる。競りで買えるのは先着 1 人
+- **消費者版**：魚の情報（産地・締め方・水揚げ時刻など）を見て「食べたい」を押す。押された数が業者版にリアルタイムで出る。購入できるのは、競りが終わって売れ残った魚を、終了後 30 分のあいだ下限価格で買う場合だけ（[ADR 0005](docs/adr/0005-consumer-buys-unsold.md)）。売れ残りは出品者が決めた数（1〜10）に小分けされ、先着で、1 人が何個でもまとめて買える（[ADR 0006](docs/adr/0006-portions.md)・[ADR 0007](docs/adr/0007-multi-buy-and-portions-range.md)）。決済・配送はしない（送料は目安を出すだけ）
 - **データの使い方**：石川県の水揚げデータから、魚種 × 月の単価を出し、開始価格と下限価格の目安にする
 
-## 今の状態（2026-11-18）
+## 今の状態（2026-11-27）
 | 分野 | 状態 |
 | --- | --- |
-| 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md) |
-| データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/`）も用意した |
-| アプリ | 画面の雛形（`web/`）を [Vercel で公開](https://fishtech-2026-iota.vercel.app/)した（スマホでも表示を確認）。業者版の出品画面（#7）、出品中の一覧・競り下げの表示（#8）、先着 1 人の購入（#9。屋号を入れて「買う」を押す。売り切れ・受付時間外も表示）、消費者版の魚の情報ページ（#10。QR の URL は `/?lot=<lots の id>`。「食べたい」を押すと記録。購入の機能は、この時点では入れていない。売れ残りの購入は #49 で足した）、リアルタイム表示（#11。業者版に「食べたい」の件数が出る。ほかの端末の出品・購入・「食べたい」は、1 秒以内に一覧へ反映。本番で 10 台同時の「食べたい」と 2 台同時の購入を確かめた）まで作った。出品画面の説明文（#12。任意の手入力。消費者版の魚の情報ページにも出る）、購入者向けの対話（#32。業者版と消費者版に質問欄。答えは DB の情報だけから。`web/api/ask.ts`）まで作った。売れ残りの購入（#49。競りが終わって売れ残った魚を、終了後 30 分のあいだ、消費者が名前を入れて下限価格で買える。消費者版の一覧に「いま買える」の印、業者版の終了タブに「消費者に開放中」と残り時間、買われたら「消費者が購入」と出る）まで作った。残りは #13 以降。作業は Issue #6〜#15 に分けてある |
+| 方針・設計 | 決定。技術構成は [ADR 0001](docs/adr/0001-supabase-for-shared-state.md)。その後の判断は `docs/adr/` の 0002〜0007 |
+| データ | 取得・読み込み・量と単価の分析、単価 JSON（`data/prices.json`）まで済み。Supabase のテーブルと権限（`supabase/migrations/` の 0001〜0016）も用意した |
+| アプリ（業者版） | 出品（説明文・写真・小分けの数 1〜10・送料の負担者）、開始価格と下限価格の提案、競り下げの一覧と先着 1 人の購入、手取りと送料の目安、需給ボード、今日の成果のサマリ、出品者プロフィール・ブランドのバッジ、「食べたい」の件数と理由 |
+| アプリ（消費者版） | 魚の一覧・検索と、魚の情報ページ（`/?lot=<lots の id>`）。水揚げからの時間と旬・めずらしさのバッジ、魚の量（kg）と 100g あたりの目安、「食べたい」（理由のスタンプ付き）と、押した魚の港・売れ先の一覧、売れ残りの小分けの購入（終了後 30 分、まとめ買い可）、質問欄（ワンタップの候補つき。答えは DB の情報と、魚の一般的なことの Web 検索から。`web/api/ask.ts`） |
+| 共通 | 他の端末の出品・購入・「食べたい」を 1 秒以内に反映（Realtime）。スマホ・タブレット・PC の幅に対応。設定画面（屋号・名前・届け先の地域・プロフィール。履歴の欄は見た目だけ）。[Vercel で公開](https://fishtech-2026-iota.vercel.app/)済み |
+| 未着手・途中 | #14 人に触ってもらって直す、#15 DAY2 の準備、#28 買った店名の公開（買う側が選ぶ） |
 | 進み具合 | [Project「fishtech-2026 DAY2 ロードマップ」](https://github.com/users/CaltDeepL/projects/3)、マイルストーン「DAY2（12/12）」 |
 
-12/5 に機能の追加をやめ、残りは DAY2 の準備にあてる。
+機能の追加は 12/8 までで、残りは DAY2 の準備にあてる（[ADR 0005](docs/adr/0005-consumer-buys-unsold.md) 以降の前提。Issue #15 の目安は 12/5）。
 
 ## 技術構成
 | 用途 | 使うもの |
@@ -44,6 +47,8 @@ uv run python scripts/fetch_data.py      # 最新の Excel を data/raw/ に取�
 uv run python scripts/load.py            # 読み込んで年ごとの合計を出す
 uv run python scripts/build_prices.py    # 魚種 × 月の単価を data/prices.json に書く
 uv run python scripts/price_volume.py    # 水揚げ量と単価の関係を見る
+uv run pytest                            # 単価 JSON の生成と、2 つの JSON の一致を確かめる
+scripts/test_db.sh                       # DB の権限のテスト（Docker が動いていること）
 ```
 
 ライブラリを足すときは `uv add <名前>`、開発のときだけ使うものは `uv add --dev <名前>`。`pyproject.toml` と `uv.lock` を一緒にコミットする。
@@ -78,7 +83,7 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | Output Directory | `dist` |
 | Install Command | 既定（空のまま） |
 | Node.js Version | 22.x か 24.x（初回デプロイのログで実際のバージョンを確かめる） |
-| Environment Variables | 今は入れない（Supabase につなぐ #7 で `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY` を Production と Preview に入れる） |
+| Environment Variables | `web/.env.example` の値を Production と Preview に入れる。`VITE_SUPABASE_URL`・`VITE_SUPABASE_ANON_KEY`（ブラウザに出る）と、質問欄用の `ANTHROPIC_API_KEY` など（Functions だけが読む） |
 
 `main` にマージすると本番が、PR のブランチを push すると確認用（Preview）の URL が更新される。Preview は Vercel へのログインを求められることがあるので、スマホでの確認は本番の URL で行う。
 
@@ -91,14 +96,16 @@ GitHub のリポジトリを Vercel に取り込む（Add New → Project）。*
 | `scripts/load.py` | Excel を読み、縦長の表（年・月・地区・漁法・魚種・数量・金額）に直す |
 | `scripts/price_volume.py` | 水揚げ量と単価の関係を、全体の月別と魚種ごとの順位相関で見る（2022〜2025 年）。同じコードを [Gist](https://gist.github.com/CaltDeepL/b3a58a270c5d1feadf009048e129e075) で公開している |
 | `docs/adr/` | 設計判断の記録（ADR）。`0000-template.md` がテンプレート |
+| `docs/brand-badge-allowlist.md` | ブランドのバッジの許可リストの調査メモ（#62） |
 | `.vscode/` | 推奨の拡張と、保存時の整形の設定 |
 | `data/raw/` | 元データ（Git 管理外） |
 | `pyproject.toml`・`uv.lock` | 依存の宣言と、固定したバージョン |
 | `scripts/build_prices.py` | 水揚げデータから、魚種 × 月の単価（2022〜2025 年の平均、円/kg）を `data/prices.json` に書く。数量が少ない組み合わせは入れない |
 | `data/prices.json` | 上の出力。開始価格・下限価格の目安に使う（Git 管理。`data/raw/` とは別）。画面用に同じ内容を `web/src/data/prices.json` にも置く（下記） |
 | `web/` | 画面（Vite ＋ React ＋ TypeScript ＋ Tailwind CSS ＋ shadcn/ui）。Vercel の Root Directory。環境変数の雛形は `web/.env.example` |
+| `web/src/` | 画面のコード。`components/` が画面の部品、`lib/` が競り下げ・小分け・送料・バッジなどの計算と Supabase の読み書き（それぞれ `*.test.ts(x)` が隣にある）。`App.tsx` が業者版、`Root.tsx` が入口・消費者版・設定画面・魚のページの振り分け |
 | `web/api/` | Vercel Functions。`ask.ts` が購入者向けの対話（#32）。LLM のキーはここだけが読む（`web/.env.example` の下半分） |
-| `supabase/tests/`・`scripts/test_db.sh` | DB の権限（policy）のテスト。使い捨ての Postgres（Docker）に migration を流し、anon ロールで購入の境界（終了ちょうど・30 分ちょうど など）を確かめる。`scripts/test_db.sh` で流す（Docker が動いていること） |
+| `supabase/tests/`・`scripts/test_db.sh` | DB の権限（policy）のテスト。使い捨ての Postgres（Docker）に migration を流し、anon ロールで購入の境界（終了ちょうど・30 分ちょうど・小分けのまとめ買い など）を確かめる。`scripts/test_db.sh` で流す（Docker が動いていること） |
 | `supabase/migrations/` | Supabase のテーブルと権限（RLS）の SQL。`0001_init.sql` → `0002_decline_sec.sql`（下限価格まで下がり切るまでの秒数）→ `0003_buy_window.sql`（購入できるのを競り中の行だけにする）→ `0004_lot_seller.sql`（出品者）→ `0005_wants_device.sql`（「食べたい」の端末 ID と重複防止）→ `0006_lots_description.sql`（説明文）→ `0007_shipping_payer.sql`（送料の負担者）→ `0008_lot_photo.sql`（写真の列と Storage のバケット。[ADR 0004](docs/adr/0004-photo-storage.md)） → `0009_buyer_region.sql`（買い手の届け先の地域。#48）→ `0010_consumer_buy.sql`（売れ残りを消費者が買える。`buyer_kind` と policy。[ADR 0005](docs/adr/0005-consumer-buys-unsold.md)）→ `0011_want_reason.sql`（「食べたい」の理由のスタンプ。`wants.reason` と check 制約。#50）→ `0012_seller_profile.sql`（出品者のプロフィール。`seller_boat`・`seller_method`・`seller_note`・`seller_face_url`・`seller_icon` と check 制約。#51）→ `0013_drop_seller_icon.sql`（アイコンをやめ、`seller_icon` を落とす。#51）→ `0014_brand.sql`（出品者が選ぶブランド。`lots.brand` と、許可リストの check 制約。#62）→ `0015_lot_portions.sql`（売れ残りの小分け。`lots.portions` と `lot_portions` 表、消費者の購入を小分けの行へ寄せる。[ADR 0006](docs/adr/0006-portions.md)。#66）→ `0016_portions_range.sql`（分ける数を 1・2・4 から 1〜10 の整数へ。消費者のまとめ買いに合わせた。[ADR 0007](docs/adr/0007-multi-buy-and-portions-range.md)）の順に流す |
 
 ## 単価 JSON の形（`data/prices.json`）

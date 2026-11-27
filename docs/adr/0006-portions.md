@@ -1,6 +1,6 @@
 # ADR-0006: 売れ残りは小分け（1・2・4）にして、消費者が先着で 1 つずつ買える（小分けは別の表に持ち、消費者の購入はすべてそこへ寄せる）
 
-- ステータス: Proposed（#66 の PR でレビューを受けて Accepted にする）
+- ステータス: Accepted。一部を [ADR 0007](0007-multi-buy-and-portions-range.md) が改める（Superseded by ADR-0007（一部）。下の 6 行目）
 - 日付: 2026-11-27
 - ADR 0005 の一部を改める（先着 1 人・購入の列を `lots` で共用する、の 2 点）。0005 は「Superseded by ADR-0006（一部）」とする
 - 一部を [ADR 0007](0007-multi-buy-and-portions-range.md) が改める（Superseded by ADR-0007（一部）：分ける数は 1・2・4 から 1〜10 の整数に、買い方は 1 つずつから、1 人で何個でもまとめて買える形になる。小分けの表・policy・値段の決め方は残る）

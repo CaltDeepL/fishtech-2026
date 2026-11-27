@@ -1,6 +1,6 @@
 # ADR-0004: 出品の写真は、ブラウザで縮めて Supabase Storage の公開バケットに直接置く
 
-- ステータス: Proposed（#47 の PR でレビューを受けて Accepted にする）
+- ステータス: Accepted
 - 日付: 2026-11-27
 
 ## 背景
