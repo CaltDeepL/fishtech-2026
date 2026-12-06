@@ -149,8 +149,10 @@ const endMs = (lot: Pick<Lot, "starts_at" | "duration_sec">) =>
   startMs(lot) + lot.duration_sec * 1000;
 
 // 開始〜decline_sec で開始価格→下限価格へ直線で下がり、以降は下限で止まる。
-// 結果は常に floor_price 以上 start_price 以下の整数（#9 の購入価格にもそのまま使う）。
-// 開始前でも終了後でも値を返す。購入できるかは lotStatus(lot, now) === "active" で判定すること（DB は検査しない）
+// 結果は常に floor_price 以上 start_price 以下の整数。
+// 業者の購入で記録される値段は、DB のトリガー（supabase/migrations/0018_buy_price.sql）が同じ式で DB の now() から計算する。
+// 式を変えるときは両方を直す。
+// 開始前でも終了後でも値を返す。購入できるかは lotStatus(lot, now) === "active" で判定すること
 export function currentPrice(lot: PriceFields, now: Date): number {
   const elapsedSec = (now.getTime() - startMs(lot)) / 1000;
   if (elapsedSec <= 0) return lot.start_price;

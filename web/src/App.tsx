@@ -90,7 +90,8 @@ function App() {
         error: "屋号・店名が未設定です。設定画面で入れてください",
       };
     }
-    // 値段は、押した瞬間の時刻で決める（表示の now は最大 1 秒古い）
+    // 送る値段は押した瞬間の時刻で決める（表示の now は最大 1 秒古い）。
+    // 記録される値段は DB が決め直す（0018・ADR 0009）。result.price はその記録された値段
     const result = await buyLot(
       client,
       lot,
