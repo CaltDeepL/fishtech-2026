@@ -299,7 +299,22 @@ test("buyLot：売れていない行だけを 1 回の更新で買い、押し�
   });
   expect(inIds).toHaveBeenCalledWith("id", [stored.id]);
   expect(is).toHaveBeenCalledWith("sold_at", null);
-  expect(select).toHaveBeenCalledWith("id");
+  expect(select).toHaveBeenCalledWith("id, sold_price");
+});
+
+test("buyLot：DB が値段を決め直したら（0018）、送った値段ではなく DB が記録した値段を返す", async () => {
+  const { client, update } = stubBuy({
+    data: [{ id: stored.id, sold_price: 3994 }], // 届くまでに少し下がった
+    error: null,
+  });
+  expect(await buyLot(client, stored, "山田鮮魚", NOW, "関東")).toEqual({
+    status: "bought",
+    price: 3994,
+    count: 1,
+  });
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({ sold_price: 4000 }),
+  );
 });
 
 test("buyLot：届け先の地域は、渡された値をそのまま buyer_region に記録する（#48）", async () => {
@@ -421,7 +436,7 @@ test("buyPortion：売れていない小分けだけを、ceil(下限価格 ÷ �
   expect(update.mock.calls[0][0]).not.toHaveProperty("buyer_kind");
   expect(inIds).toHaveBeenCalledWith("id", [PORTION]);
   expect(is).toHaveBeenCalledWith("sold_at", null);
-  expect(select).toHaveBeenCalledWith("id");
+  expect(select).toHaveBeenCalledWith("id, sold_price");
 });
 
 const PORTION_B = "44444444-4444-4444-4444-444444444444";

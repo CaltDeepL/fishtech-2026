@@ -78,6 +78,18 @@ test("整数円に四捨五入する", () => {
   expect(currentPrice(l, at(1))).toBe(833); // 833.33…
 });
 
+// DB のトリガー（supabase/migrations/0018_buy_price.sql）と同じ入力・同じ答え。
+// supabase/tests/18_buy_price.sql の「ちょうど 0.5」と揃える（片方を変えたら両方を直す）
+test("ちょうど 0.5 円は切り上げる（DB の round と同じ）", () => {
+  const l = lot({
+    start_price: 1001,
+    floor_price: 400,
+    decline_sec: 2,
+    duration_sec: 600,
+  });
+  expect(currentPrice(l, at(1))).toBe(701); // 700.5
+});
+
 test("decline_sec で下限に着き、以降は下限のまま止まる", () => {
   expect(currentPrice(lot(), at(600))).toBe(3000);
   expect(currentPrice(lot(), at(601))).toBe(3000);

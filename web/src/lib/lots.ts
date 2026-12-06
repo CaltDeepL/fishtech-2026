@@ -239,7 +239,7 @@ async function settleBuy(
       .update(patch)
       .in("id", rowIds)
       .is("sold_at", null)
-      .select("id");
+      .select("id, sold_price");
     if (error) {
       console.error(`${table} の購入（update）に失敗`, error);
       return {
@@ -247,10 +247,12 @@ async function settleBuy(
         error: "購入できませんでした。もう一度試してください",
       };
     }
+    // 値段は DB が記録した値を返す（業者の購入は DB の now() で決め直される。0018・ADR 0009）。
+    // 返らなければ送った値（小分けは DB が送った値と同じかを照合するので、どちらでも同じ）
     if (data && data.length > 0)
       return {
         status: "bought",
-        price: patch.sold_price,
+        price: data[0].sold_price ?? patch.sold_price,
         count: data.length,
       };
 
@@ -280,7 +282,8 @@ async function settleBuy(
 }
 
 // 業者の購入（競り中）。届け先の地域（region）も一緒に記録する（#48）。
-// 値段は押した瞬間（now）の currentPrice を記録する。buyer_kind は送らない（列の既定 business のまま。消費者の購入は buyPortion）
+// 値段と時刻は押した瞬間（now）の currentPrice を送るが、DB のトリガー（0018）が DB の now() で計算し直して上書きする。
+// 届くまでの分だけ下がるので、記録される値段は送った値段以下になる。画面には DB が記録した値段を出す。buyer_kind は送らない（列の既定 business のまま。消費者の購入は buyPortion）
 export function buyLot(
   client: SupabaseClient,
   lot: BuyTarget,
