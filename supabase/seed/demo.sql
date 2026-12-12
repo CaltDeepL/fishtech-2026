@@ -15,7 +15,11 @@
 -- 注意
 --   * 09・10 の「売れ残りを買える」は 25 分で閉じる。見せる直前に流し直す
 --   * 値段は data/prices.json の 12 月の単価 × 量 × 1.3（開始）・0.8（下限）。画面の提案（web/src/lib/suggest.ts）と同じ。香箱ガニは単価が無いので手で決めた
---   * 出品者・買い手の名前は架空。写真は入れない（photo_url は Storage の URL しか入らない：0008）
+--   * 出品者・買い手の名前は架空
+--   * 写真：魚 11 枚（08 ガスエビは無し）と出品者の顔 5 枚（珠洲・岬丸は無し）。**先に scripts/upload_demo_photos.sh で
+--     supabase/seed/photos/ を本番の Storage（lot-photos）に上げておく**（上げないと、写真の枠が空のまま出る）。
+--     photo_url は自分の Storage の URL しか入らない（0008）ので、下の 3-b. の photo_base は本番の VITE_SUPABASE_URL と同じにする。
+--     出典は supabase/seed/photos/CREDITS.md。CC BY・CC BY-SA の写真は、説明文の末尾に作者とライセンスを出す
 --   * 管理者（postgres）として流すので、購入の値段は 0018 のトリガーに上書きされない。値段は currentPrice と同じ式でここで計算する
 --   * 見本を消すだけなら、下の 1. だけを流す
 
@@ -94,6 +98,38 @@ select l.id, g.no
 from public.lots l
 cross join lateral generate_series(1, l.portions) as g(no)
 where l.id::text like 'de3a0000-%';
+
+-- 3-b. 写真。ファイル名は supabase/seed/photos/ と同じ（魚 = de3a0000-0000-4000-8001-<見本の番号>、顔 = …-8002-<出品者の番号>）。
+-- 説明文の末尾に、写真の作者とライセンスを足す（CC BY・CC BY-SA の表示）。顔写真（Pexels）は表示が要らないので足さない
+with cfg as (
+  select 'https://cqecqoukpawzzorkwyrr.supabase.co/storage/v1/object/public/lot-photos/' as photo_base
+), fish (no, credit) as (
+  values
+  (1,  'Totti / CC BY-SA 4.0'),
+  (2,  'くろふね / CC BY 4.0'),
+  (3,  'Togabi / CC BY-SA 4.0'),
+  (4,  'りなべる / CC BY 4.0'),
+  (5,  'wakanmuri / CC BY 2.0'),
+  (6,  'ひでわく / CC BY-SA 2.1 JP'),
+  (7,  'Totti / CC BY-SA 4.0'),
+  (9,  'Vmenkov / CC BY-SA 3.0'),
+  (10, 'Totti / CC BY-SA 4.0'),
+  (11, 'ARandomName123 / CC BY-SA 4.0'),
+  (12, 'でんぜろ / CC BY 2.1 JP')
+), face (seller, no) as (
+  values ('輪島・朝凪丸', 1), ('能登町・灯台水産', 2), ('金沢港・浜の市', 3), ('七尾・潮風水産', 4), ('加賀・橋立丸', 5)
+)
+update public.lots l
+   set photo_url = case when f.no is null then null
+                        else c.photo_base || 'de3a0000-0000-4000-8001-' || lpad(f.no::text, 12, '0') || '.jpg' end,
+       description = case when f.no is null then l.description
+                          else l.description || '（写真：' || f.credit || '、Wikimedia Commons）' end,
+       seller_face_url = case when fc.no is null then null
+                              else c.photo_base || 'de3a0000-0000-4000-8002-' || lpad(fc.no::text, 12, '0') || '.jpg' end
+  from cfg c, public.lots l2
+  left join fish f on l2.id = ('de3a0000-0000-4000-8000-' || lpad(f.no::text, 12, '0'))::uuid
+  left join face fc on fc.seller = l2.seller
+ where l.id = l2.id and l.id::text like 'de3a0000-%';
 
 -- 4. 業者が競りで買った（06〜08）。値段は買った時刻の currentPrice（0018 と同じ式）
 update public.lots l
